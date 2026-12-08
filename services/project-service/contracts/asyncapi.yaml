@@ -1,0 +1,1113 @@
+# AsyncAPI 3.0 for project-service
+# Source: LLD section 23 (wave 1 service specifications). Contract first: change this file,
+# run the generators, then implement. Breaking changes need architect approval (LLD 2, 22).
+asyncapi: 3.0.0
+info:
+  title: Project service events
+  version: 1.0.0
+  description: Events published and consumed by project-service (LLD 6 and 23). Every message is a CloudEvents 1.0
+    structured envelope; the routing key equals the event type.
+defaultContentType: application/cloudevents+json
+servers:
+  broker:
+    host: rabbitmq.example.org:5671
+    protocol: amqps
+    description: RabbitMQ (D1); host is a placeholder
+channels:
+  projectOpened:
+    address: platform.project.opened.v1
+    messages:
+      ProjectOpened:
+        $ref: '#/components/messages/ProjectOpened'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.project
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  projectStateChanged:
+    address: platform.project.state-changed.v1
+    messages:
+      ProjectStateChanged:
+        $ref: '#/components/messages/ProjectStateChanged'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.project
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  projectMilestoneSignedOff:
+    address: platform.project.milestone-signed-off.v1
+    messages:
+      ProjectMilestoneSignedOff:
+        $ref: '#/components/messages/ProjectMilestoneSignedOff'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.project
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  projectMemberAdded:
+    address: platform.project.member-added.v1
+    messages:
+      ProjectMemberAdded:
+        $ref: '#/components/messages/ProjectMemberAdded'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.project
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  projectMemberRemoved:
+    address: platform.project.member-removed.v1
+    messages:
+      ProjectMemberRemoved:
+        $ref: '#/components/messages/ProjectMemberRemoved'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.project
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  applicationSubmitted:
+    address: platform.project.application-submitted.v1
+    messages:
+      ApplicationSubmitted:
+        $ref: '#/components/messages/ApplicationSubmitted'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.project
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  applicationDecided:
+    address: platform.project.application-decided.v1
+    messages:
+      ApplicationDecided:
+        $ref: '#/components/messages/ApplicationDecided'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.project
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  consumeRewardCommitted:
+    address: platform.reward.committed.v1
+    messages:
+      RewardCommitted:
+        $ref: '#/components/messages/RewardCommitted'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: project.reward
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.reward
+    x-retry-queues:
+    - project.reward.retry.10s
+    - project.reward.retry.1m
+    - project.reward.retry.10m
+    x-dead-letter-queue: project.reward.dlq
+  consumeRewardCommitmentWithdrawn:
+    address: platform.reward.commitment-withdrawn.v1
+    messages:
+      RewardCommitmentWithdrawn:
+        $ref: '#/components/messages/RewardCommitmentWithdrawn'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: project.reward
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.reward
+    x-retry-queues:
+    - project.reward.retry.10s
+    - project.reward.retry.1m
+    - project.reward.retry.10m
+    x-dead-letter-queue: project.reward.dlq
+  consumeOrganisationChanged:
+    address: platform.profile.organisation-changed.v1
+    messages:
+      OrganisationChanged:
+        $ref: '#/components/messages/OrganisationChanged'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: project.profile
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.profile
+    x-retry-queues:
+    - project.profile.retry.10s
+    - project.profile.retry.1m
+    - project.profile.retry.10m
+    x-dead-letter-queue: project.profile.dlq
+  consumeMembershipChanged:
+    address: platform.profile.membership-changed.v1
+    messages:
+      MembershipChanged:
+        $ref: '#/components/messages/MembershipChanged'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: project.profile
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.profile
+    x-retry-queues:
+    - project.profile.retry.10s
+    - project.profile.retry.1m
+    - project.profile.retry.10m
+    x-dead-letter-queue: project.profile.dlq
+  consumeSanctionApplied:
+    address: platform.trust-safety.sanction-applied.v1
+    messages:
+      SanctionApplied:
+        $ref: '#/components/messages/SanctionApplied'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: project.trust-safety
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.trust-safety
+    x-retry-queues:
+    - project.trust-safety.retry.10s
+    - project.trust-safety.retry.1m
+    - project.trust-safety.retry.10m
+    x-dead-letter-queue: project.trust-safety.dlq
+  consumeContributionSubmitted:
+    address: platform.contribution.submitted.v1
+    messages:
+      ContributionSubmitted:
+        $ref: '#/components/messages/ContributionSubmitted'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: project.contribution
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.contribution
+    x-retry-queues:
+    - project.contribution.retry.10s
+    - project.contribution.retry.1m
+    - project.contribution.retry.10m
+    x-dead-letter-queue: project.contribution.dlq
+  consumeContributionAttested:
+    address: platform.contribution.attested.v1
+    messages:
+      ContributionAttested:
+        $ref: '#/components/messages/ContributionAttested'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: project.contribution
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.contribution
+    x-retry-queues:
+    - project.contribution.retry.10s
+    - project.contribution.retry.1m
+    - project.contribution.retry.10m
+    x-dead-letter-queue: project.contribution.dlq
+operations:
+  publishProjectOpened:
+    action: send
+    channel:
+      $ref: '#/channels/projectOpened'
+    summary: Published through the outbox on exchange platform.project
+    messages:
+    - $ref: '#/channels/projectOpened/messages/ProjectOpened'
+  publishProjectStateChanged:
+    action: send
+    channel:
+      $ref: '#/channels/projectStateChanged'
+    summary: Published through the outbox on exchange platform.project
+    messages:
+    - $ref: '#/channels/projectStateChanged/messages/ProjectStateChanged'
+  publishProjectMilestoneSignedOff:
+    action: send
+    channel:
+      $ref: '#/channels/projectMilestoneSignedOff'
+    summary: Published through the outbox on exchange platform.project
+    messages:
+    - $ref: '#/channels/projectMilestoneSignedOff/messages/ProjectMilestoneSignedOff'
+  publishProjectMemberAdded:
+    action: send
+    channel:
+      $ref: '#/channels/projectMemberAdded'
+    summary: Published through the outbox on exchange platform.project
+    messages:
+    - $ref: '#/channels/projectMemberAdded/messages/ProjectMemberAdded'
+  publishProjectMemberRemoved:
+    action: send
+    channel:
+      $ref: '#/channels/projectMemberRemoved'
+    summary: Published through the outbox on exchange platform.project
+    messages:
+    - $ref: '#/channels/projectMemberRemoved/messages/ProjectMemberRemoved'
+  publishApplicationSubmitted:
+    action: send
+    channel:
+      $ref: '#/channels/applicationSubmitted'
+    summary: Published through the outbox on exchange platform.project
+    messages:
+    - $ref: '#/channels/applicationSubmitted/messages/ApplicationSubmitted'
+  publishApplicationDecided:
+    action: send
+    channel:
+      $ref: '#/channels/applicationDecided'
+    summary: Published through the outbox on exchange platform.project
+    messages:
+    - $ref: '#/channels/applicationDecided/messages/ApplicationDecided'
+  onRewardCommitted:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeRewardCommitted'
+    summary: Consumed from reward-service (quorum queue project.reward, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeRewardCommitted/messages/RewardCommitted'
+  onRewardCommitmentWithdrawn:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeRewardCommitmentWithdrawn'
+    summary: Consumed from reward-service (quorum queue project.reward, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeRewardCommitmentWithdrawn/messages/RewardCommitmentWithdrawn'
+  onOrganisationChanged:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeOrganisationChanged'
+    summary: Consumed from profile-service (quorum queue project.profile, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeOrganisationChanged/messages/OrganisationChanged'
+  onMembershipChanged:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeMembershipChanged'
+    summary: Consumed from profile-service (quorum queue project.profile, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeMembershipChanged/messages/MembershipChanged'
+  onSanctionApplied:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeSanctionApplied'
+    summary: Consumed from trust-safety-service (quorum queue project.trust-safety, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeSanctionApplied/messages/SanctionApplied'
+  onContributionSubmitted:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeContributionSubmitted'
+    summary: Consumed from contribution-service (quorum queue project.contribution, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeContributionSubmitted/messages/ContributionSubmitted'
+  onContributionAttested:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeContributionAttested'
+    summary: Consumed from contribution-service (quorum queue project.contribution, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeContributionAttested/messages/ContributionAttested'
+components:
+  messages:
+    ProjectOpened:
+      name: ProjectOpened
+      title: ProjectOpened
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ProjectOpenedEvent'
+      x-event-type: platform.project.opened.v1
+      x-owner: project-service
+    ProjectStateChanged:
+      name: ProjectStateChanged
+      title: ProjectStateChanged
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ProjectStateChangedEvent'
+      x-event-type: platform.project.state-changed.v1
+      x-owner: project-service
+    ProjectMilestoneSignedOff:
+      name: ProjectMilestoneSignedOff
+      title: ProjectMilestoneSignedOff
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ProjectMilestoneSignedOffEvent'
+      x-event-type: platform.project.milestone-signed-off.v1
+      x-owner: project-service
+    ProjectMemberAdded:
+      name: ProjectMemberAdded
+      title: ProjectMemberAdded
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ProjectMemberAddedEvent'
+      x-event-type: platform.project.member-added.v1
+      x-owner: project-service
+    ProjectMemberRemoved:
+      name: ProjectMemberRemoved
+      title: ProjectMemberRemoved
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ProjectMemberRemovedEvent'
+      x-event-type: platform.project.member-removed.v1
+      x-owner: project-service
+    ApplicationSubmitted:
+      name: ApplicationSubmitted
+      title: ApplicationSubmitted
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ApplicationSubmittedEvent'
+      x-event-type: platform.project.application-submitted.v1
+      x-owner: project-service
+    ApplicationDecided:
+      name: ApplicationDecided
+      title: ApplicationDecided
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ApplicationDecidedEvent'
+      x-event-type: platform.project.application-decided.v1
+      x-owner: project-service
+    RewardCommitted:
+      name: RewardCommitted
+      title: RewardCommitted
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/RewardCommittedEvent'
+      x-event-type: platform.reward.committed.v1
+      x-owner: reward-service
+    RewardCommitmentWithdrawn:
+      name: RewardCommitmentWithdrawn
+      title: RewardCommitmentWithdrawn
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/RewardCommitmentWithdrawnEvent'
+      x-event-type: platform.reward.commitment-withdrawn.v1
+      x-owner: reward-service
+    OrganisationChanged:
+      name: OrganisationChanged
+      title: OrganisationChanged
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/OrganisationChangedEvent'
+      x-event-type: platform.profile.organisation-changed.v1
+      x-owner: profile-service
+    MembershipChanged:
+      name: MembershipChanged
+      title: MembershipChanged
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/MembershipChangedEvent'
+      x-event-type: platform.profile.membership-changed.v1
+      x-owner: profile-service
+    SanctionApplied:
+      name: SanctionApplied
+      title: SanctionApplied
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/SanctionAppliedEvent'
+      x-event-type: platform.trust-safety.sanction-applied.v1
+      x-owner: trust-safety-service
+    ContributionSubmitted:
+      name: ContributionSubmitted
+      title: ContributionSubmitted
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ContributionSubmittedEvent'
+      x-event-type: platform.contribution.submitted.v1
+      x-owner: contribution-service
+    ContributionAttested:
+      name: ContributionAttested
+      title: ContributionAttested
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ContributionAttestedEvent'
+      x-event-type: platform.contribution.attested.v1
+      x-owner: contribution-service
+  schemas:
+    CloudEventEnvelope:
+      type: object
+      description: CloudEvents 1.0 structured envelope (LLD 6). The outbox relay fills these fields.
+      required:
+      - specversion
+      - id
+      - source
+      - type
+      - time
+      - datacontenttype
+      - data
+      properties:
+        specversion:
+          type: string
+          const: '1.0'
+        id:
+          type: string
+          format: uuid
+          description: Unique per event; consumers deduplicate on it (inbox)
+        source:
+          type: string
+          description: /platform/<service>, for example /platform/contribution-service
+        type:
+          type: string
+          description: Same as the routing key
+        subject:
+          type: string
+          description: ID of the aggregate the event is about
+        time:
+          type: string
+          format: date-time
+        datacontenttype:
+          type: string
+          const: application/json
+        traceparent:
+          type: string
+          description: W3C trace context
+        data:
+          type: object
+    ProjectOpenedData:
+      type: object
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        organisationId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          maxLength: 200
+        domainId:
+          type: string
+          format: uuid
+        skillIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        capacity:
+          type: integer
+          format: int32
+        openedAt:
+          type: string
+          format: date-time
+      required:
+      - projectId
+      - organisationId
+      - title
+      - skillIds
+      - capacity
+      - openedAt
+      additionalProperties: false
+    ProjectOpenedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.project.opened.v1
+          source:
+            const: /platform/project-service
+          data:
+            $ref: '#/components/schemas/ProjectOpenedData'
+    ProjectStateChangedData:
+      type: object
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        organisationId:
+          type: string
+          format: uuid
+        from:
+          type: string
+          enum:
+          - DRAFT
+          - IN_REVIEW
+          - OPEN
+          - IN_PROGRESS
+          - PAUSED
+          - COMPLETED
+          - ABANDONED
+        to:
+          type: string
+          enum:
+          - DRAFT
+          - IN_REVIEW
+          - OPEN
+          - IN_PROGRESS
+          - PAUSED
+          - COMPLETED
+          - ABANDONED
+        reason:
+          type: string
+          maxLength: 200
+        changedBy:
+          type: string
+          format: uuid
+      required:
+      - projectId
+      - organisationId
+      - from
+      - to
+      additionalProperties: false
+    ProjectStateChangedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.project.state-changed.v1
+          source:
+            const: /platform/project-service
+          data:
+            $ref: '#/components/schemas/ProjectStateChangedData'
+    ProjectMilestoneSignedOffData:
+      type: object
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        milestoneId:
+          type: string
+          format: uuid
+        signedOffBy:
+          type: string
+          format: uuid
+        signedOffAt:
+          type: string
+          format: date-time
+      required:
+      - projectId
+      - milestoneId
+      - signedOffBy
+      - signedOffAt
+      additionalProperties: false
+    ProjectMilestoneSignedOffEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.project.milestone-signed-off.v1
+          source:
+            const: /platform/project-service
+          data:
+            $ref: '#/components/schemas/ProjectMilestoneSignedOffData'
+    ProjectMemberAddedData:
+      type: object
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        organisationId:
+          type: string
+          format: uuid
+        personId:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum:
+          - OWNER
+          - MEMBER
+          - MAINTAINER
+      required:
+      - projectId
+      - organisationId
+      - personId
+      - role
+      additionalProperties: false
+    ProjectMemberAddedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.project.member-added.v1
+          source:
+            const: /platform/project-service
+          data:
+            $ref: '#/components/schemas/ProjectMemberAddedData'
+    ProjectMemberRemovedData:
+      type: object
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        personId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          maxLength: 200
+      required:
+      - projectId
+      - personId
+      additionalProperties: false
+    ProjectMemberRemovedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.project.member-removed.v1
+          source:
+            const: /platform/project-service
+          data:
+            $ref: '#/components/schemas/ProjectMemberRemovedData'
+    ApplicationSubmittedData:
+      type: object
+      properties:
+        applicationId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        personId:
+          type: string
+          format: uuid
+        ownerId:
+          type: string
+          format: uuid
+      required:
+      - applicationId
+      - projectId
+      - personId
+      - ownerId
+      additionalProperties: false
+    ApplicationSubmittedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.project.application-submitted.v1
+          source:
+            const: /platform/project-service
+          data:
+            $ref: '#/components/schemas/ApplicationSubmittedData'
+    ApplicationDecidedData:
+      type: object
+      properties:
+        applicationId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        personId:
+          type: string
+          format: uuid
+        decision:
+          type: string
+          enum:
+          - ACCEPTED
+          - DECLINED
+      required:
+      - applicationId
+      - projectId
+      - personId
+      - decision
+      additionalProperties: false
+    ApplicationDecidedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.project.application-decided.v1
+          source:
+            const: /platform/project-service
+          data:
+            $ref: '#/components/schemas/ApplicationDecidedData'
+    RewardCommittedData:
+      type: object
+      properties:
+        commitmentId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        rewardOfferId:
+          type: string
+          format: uuid
+        funderOrganisationId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          format: int32
+      required:
+      - commitmentId
+      - projectId
+      - rewardOfferId
+      - funderOrganisationId
+      - quantity
+      additionalProperties: false
+    RewardCommittedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.reward.committed.v1
+          source:
+            const: /platform/reward-service
+          data:
+            $ref: '#/components/schemas/RewardCommittedData'
+    RewardCommitmentWithdrawnData:
+      type: object
+      properties:
+        commitmentId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        rewardOfferId:
+          type: string
+          format: uuid
+      required:
+      - commitmentId
+      - projectId
+      - rewardOfferId
+      additionalProperties: false
+    RewardCommitmentWithdrawnEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.reward.commitment-withdrawn.v1
+          source:
+            const: /platform/reward-service
+          data:
+            $ref: '#/components/schemas/RewardCommitmentWithdrawnData'
+    OrganisationChangedData:
+      type: object
+      properties:
+        organisationId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 200
+        type:
+          type: string
+          enum:
+          - STARTUP
+          - RECRUITER_COMPANY
+          - OPEN_SOURCE_PROJECT
+        status:
+          type: string
+          enum:
+          - PENDING_VETTING
+          - VETTED
+          - REJECTED
+          - SUSPENDED
+      required:
+      - organisationId
+      - name
+      - type
+      - status
+      additionalProperties: false
+    OrganisationChangedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.profile.organisation-changed.v1
+          source:
+            const: /platform/profile-service
+          data:
+            $ref: '#/components/schemas/OrganisationChangedData'
+    MembershipChangedData:
+      type: object
+      properties:
+        organisationId:
+          type: string
+          format: uuid
+        personId:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum:
+          - OWNER
+          - MEMBER
+          - RECRUITER
+          - MAINTAINER
+        status:
+          type: string
+          enum:
+          - INVITED
+          - ACTIVE
+          - REMOVED
+      required:
+      - organisationId
+      - personId
+      - role
+      - status
+      additionalProperties: false
+    MembershipChangedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.profile.membership-changed.v1
+          source:
+            const: /platform/profile-service
+          data:
+            $ref: '#/components/schemas/MembershipChangedData'
+    SanctionAppliedData:
+      type: object
+      properties:
+        sanctionId:
+          type: string
+          format: uuid
+        subjectType:
+          type: string
+          enum:
+          - PERSON
+          - ORGANISATION
+          - PROJECT
+        subjectId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - WARNING
+          - LEVEL_CAP
+          - PROJECT_SUSPENSION
+          - REMOVAL
+        reason:
+          type: string
+          maxLength: 200
+        until:
+          type: string
+          format: date-time
+      required:
+      - sanctionId
+      - subjectType
+      - subjectId
+      - type
+      - reason
+      additionalProperties: false
+    SanctionAppliedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.trust-safety.sanction-applied.v1
+          source:
+            const: /platform/trust-safety-service
+          data:
+            $ref: '#/components/schemas/SanctionAppliedData'
+    EvidenceRef:
+      type: object
+      properties:
+        evidenceId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - PULL_REQUEST
+          - REVIEW
+          - COMMIT_RANGE
+          - ISSUE
+          - LINK
+          - FILE
+        externalRef:
+          type: string
+          maxLength: 200
+        repositoryId:
+          type: string
+          format: uuid
+      required:
+      - evidenceId
+      - kind
+      additionalProperties: false
+    ContributionSubmittedData:
+      type: object
+      properties:
+        contributionId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - CODE
+          - REVIEW
+          - DOCS_TESTS
+          - DESIGN_PRODUCT
+          - DELIVERY
+          - TEACHING_MENTORING
+          - CHALLENGE
+        versionNumber:
+          type: integer
+          format: int32
+        skillIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/EvidenceRef'
+      required:
+      - contributionId
+      - contributorId
+      - projectId
+      - type
+      - versionNumber
+      - skillIds
+      - evidence
+      additionalProperties: false
+    ContributionSubmittedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.contribution.submitted.v1
+          source:
+            const: /platform/contribution-service
+          data:
+            $ref: '#/components/schemas/ContributionSubmittedData'
+    ContributionAttestedData:
+      type: object
+      properties:
+        contributionId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        milestoneId:
+          type: string
+          format: uuid
+        verifierId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - CODE
+          - REVIEW
+          - DOCS_TESTS
+          - DESIGN_PRODUCT
+          - DELIVERY
+          - TEACHING_MENTORING
+          - CHALLENGE
+        level:
+          type: integer
+          format: int32
+          minimum: 2
+          maximum: 3
+        confirmedSkillIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        hasOutcome:
+          type: boolean
+        countsForSkills:
+          type: boolean
+        attestedAt:
+          type: string
+          format: date-time
+      required:
+      - contributionId
+      - contributorId
+      - projectId
+      - verifierId
+      - type
+      - level
+      - confirmedSkillIds
+      - hasOutcome
+      - countsForSkills
+      - attestedAt
+      additionalProperties: false
+    ContributionAttestedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.contribution.attested.v1
+          source:
+            const: /platform/contribution-service
+          data:
+            $ref: '#/components/schemas/ContributionAttestedData'

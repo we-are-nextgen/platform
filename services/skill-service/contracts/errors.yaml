@@ -1,0 +1,32 @@
+# Error codes for skill-service
+# Source: LLD section 23 (wave 1 service specifications). Contract first: change this file,
+# run the generators, then implement. Breaking changes need architect approval (LLD 2, 22).
+service: skill-service
+typeBase: https://errors.example.org/
+messageBundle: errors.skill
+note: Service codes; shared codes are in contracts/common/errors.yaml
+codes:
+- code: SKILL_NOT_FOUND
+  status: 404
+  title: No skill with this ID
+  messageKey: errors.skill.skill_not_found
+- code: PROPOSAL_NOT_FOUND
+  status: 404
+  title: No skill proposal with this ID
+  messageKey: errors.skill.proposal_not_found
+- code: SKILL_RETIRED
+  status: 409
+  title: The skill is retired
+  messageKey: errors.skill.skill_retired
+- code: ALIAS_EXISTS
+  status: 409
+  title: This name is already a skill or an alias
+  messageKey: errors.skill.alias_exists
+- code: INVALID_PROPOSAL_STATE
+  status: 409
+  title: The proposal has already been decided
+  messageKey: errors.skill.invalid_proposal_state
+- code: TOO_MANY_DECLARED_SKILLS
+  status: 422
+  title: At most 30 declared skills
+  messageKey: errors.skill.too_many_declared_skills

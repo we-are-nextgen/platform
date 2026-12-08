@@ -1,0 +1,1054 @@
+# OpenAPI 3.1 for repo-integration-service
+# Source: LLD section 23 (wave 1 service specifications). Contract first: change this file,
+# run the generators, then implement. Breaking changes need architect approval (LLD 2, 22).
+openapi: 3.1.0
+info:
+  title: Repository integration service API
+  version: 1.0.0
+  description: GitHub App installations, linked repositories, webhook intake and evidence fetching (LLD 23.5). The
+    only service that holds GitHub credentials.
+  x-service: repo-integration-service
+  x-lld: Section 23
+servers:
+- url: https://api.example.org
+  description: Gateway; placeholder until the platform's domain is chosen
+tags:
+- name: Webhooks
+- name: Installations
+- name: Repositories
+- name: Internal
+paths:
+  /api/v1/installations/{installationId}/repositories:
+    get:
+      tags:
+      - Repositories
+      operationId: listInstallationRepositories
+      x-protection:
+        level: org-role
+        roles:
+        - OWNER
+        - MEMBER
+      security:
+      - keycloak: []
+      parameters:
+      - name: installationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailableRepositoryPage'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: INSTALLATION_NOT_FOUND'
+          x-error-codes:
+          - INSTALLATION_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: INSTALLATION_NOT_CLAIMED'
+          x-error-codes:
+          - INSTALLATION_NOT_CLAIMED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: PROVIDER_RATE_LIMITED, RATE_LIMITED'
+          x-error-codes:
+          - PROVIDER_RATE_LIMITED
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: 'Service unavailable. Codes: PROVIDER_UNAVAILABLE'
+          x-error-codes:
+          - PROVIDER_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+  /api/v1/organisations/{orgId}/installations:
+    get:
+      tags:
+      - Installations
+      operationId: listInstallations
+      summary: Installations claimed by the organisation, or unclaimed ones the caller's GitHub account can see
+      x-protection:
+        level: org-role
+        roles:
+        - OWNER
+      security:
+      - keycloak: []
+      parameters:
+      - name: orgId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: unclaimed
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstallationPage'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/organisations/{orgId}/installations/{installationId}/claim:
+    post:
+      tags:
+      - Installations
+      operationId: claimInstallation
+      x-protection:
+        level: org-role
+        roles:
+        - OWNER
+      security:
+      - keycloak: []
+      parameters:
+      - name: orgId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: installationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Installation'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: INSTALLATION_NOT_FOUND'
+          x-error-codes:
+          - INSTALLATION_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/projects/{projectId}/repositories:
+    post:
+      tags:
+      - Repositories
+      operationId: linkRepository
+      x-protection:
+        level: project-role
+        roles:
+        - OWNER
+      security:
+      - keycloak: []
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RepositoryLink'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkedRepository'
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: INSTALLATION_NOT_FOUND'
+          x-error-codes:
+          - INSTALLATION_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: INSTALLATION_NOT_CLAIMED, REPOSITORY_NOT_ACCESSIBLE,
+            REPOSITORY_ALREADY_LINKED'
+          x-error-codes:
+          - INSTALLATION_NOT_CLAIMED
+          - REPOSITORY_NOT_ACCESSIBLE
+          - REPOSITORY_ALREADY_LINKED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    get:
+      tags:
+      - Repositories
+      operationId: listProjectRepositories
+      x-protection:
+        level: project-role
+        roles:
+        - OWNER
+        - MAINTAINER
+        - MEMBER
+      security:
+      - keycloak: []
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkedRepositoryPage'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/projects/{projectId}/repositories/{repositoryId}:
+    delete:
+      tags:
+      - Repositories
+      operationId: unlinkRepository
+      x-protection:
+        level: project-role
+        roles:
+        - OWNER
+      security:
+      - keycloak: []
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: repositoryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '204':
+          description: Done
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: LINKED_REPOSITORY_NOT_FOUND'
+          x-error-codes:
+          - LINKED_REPOSITORY_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /internal/v1/accounts/{externalAccountId}/signals:
+    get:
+      tags:
+      - Internal
+      operationId: getAccountSignals
+      summary: Public account signals for the identity check (trust-safety-service only)
+      x-protection:
+        level: service
+      security:
+      - keycloak: []
+      parameters:
+      - name: externalAccountId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountSignals'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: PROVIDER_RATE_LIMITED'
+          x-error-codes:
+          - PROVIDER_RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: 'Service unavailable. Codes: PROVIDER_UNAVAILABLE'
+          x-error-codes:
+          - PROVIDER_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+  /internal/v1/evidence/fetch:
+    post:
+      tags:
+      - Internal
+      operationId: fetchEvidence
+      summary: Results arrive as RepositoryEvidenceFetched events
+      x-protection:
+        level: service
+      security:
+      - keycloak: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvidenceFetchRequest'
+      responses:
+        '202':
+          description: Accepted for processing
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /webhooks/github:
+    post:
+      tags:
+      - Webhooks
+      operationId: receiveGitHubWebhook
+      summary: GitHub webhook; HMAC checked, stored, answered within 1 s, processed asynchronously
+      x-protection:
+        level: webhook
+      security: []
+      parameters:
+      - name: X-GitHub-Event
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: X-GitHub-Delivery
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: X-Hub-Signature-256
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GitHubWebhookPayload'
+      responses:
+        '202':
+          description: Accepted for processing
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: WEBHOOK_SIGNATURE_INVALID'
+          x-error-codes:
+          - WEBHOOK_SIGNATURE_INVALID
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+components:
+  securitySchemes:
+    keycloak:
+      type: openIdConnect
+      openIdConnectUrl: https://auth.example.org/realms/platform/.well-known/openid-configuration
+      description: Keycloak access token (authorization code with PKCE for people, client credentials for services).
+        Roles and step-up level (acr) are in the token; see x-protection on each operation.
+  parameters:
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor from nextCursor of the previous page
+      schema:
+        type: string
+        maxLength: 500
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      required: false
+      description: Language for messages and translated names (English only at launch, D38)
+      schema:
+        type: string
+        default: en
+  headers:
+    Location:
+      description: URL of the created resource
+      schema:
+        type: string
+        format: uri-reference
+    RetryAfter:
+      description: Seconds to wait before retrying
+      schema:
+        type: integer
+        format: int32
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 problem details (LLD 9, 23.8)
+      required:
+      - type
+      - title
+      - status
+      - code
+      - traceId
+      properties:
+        type:
+          type: string
+          format: uri
+          examples:
+          - https://errors.example.org/PROJECT_NOT_FOUND
+        title:
+          type: string
+          description: Short message in the caller's language
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        code:
+          type: string
+          pattern: ^[A-Z][A-Z0-9_]*$
+          description: Error code from this service's errors.yaml or the shared catalogue
+        traceId:
+          type: string
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+    FieldError:
+      type: object
+      required:
+      - field
+      - code
+      - message
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          description: JSON pointer or parameter name
+        code:
+          type: string
+        message:
+          type: string
+    Installation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        provider:
+          type: string
+          enum:
+          - GITHUB
+        externalInstallationId:
+          type: integer
+          format: int64
+        accountLogin:
+          type: string
+          maxLength: 200
+        accountType:
+          type: string
+          enum:
+          - User
+          - Organization
+        organisationId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - SUSPENDED
+          - REMOVED
+      required:
+      - id
+      - provider
+      - externalInstallationId
+      - accountLogin
+      - accountType
+      - status
+      additionalProperties: false
+    AvailableRepository:
+      type: object
+      properties:
+        externalRepoId:
+          type: integer
+          format: int64
+        fullName:
+          type: string
+          maxLength: 200
+        private:
+          type: boolean
+        defaultBranch:
+          type: string
+          maxLength: 200
+        linkedProjectId:
+          type: string
+          format: uuid
+      required:
+      - externalRepoId
+      - fullName
+      - private
+      additionalProperties: false
+    LinkedRepository:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        installationId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        externalRepoId:
+          type: integer
+          format: int64
+        fullName:
+          type: string
+          maxLength: 200
+        defaultBranch:
+          type: string
+          maxLength: 200
+        private:
+          type: boolean
+        publicEvidence:
+          type: boolean
+        status:
+          type: string
+          enum:
+          - LINKED
+          - UNLINKED
+          - ACCESS_LOST
+      required:
+      - id
+      - installationId
+      - projectId
+      - externalRepoId
+      - fullName
+      - private
+      - publicEvidence
+      - status
+      additionalProperties: false
+    RepositoryLink:
+      type: object
+      properties:
+        installationId:
+          type: string
+          format: uuid
+        externalRepoId:
+          type: integer
+          format: int64
+        publicEvidence:
+          type: boolean
+      required:
+      - installationId
+      - externalRepoId
+      additionalProperties: false
+    EvidenceToFetch:
+      type: object
+      properties:
+        evidenceId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - PULL_REQUEST
+          - REVIEW
+          - COMMIT_RANGE
+          - ISSUE
+        externalRef:
+          type: string
+          maxLength: 200
+        repositoryId:
+          type: string
+          format: uuid
+      required:
+      - evidenceId
+      - kind
+      - externalRef
+      - repositoryId
+      additionalProperties: false
+    EvidenceFetchRequest:
+      type: object
+      properties:
+        contributionId:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EvidenceToFetch'
+      required:
+      - contributionId
+      - items
+      additionalProperties: false
+    AccountSignals:
+      type: object
+      properties:
+        externalAccountId:
+          type: integer
+          format: int64
+        login:
+          type: string
+          maxLength: 200
+        accountCreatedAt:
+          type: string
+          format: date-time
+        suspended:
+          type: boolean
+        publicRepos:
+          type: integer
+          format: int32
+        fetchedAt:
+          type: string
+          format: date-time
+      required:
+      - externalAccountId
+      - login
+      - suspended
+      - publicRepos
+      - fetchedAt
+      additionalProperties: false
+    GitHubWebhookPayload:
+      type: object
+      additionalProperties: true
+      description: GitHub webhook body, passed through as received
+    AvailableRepositoryPage:
+      type: object
+      required:
+      - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AvailableRepository'
+        nextCursor:
+          type:
+          - string
+          - 'null'
+          description: Absent or null on the last page
+    InstallationPage:
+      type: object
+      required:
+      - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Installation'
+        nextCursor:
+          type:
+          - string
+          - 'null'
+          description: Absent or null on the last page
+    LinkedRepositoryPage:
+      type: object
+      required:
+      - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LinkedRepository'
+        nextCursor:
+          type:
+          - string
+          - 'null'
+          description: Absent or null on the last page

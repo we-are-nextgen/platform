@@ -1,0 +1,44 @@
+# Error codes for reward-service
+# Source: LLD section 23 (wave 1 service specifications). Contract first: change this file,
+# run the generators, then implement. Breaking changes need architect approval (LLD 2, 22).
+service: reward-service
+typeBase: https://errors.example.org/
+messageBundle: errors.reward
+note: Service codes; shared codes are in contracts/common/errors.yaml
+codes:
+- code: REWARD_NOT_FOUND
+  status: 404
+  title: No reward with this ID for the caller
+  messageKey: errors.reward.reward_not_found
+- code: COMMITMENT_NOT_FOUND
+  status: 404
+  title: No funding commitment or code pool with this ID
+  messageKey: errors.reward.commitment_not_found
+- code: INVALID_REWARD_STATE
+  status: 409
+  title: The action is not allowed in the reward's current state
+  messageKey: errors.reward.invalid_reward_state
+- code: REWARD_HELD
+  status: 409
+  title: The reward is held until an identity check passes or a dispute closes
+  messageKey: errors.reward.reward_held
+- code: POOL_INSUFFICIENT
+  status: 409
+  title: The pool does not cover the requested quantity
+  messageKey: errors.reward.pool_insufficient
+- code: POOL_EXHAUSTED
+  status: 409
+  title: No usable code is left in the pool; the funder has been asked to top it up
+  messageKey: errors.reward.pool_exhausted
+- code: CODE_EXPIRES_TOO_SOON
+  status: 409
+  title: A code expires within the pool's minimum usable period
+  messageKey: errors.reward.code_expires_too_soon
+- code: COMMITMENT_LOCKED
+  status: 409
+  title: The commitment cannot change in the project's current state
+  messageKey: errors.reward.commitment_locked
+- code: FUNDER_NOT_VETTED
+  status: 409
+  title: The funding organisation is not vetted
+  messageKey: errors.reward.funder_not_vetted

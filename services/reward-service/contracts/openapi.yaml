@@ -1,0 +1,1681 @@
+# OpenAPI 3.1 for reward-service
+# Source: LLD section 23 (wave 1 service specifications). Contract first: change this file,
+# run the generators, then implement. Breaking changes need architect approval (LLD 2, 22).
+openapi: 3.1.0
+info:
+  title: Reward service API
+  version: 1.0.0
+  description: Funding commitments, code pools, rewards, fulfilment and funder obligations (LLD 23.6). Never holds
+    or moves money. Codes are shown only through the claim endpoint.
+  x-service: reward-service
+  x-lld: Section 23
+servers:
+- url: https://api.example.org
+  description: Gateway; placeholder until the platform's domain is chosen
+tags:
+- name: Funding
+- name: Code pools
+- name: Rewards
+- name: Internal
+paths:
+  /api/v1/code-pools/{poolId}:
+    get:
+      tags:
+      - Code pools
+      operationId: getCodePool
+      summary: Counts only; code values are never returned
+      x-protection:
+        level: org-role
+        roles:
+        - OWNER
+        - MEMBER
+      security:
+      - keycloak: []
+      parameters:
+      - name: poolId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodePool'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: COMMITMENT_NOT_FOUND'
+          x-error-codes:
+          - COMMITMENT_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/code-pools/{poolId}/codes:
+    post:
+      tags:
+      - Code pools
+      operationId: uploadCodes
+      summary: Upload up to 5,000 codes (JSON or CSV with columns value, expiresAt, valueHint)
+      x-protection:
+        level: org-role
+        roles:
+        - OWNER
+        stepUp: true
+      security:
+      - keycloak: []
+      parameters:
+      - name: poolId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CodeUpload'
+          text/csv:
+            schema:
+              type: string
+              description: Header row value,expiresAt,valueHint
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeUploadResult'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED, STEP_UP_REQUIRED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          - STEP_UP_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: COMMITMENT_NOT_FOUND'
+          x-error-codes:
+          - COMMITMENT_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: CODE_EXPIRES_TOO_SOON, COMMITMENT_LOCKED'
+          x-error-codes:
+          - CODE_EXPIRES_TOO_SOON
+          - COMMITMENT_LOCKED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/code-pools/{poolId}/codes/{codeId}/revoke:
+    post:
+      tags:
+      - Code pools
+      operationId: revokeCode
+      x-protection:
+        level: org-role
+        roles:
+        - OWNER
+      security:
+      - keycloak: []
+      parameters:
+      - name: poolId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: codeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '204':
+          description: Done
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: COMMITMENT_NOT_FOUND'
+          x-error-codes:
+          - COMMITMENT_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/funding-commitments/{commitmentId}/accept-obligation:
+    post:
+      tags:
+      - Funding
+      operationId: acceptObligation
+      summary: Funder accepts the obligation for FUNDER_DELIVERS rewards (cash or other in kind)
+      x-protection:
+        level: org-role
+        roles:
+        - OWNER
+        stepUp: true
+      security:
+      - keycloak: []
+      parameters:
+      - name: commitmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FundingCommitment'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED, STEP_UP_REQUIRED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          - STEP_UP_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: COMMITMENT_NOT_FOUND'
+          x-error-codes:
+          - COMMITMENT_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: COMMITMENT_LOCKED'
+          x-error-codes:
+          - COMMITMENT_LOCKED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/funding-commitments/{commitmentId}/withdraw:
+    post:
+      tags:
+      - Funding
+      operationId: withdrawCommitment
+      summary: Only while the project is not OPEN
+      x-protection:
+        level: org-role
+        roles:
+        - OWNER
+      security:
+      - keycloak: []
+      parameters:
+      - name: commitmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FundingCommitment'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: COMMITMENT_NOT_FOUND'
+          x-error-codes:
+          - COMMITMENT_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: COMMITMENT_LOCKED'
+          x-error-codes:
+          - COMMITMENT_LOCKED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/me/rewards:
+    get:
+      tags:
+      - Rewards
+      operationId: listMyRewards
+      x-protection:
+        level: signed-in
+      security:
+      - keycloak: []
+      parameters:
+      - name: state
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/RewardState'
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RewardPage'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/projects/{projectId}/funding-commitments:
+    post:
+      tags:
+      - Funding
+      operationId: createFundingCommitment
+      summary: Owner of the funding organisation; organisation must be VETTED
+      x-protection:
+        level: org-role
+        roles:
+        - OWNER
+      security:
+      - keycloak: []
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommitmentCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FundingCommitment'
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: FUNDER_NOT_VETTED, COMMITMENT_LOCKED'
+          x-error-codes:
+          - FUNDER_NOT_VETTED
+          - COMMITMENT_LOCKED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    get:
+      tags:
+      - Funding
+      operationId: listFundingCommitments
+      summary: Project owner and funder members
+      x-protection:
+        level: project-role
+        roles:
+        - OWNER
+      security:
+      - keycloak: []
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FundingCommitmentPage'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/rewards/{rewardId}:
+    get:
+      tags:
+      - Rewards
+      operationId: getReward
+      x-protection:
+        level: signed-in
+        ownership: true
+      security:
+      - keycloak: []
+      parameters:
+      - name: rewardId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reward'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: REWARD_NOT_FOUND'
+          x-error-codes:
+          - REWARD_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/rewards/{rewardId}/claim:
+    post:
+      tags:
+      - Rewards
+      operationId: claimReward
+      summary: Releases and shows the code; response is never cached
+      x-protection:
+        level: signed-in
+        ownership: true
+        stepUp: true
+      security:
+      - keycloak: []
+      parameters:
+      - name: rewardId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimedReward'
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED, STEP_UP_REQUIRED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          - STEP_UP_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: REWARD_NOT_FOUND'
+          x-error-codes:
+          - REWARD_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: INVALID_REWARD_STATE, REWARD_HELD, POOL_EXHAUSTED'
+          x-error-codes:
+          - INVALID_REWARD_STATE
+          - REWARD_HELD
+          - POOL_EXHAUSTED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/rewards/{rewardId}/confirm:
+    post:
+      tags:
+      - Rewards
+      operationId: confirmReward
+      x-protection:
+        level: signed-in
+        ownership: true
+      security:
+      - keycloak: []
+      parameters:
+      - name: rewardId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reward'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: REWARD_NOT_FOUND'
+          x-error-codes:
+          - REWARD_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: INVALID_REWARD_STATE'
+          x-error-codes:
+          - INVALID_REWARD_STATE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/rewards/{rewardId}/delivered:
+    post:
+      tags:
+      - Rewards
+      operationId: reportDelivery
+      summary: Funder members, for FUNDER_DELIVERS rewards
+      x-protection:
+        level: org-role
+        roles:
+        - OWNER
+        - MEMBER
+      security:
+      - keycloak: []
+      parameters:
+      - name: rewardId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryReport'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reward'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: REWARD_NOT_FOUND'
+          x-error-codes:
+          - REWARD_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: INVALID_REWARD_STATE'
+          x-error-codes:
+          - INVALID_REWARD_STATE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/rewards/{rewardId}/problems:
+    post:
+      tags:
+      - Rewards
+      operationId: reportRewardProblem
+      x-protection:
+        level: signed-in
+        ownership: true
+      security:
+      - keycloak: []
+      parameters:
+      - name: rewardId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProblemReport'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reward'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: REWARD_NOT_FOUND'
+          x-error-codes:
+          - REWARD_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: INVALID_REWARD_STATE'
+          x-error-codes:
+          - INVALID_REWARD_STATE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /internal/v1/code-pools/{poolId}/allocations:
+    post:
+      tags:
+      - Internal
+      operationId: allocateCodes
+      summary: Sponsored bootcamp seats (bootcamp-service)
+      x-protection:
+        level: service
+      security:
+      - keycloak: []
+      parameters:
+      - name: poolId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AllocationRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Allocation'
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: COMMITMENT_NOT_FOUND'
+          x-error-codes:
+          - COMMITMENT_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: POOL_INSUFFICIENT'
+          x-error-codes:
+          - POOL_INSUFFICIENT
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+components:
+  securitySchemes:
+    keycloak:
+      type: openIdConnect
+      openIdConnectUrl: https://auth.example.org/realms/platform/.well-known/openid-configuration
+      description: Keycloak access token (authorization code with PKCE for people, client credentials for services).
+        Roles and step-up level (acr) are in the token; see x-protection on each operation.
+  parameters:
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor from nextCursor of the previous page
+      schema:
+        type: string
+        maxLength: 500
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated UUID; repeats within 24 hours return the first result
+      schema:
+        type: string
+        format: uuid
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      required: false
+      description: Language for messages and translated names (English only at launch, D38)
+      schema:
+        type: string
+        default: en
+  headers:
+    Location:
+      description: URL of the created resource
+      schema:
+        type: string
+        format: uri-reference
+    RetryAfter:
+      description: Seconds to wait before retrying
+      schema:
+        type: integer
+        format: int32
+    CacheControlNoStore:
+      description: Always no-store
+      schema:
+        type: string
+        const: no-store
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 problem details (LLD 9, 23.8)
+      required:
+      - type
+      - title
+      - status
+      - code
+      - traceId
+      properties:
+        type:
+          type: string
+          format: uri
+          examples:
+          - https://errors.example.org/PROJECT_NOT_FOUND
+        title:
+          type: string
+          description: Short message in the caller's language
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        code:
+          type: string
+          pattern: ^[A-Z][A-Z0-9_]*$
+          description: Error code from this service's errors.yaml or the shared catalogue
+        traceId:
+          type: string
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+    FieldError:
+      type: object
+      required:
+      - field
+      - code
+      - message
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          description: JSON pointer or parameter name
+        code:
+          type: string
+        message:
+          type: string
+    RewardType:
+      type: string
+      enum:
+      - VOUCHER
+      - TRAINING
+      - EVENT
+      - CASH
+      - OTHER
+    RewardState:
+      type: string
+      enum:
+      - EARNED
+      - HELD
+      - DELIVERED
+      - FULFILLED
+      - PROBLEM
+      - WITHDRAWN
+      - EXPIRED
+    FundingMethod:
+      type: string
+      enum:
+      - CODE_POOL
+      - FUNDER_DELIVERS
+    FundingCommitment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        rewardOfferId:
+          type: string
+          format: uuid
+        funderOrganisationId:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/RewardType'
+        quantity:
+          type: integer
+          format: int32
+        method:
+          $ref: '#/components/schemas/FundingMethod'
+        status:
+          type: string
+          enum:
+          - PENDING
+          - COMMITTED
+          - WITHDRAWN
+        poolId:
+          type: string
+          format: uuid
+        acceptedBy:
+          type: string
+          format: uuid
+        acceptedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+      required:
+      - id
+      - projectId
+      - rewardOfferId
+      - funderOrganisationId
+      - type
+      - quantity
+      - method
+      - status
+      - version
+      additionalProperties: false
+    CommitmentCreate:
+      type: object
+      properties:
+        rewardOfferId:
+          type: string
+          format: uuid
+        funderOrganisationId:
+          type: string
+          format: uuid
+        method:
+          $ref: '#/components/schemas/FundingMethod'
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 1000
+      required:
+      - rewardOfferId
+      - funderOrganisationId
+      - method
+      - quantity
+      additionalProperties: false
+    PoolCounts:
+      type: object
+      properties:
+        available:
+          type: integer
+          format: int32
+        assigned:
+          type: integer
+          format: int32
+        revoked:
+          type: integer
+          format: int32
+        expiringSoon:
+          type: integer
+          format: int32
+        openDemand:
+          type: integer
+          format: int32
+      required:
+      - available
+      - assigned
+      - revoked
+      - expiringSoon
+      - openDemand
+      additionalProperties: false
+    CodePool:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        commitmentId:
+          type: string
+          format: uuid
+        funderOrganisationId:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/RewardType'
+        description:
+          type: string
+          maxLength: 10000
+        minimumUsableDays:
+          type: integer
+          format: int32
+        counts:
+          $ref: '#/components/schemas/PoolCounts'
+      required:
+      - id
+      - commitmentId
+      - funderOrganisationId
+      - type
+      - minimumUsableDays
+      - counts
+      additionalProperties: false
+    CodeInput:
+      type: object
+      properties:
+        value:
+          type: string
+          minLength: 1
+          maxLength: 500
+        expiresAt:
+          type: string
+          format: date-time
+        valueHint:
+          type: string
+          maxLength: 80
+      required:
+      - value
+      - expiresAt
+      additionalProperties: false
+    CodeUpload:
+      type: object
+      properties:
+        codes:
+          type: array
+          items:
+            $ref: '#/components/schemas/CodeInput'
+      required:
+      - codes
+      additionalProperties: false
+    CodeRejection:
+      type: object
+      properties:
+        index:
+          type: integer
+          format: int32
+        code:
+          type: string
+          maxLength: 200
+      required:
+      - index
+      - code
+      additionalProperties: false
+    CodeUploadResult:
+      type: object
+      properties:
+        accepted:
+          type: integer
+          format: int32
+        rejected:
+          type: array
+          items:
+            $ref: '#/components/schemas/CodeRejection'
+      required:
+      - accepted
+      - rejected
+      additionalProperties: false
+    Reward:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        contributionId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        commitmentId:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/RewardType'
+        state:
+          $ref: '#/components/schemas/RewardState'
+        holdReasons:
+          type: array
+          items:
+            type: string
+            enum:
+            - IDENTITY
+            - DISPUTE
+        dueOn:
+          type: string
+          format: date
+        deliveredAt:
+          type: string
+          format: date-time
+        fulfilledAt:
+          type: string
+          format: date-time
+        problemCaseId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+      required:
+      - id
+      - contributionId
+      - projectId
+      - commitmentId
+      - type
+      - state
+      - holdReasons
+      - createdAt
+      - version
+      additionalProperties: false
+    ClaimedReward:
+      type: object
+      properties:
+        rewardId:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 200
+        valueHint:
+          type: string
+          maxLength: 200
+        expiresAt:
+          type: string
+          format: date-time
+        instructions:
+          type: string
+          maxLength: 10000
+      required:
+      - rewardId
+      - code
+      - expiresAt
+      additionalProperties: false
+    ProblemReport:
+      type: object
+      properties:
+        reason:
+          type: string
+          enum:
+          - NOT_WORKING
+          - NOT_RECEIVED
+          - EXPIRED
+          - OTHER
+        detail:
+          type: string
+          maxLength: 2000
+      required:
+      - reason
+      additionalProperties: false
+    DeliveryReport:
+      type: object
+      properties:
+        deliveredAt:
+          type: string
+          format: date-time
+        note:
+          type: string
+          maxLength: 1000
+      additionalProperties: false
+    AllocationRequest:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        bootcampId:
+          type: string
+          format: uuid
+        cohortId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 10
+      required:
+      - personId
+      - bootcampId
+      additionalProperties: false
+    Allocation:
+      type: object
+      properties:
+        allocationId:
+          type: string
+          format: uuid
+        poolId:
+          type: string
+          format: uuid
+        personId:
+          type: string
+          format: uuid
+        rewardIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - allocationId
+      - poolId
+      - personId
+      - rewardIds
+      additionalProperties: false
+    FundingCommitmentPage:
+      type: object
+      required:
+      - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FundingCommitment'
+        nextCursor:
+          type:
+          - string
+          - 'null'
+          description: Absent or null on the last page
+    RewardPage:
+      type: object
+      required:
+      - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reward'
+        nextCursor:
+          type:
+          - string
+          - 'null'
+          description: Absent or null on the last page

@@ -1,0 +1,47 @@
+# Spectral ruleset for the platform's OpenAPI contracts (LLD 2 and 23.8).
+# Run: spectral lint services/*/contracts/openapi.yaml --ruleset contracts/common/.spectral.yaml
+extends: [["spectral:oas", "recommended"]]
+rules:
+  # house rules
+  platform-operation-protection:
+    description: Every operation declares its protection level (LLD 5)
+    severity: error
+    given: "$.paths[*][get,put,post,patch,delete]"
+    then: { field: x-protection, function: truthy }
+  platform-protection-level:
+    severity: error
+    given: "$.paths[*][get,put,post,patch,delete].x-protection.level"
+    then:
+      function: enumeration
+      functionOptions:
+        values: [public, signed-in, contributor, org-role, project-role, staff, service, webhook]
+  platform-error-codes-listed:
+    description: Every error response lists its codes (checked against errors.yaml in CI)
+    severity: error
+    given: "$.paths[*][*].responses[?(@property >= '400')]"
+    then: { field: x-error-codes, function: truthy }
+  platform-problem-json:
+    description: Error responses use application/problem+json (RFC 9457)
+    severity: error
+    given: "$.paths[*][*].responses[?(@property >= '400')].content"
+    then: { field: application/problem+json, function: truthy }
+  platform-paths-kebab:
+    severity: error
+    given: "$.paths[*]~"
+    then:
+      function: pattern
+      functionOptions: { match: "^(/[a-z0-9-]+|/\\{[a-zA-Z]+\\})+$" }
+  platform-operation-id-camel:
+    severity: error
+    given: "$.paths[*][*].operationId"
+    then: { function: casing, functionOptions: { type: camel } }
+  platform-path-prefix:
+    severity: error
+    given: "$.paths[*]~"
+    then:
+      function: pattern
+      functionOptions: { match: "^/(api/v1|internal/v1|webhooks)/" }
+  # relaxed defaults
+  operation-description: off
+  info-contact: off
+  oas3-api-servers: warn

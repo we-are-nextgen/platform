@@ -1,0 +1,1067 @@
+# AsyncAPI 3.0 for profile-service
+# Source: LLD section 23 (wave 1 service specifications). Contract first: change this file,
+# run the generators, then implement. Breaking changes need architect approval (LLD 2, 22).
+asyncapi: 3.0.0
+info:
+  title: Profile service events
+  version: 1.0.0
+  description: Events published and consumed by profile-service (LLD 6 and 23). Every message is a CloudEvents 1.0
+    structured envelope; the routing key equals the event type.
+defaultContentType: application/cloudevents+json
+servers:
+  broker:
+    host: rabbitmq.example.org:5671
+    protocol: amqps
+    description: RabbitMQ (D1); host is a placeholder
+channels:
+  personRegistered:
+    address: platform.profile.person-registered.v1
+    messages:
+      PersonRegistered:
+        $ref: '#/components/messages/PersonRegistered'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.profile
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  profileCompleted:
+    address: platform.profile.profile-completed.v1
+    messages:
+      ProfileCompleted:
+        $ref: '#/components/messages/ProfileCompleted'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.profile
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  consentChanged:
+    address: platform.profile.consent-changed.v1
+    messages:
+      ConsentChanged:
+        $ref: '#/components/messages/ConsentChanged'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.profile
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  organisationRegistered:
+    address: platform.profile.organisation-registered.v1
+    messages:
+      OrganisationRegistered:
+        $ref: '#/components/messages/OrganisationRegistered'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.profile
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  organisationChanged:
+    address: platform.profile.organisation-changed.v1
+    messages:
+      OrganisationChanged:
+        $ref: '#/components/messages/OrganisationChanged'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.profile
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  membershipChanged:
+    address: platform.profile.membership-changed.v1
+    messages:
+      MembershipChanged:
+        $ref: '#/components/messages/MembershipChanged'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.profile
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  accessLevelChanged:
+    address: platform.profile.access-level-changed.v1
+    messages:
+      AccessLevelChanged:
+        $ref: '#/components/messages/AccessLevelChanged'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.profile
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  contactRequested:
+    address: platform.profile.contact-requested.v1
+    messages:
+      ContactRequested:
+        $ref: '#/components/messages/ContactRequested'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.profile
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  contactRequestAccepted:
+    address: platform.profile.contact-request-accepted.v1
+    messages:
+      ContactRequestAccepted:
+        $ref: '#/components/messages/ContactRequestAccepted'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.profile
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  contactRequestDeclined:
+    address: platform.profile.contact-request-declined.v1
+    messages:
+      ContactRequestDeclined:
+        $ref: '#/components/messages/ContactRequestDeclined'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.profile
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  personErased:
+    address: platform.profile.person-erased.v1
+    messages:
+      PersonErased:
+        $ref: '#/components/messages/PersonErased'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.profile
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  consumeOrganisationVetted:
+    address: platform.trust-safety.organisation-vetted.v1
+    messages:
+      OrganisationVetted:
+        $ref: '#/components/messages/OrganisationVetted'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: profile.trust-safety
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.trust-safety
+    x-retry-queues:
+    - profile.trust-safety.retry.10s
+    - profile.trust-safety.retry.1m
+    - profile.trust-safety.retry.10m
+    x-dead-letter-queue: profile.trust-safety.dlq
+  consumeSanctionApplied:
+    address: platform.trust-safety.sanction-applied.v1
+    messages:
+      SanctionApplied:
+        $ref: '#/components/messages/SanctionApplied'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: profile.trust-safety
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.trust-safety
+    x-retry-queues:
+    - profile.trust-safety.retry.10s
+    - profile.trust-safety.retry.1m
+    - profile.trust-safety.retry.10m
+    x-dead-letter-queue: profile.trust-safety.dlq
+  consumeStageCompleted:
+    address: platform.achievement.stage-completed.v1
+    messages:
+      StageCompleted:
+        $ref: '#/components/messages/StageCompleted'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: profile.achievement
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.achievement
+    x-retry-queues:
+    - profile.achievement.retry.10s
+    - profile.achievement.retry.1m
+    - profile.achievement.retry.10m
+    x-dead-letter-queue: profile.achievement.dlq
+  consumeBadgeAwarded:
+    address: platform.achievement.badge-awarded.v1
+    messages:
+      BadgeAwarded:
+        $ref: '#/components/messages/BadgeAwarded'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: profile.achievement
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.achievement
+    x-retry-queues:
+    - profile.achievement.retry.10s
+    - profile.achievement.retry.1m
+    - profile.achievement.retry.10m
+    x-dead-letter-queue: profile.achievement.dlq
+operations:
+  publishPersonRegistered:
+    action: send
+    channel:
+      $ref: '#/channels/personRegistered'
+    summary: Published through the outbox on exchange platform.profile
+    messages:
+    - $ref: '#/channels/personRegistered/messages/PersonRegistered'
+  publishProfileCompleted:
+    action: send
+    channel:
+      $ref: '#/channels/profileCompleted'
+    summary: Published through the outbox on exchange platform.profile
+    messages:
+    - $ref: '#/channels/profileCompleted/messages/ProfileCompleted'
+  publishConsentChanged:
+    action: send
+    channel:
+      $ref: '#/channels/consentChanged'
+    summary: Published through the outbox on exchange platform.profile
+    messages:
+    - $ref: '#/channels/consentChanged/messages/ConsentChanged'
+  publishOrganisationRegistered:
+    action: send
+    channel:
+      $ref: '#/channels/organisationRegistered'
+    summary: Published through the outbox on exchange platform.profile
+    messages:
+    - $ref: '#/channels/organisationRegistered/messages/OrganisationRegistered'
+  publishOrganisationChanged:
+    action: send
+    channel:
+      $ref: '#/channels/organisationChanged'
+    summary: Published through the outbox on exchange platform.profile
+    messages:
+    - $ref: '#/channels/organisationChanged/messages/OrganisationChanged'
+  publishMembershipChanged:
+    action: send
+    channel:
+      $ref: '#/channels/membershipChanged'
+    summary: Published through the outbox on exchange platform.profile
+    messages:
+    - $ref: '#/channels/membershipChanged/messages/MembershipChanged'
+  publishAccessLevelChanged:
+    action: send
+    channel:
+      $ref: '#/channels/accessLevelChanged'
+    summary: Published through the outbox on exchange platform.profile
+    messages:
+    - $ref: '#/channels/accessLevelChanged/messages/AccessLevelChanged'
+  publishContactRequested:
+    action: send
+    channel:
+      $ref: '#/channels/contactRequested'
+    summary: Published through the outbox on exchange platform.profile
+    messages:
+    - $ref: '#/channels/contactRequested/messages/ContactRequested'
+  publishContactRequestAccepted:
+    action: send
+    channel:
+      $ref: '#/channels/contactRequestAccepted'
+    summary: Published through the outbox on exchange platform.profile
+    messages:
+    - $ref: '#/channels/contactRequestAccepted/messages/ContactRequestAccepted'
+  publishContactRequestDeclined:
+    action: send
+    channel:
+      $ref: '#/channels/contactRequestDeclined'
+    summary: Published through the outbox on exchange platform.profile
+    messages:
+    - $ref: '#/channels/contactRequestDeclined/messages/ContactRequestDeclined'
+  publishPersonErased:
+    action: send
+    channel:
+      $ref: '#/channels/personErased'
+    summary: Published through the outbox on exchange platform.profile
+    messages:
+    - $ref: '#/channels/personErased/messages/PersonErased'
+  onOrganisationVetted:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeOrganisationVetted'
+    summary: Consumed from trust-safety-service (quorum queue profile.trust-safety, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeOrganisationVetted/messages/OrganisationVetted'
+  onSanctionApplied:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeSanctionApplied'
+    summary: Consumed from trust-safety-service (quorum queue profile.trust-safety, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeSanctionApplied/messages/SanctionApplied'
+  onStageCompleted:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeStageCompleted'
+    summary: Consumed from achievement-service (quorum queue profile.achievement, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeStageCompleted/messages/StageCompleted'
+  onBadgeAwarded:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeBadgeAwarded'
+    summary: Consumed from achievement-service (quorum queue profile.achievement, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeBadgeAwarded/messages/BadgeAwarded'
+components:
+  messages:
+    PersonRegistered:
+      name: PersonRegistered
+      title: PersonRegistered
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/PersonRegisteredEvent'
+      x-event-type: platform.profile.person-registered.v1
+      x-owner: profile-service
+    ProfileCompleted:
+      name: ProfileCompleted
+      title: ProfileCompleted
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ProfileCompletedEvent'
+      x-event-type: platform.profile.profile-completed.v1
+      x-owner: profile-service
+    ConsentChanged:
+      name: ConsentChanged
+      title: ConsentChanged
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ConsentChangedEvent'
+      x-event-type: platform.profile.consent-changed.v1
+      x-owner: profile-service
+    OrganisationRegistered:
+      name: OrganisationRegistered
+      title: OrganisationRegistered
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/OrganisationRegisteredEvent'
+      x-event-type: platform.profile.organisation-registered.v1
+      x-owner: profile-service
+    OrganisationChanged:
+      name: OrganisationChanged
+      title: OrganisationChanged
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/OrganisationChangedEvent'
+      x-event-type: platform.profile.organisation-changed.v1
+      x-owner: profile-service
+    MembershipChanged:
+      name: MembershipChanged
+      title: MembershipChanged
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/MembershipChangedEvent'
+      x-event-type: platform.profile.membership-changed.v1
+      x-owner: profile-service
+    AccessLevelChanged:
+      name: AccessLevelChanged
+      title: AccessLevelChanged
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/AccessLevelChangedEvent'
+      x-event-type: platform.profile.access-level-changed.v1
+      x-owner: profile-service
+    ContactRequested:
+      name: ContactRequested
+      title: ContactRequested
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ContactRequestedEvent'
+      x-event-type: platform.profile.contact-requested.v1
+      x-owner: profile-service
+    ContactRequestAccepted:
+      name: ContactRequestAccepted
+      title: ContactRequestAccepted
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ContactRequestAcceptedEvent'
+      x-event-type: platform.profile.contact-request-accepted.v1
+      x-owner: profile-service
+    ContactRequestDeclined:
+      name: ContactRequestDeclined
+      title: ContactRequestDeclined
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ContactRequestDeclinedEvent'
+      x-event-type: platform.profile.contact-request-declined.v1
+      x-owner: profile-service
+    PersonErased:
+      name: PersonErased
+      title: PersonErased
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/PersonErasedEvent'
+      x-event-type: platform.profile.person-erased.v1
+      x-owner: profile-service
+    OrganisationVetted:
+      name: OrganisationVetted
+      title: OrganisationVetted
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/OrganisationVettedEvent'
+      x-event-type: platform.trust-safety.organisation-vetted.v1
+      x-owner: trust-safety-service
+    SanctionApplied:
+      name: SanctionApplied
+      title: SanctionApplied
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/SanctionAppliedEvent'
+      x-event-type: platform.trust-safety.sanction-applied.v1
+      x-owner: trust-safety-service
+    StageCompleted:
+      name: StageCompleted
+      title: StageCompleted
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/StageCompletedEvent'
+      x-event-type: platform.achievement.stage-completed.v1
+      x-owner: achievement-service
+    BadgeAwarded:
+      name: BadgeAwarded
+      title: BadgeAwarded
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/BadgeAwardedEvent'
+      x-event-type: platform.achievement.badge-awarded.v1
+      x-owner: achievement-service
+  schemas:
+    CloudEventEnvelope:
+      type: object
+      description: CloudEvents 1.0 structured envelope (LLD 6). The outbox relay fills these fields.
+      required:
+      - specversion
+      - id
+      - source
+      - type
+      - time
+      - datacontenttype
+      - data
+      properties:
+        specversion:
+          type: string
+          const: '1.0'
+        id:
+          type: string
+          format: uuid
+          description: Unique per event; consumers deduplicate on it (inbox)
+        source:
+          type: string
+          description: /platform/<service>, for example /platform/contribution-service
+        type:
+          type: string
+          description: Same as the routing key
+        subject:
+          type: string
+          description: ID of the aggregate the event is about
+        time:
+          type: string
+          format: date-time
+        datacontenttype:
+          type: string
+          const: application/json
+        traceparent:
+          type: string
+          description: W3C trace context
+        data:
+          type: object
+    PersonRegisteredData:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        persona:
+          type: string
+          enum:
+          - IT_PROFESSIONAL
+          - RECRUITER
+          - STARTUP
+          - OPEN_SOURCE
+        locale:
+          type: string
+          maxLength: 200
+        registeredAt:
+          type: string
+          format: date-time
+      required:
+      - personId
+      - persona
+      - locale
+      - registeredAt
+      additionalProperties: false
+    PersonRegisteredEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.profile.person-registered.v1
+          source:
+            const: /platform/profile-service
+          data:
+            $ref: '#/components/schemas/PersonRegisteredData'
+    ProfileCompletedData:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        domainId:
+          type: string
+          format: uuid
+        jobRoleIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        completedAt:
+          type: string
+          format: date-time
+      required:
+      - personId
+      - jobRoleIds
+      - completedAt
+      additionalProperties: false
+    ProfileCompletedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.profile.profile-completed.v1
+          source:
+            const: /platform/profile-service
+          data:
+            $ref: '#/components/schemas/ProfileCompletedData'
+    ConsentChangedData:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - RECRUITER_VISIBILITY
+          - PUBLIC_PROFILE
+          - PUBLIC_BADGES
+          - PRODUCT_EMAIL
+        granted:
+          type: boolean
+        changedAt:
+          type: string
+          format: date-time
+      required:
+      - personId
+      - type
+      - granted
+      - changedAt
+      additionalProperties: false
+    ConsentChangedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.profile.consent-changed.v1
+          source:
+            const: /platform/profile-service
+          data:
+            $ref: '#/components/schemas/ConsentChangedData'
+    OrganisationRegisteredData:
+      type: object
+      properties:
+        organisationId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 200
+        type:
+          type: string
+          enum:
+          - STARTUP
+          - RECRUITER_COMPANY
+          - OPEN_SOURCE_PROJECT
+        country:
+          type: string
+          maxLength: 200
+        website:
+          type: string
+          format: uri
+          maxLength: 2000
+        registeredBy:
+          type: string
+          format: uuid
+      required:
+      - organisationId
+      - name
+      - type
+      - registeredBy
+      additionalProperties: false
+    OrganisationRegisteredEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.profile.organisation-registered.v1
+          source:
+            const: /platform/profile-service
+          data:
+            $ref: '#/components/schemas/OrganisationRegisteredData'
+    OrganisationChangedData:
+      type: object
+      properties:
+        organisationId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 200
+        type:
+          type: string
+          enum:
+          - STARTUP
+          - RECRUITER_COMPANY
+          - OPEN_SOURCE_PROJECT
+        status:
+          type: string
+          enum:
+          - PENDING_VETTING
+          - VETTED
+          - REJECTED
+          - SUSPENDED
+      required:
+      - organisationId
+      - name
+      - type
+      - status
+      additionalProperties: false
+    OrganisationChangedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.profile.organisation-changed.v1
+          source:
+            const: /platform/profile-service
+          data:
+            $ref: '#/components/schemas/OrganisationChangedData'
+    MembershipChangedData:
+      type: object
+      properties:
+        organisationId:
+          type: string
+          format: uuid
+        personId:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum:
+          - OWNER
+          - MEMBER
+          - RECRUITER
+          - MAINTAINER
+        status:
+          type: string
+          enum:
+          - INVITED
+          - ACTIVE
+          - REMOVED
+      required:
+      - organisationId
+      - personId
+      - role
+      - status
+      additionalProperties: false
+    MembershipChangedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.profile.membership-changed.v1
+          source:
+            const: /platform/profile-service
+          data:
+            $ref: '#/components/schemas/MembershipChangedData'
+    AccessLevelChangedData:
+      type: object
+      properties:
+        organisationId:
+          type: string
+          format: uuid
+        level:
+          type: string
+          enum:
+          - BASE
+          - FUNDED
+        validUntil:
+          type: string
+          format: date-time
+        grantedBy:
+          type: string
+          format: uuid
+      required:
+      - organisationId
+      - level
+      - grantedBy
+      additionalProperties: false
+    AccessLevelChangedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.profile.access-level-changed.v1
+          source:
+            const: /platform/profile-service
+          data:
+            $ref: '#/components/schemas/AccessLevelChangedData'
+    ContactRequestedData:
+      type: object
+      properties:
+        contactRequestId:
+          type: string
+          format: uuid
+        organisationId:
+          type: string
+          format: uuid
+        recruiterId:
+          type: string
+          format: uuid
+        personId:
+          type: string
+          format: uuid
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+      - contactRequestId
+      - organisationId
+      - recruiterId
+      - personId
+      - expiresAt
+      additionalProperties: false
+    ContactRequestedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.profile.contact-requested.v1
+          source:
+            const: /platform/profile-service
+          data:
+            $ref: '#/components/schemas/ContactRequestedData'
+    ContactRequestAcceptedData:
+      type: object
+      properties:
+        contactRequestId:
+          type: string
+          format: uuid
+        organisationId:
+          type: string
+          format: uuid
+        recruiterId:
+          type: string
+          format: uuid
+        personId:
+          type: string
+          format: uuid
+      required:
+      - contactRequestId
+      - organisationId
+      - recruiterId
+      - personId
+      additionalProperties: false
+    ContactRequestAcceptedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.profile.contact-request-accepted.v1
+          source:
+            const: /platform/profile-service
+          data:
+            $ref: '#/components/schemas/ContactRequestAcceptedData'
+    ContactRequestDeclinedData:
+      type: object
+      properties:
+        contactRequestId:
+          type: string
+          format: uuid
+        organisationId:
+          type: string
+          format: uuid
+        recruiterId:
+          type: string
+          format: uuid
+        personId:
+          type: string
+          format: uuid
+      required:
+      - contactRequestId
+      - organisationId
+      - recruiterId
+      - personId
+      additionalProperties: false
+    ContactRequestDeclinedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.profile.contact-request-declined.v1
+          source:
+            const: /platform/profile-service
+          data:
+            $ref: '#/components/schemas/ContactRequestDeclinedData'
+    PersonErasedData:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        erasedAt:
+          type: string
+          format: date-time
+      required:
+      - personId
+      - erasedAt
+      additionalProperties: false
+    PersonErasedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.profile.person-erased.v1
+          source:
+            const: /platform/profile-service
+          data:
+            $ref: '#/components/schemas/PersonErasedData'
+    OrganisationVettedData:
+      type: object
+      properties:
+        organisationId:
+          type: string
+          format: uuid
+        decision:
+          type: string
+          enum:
+          - VETTED
+          - REJECTED
+        caseId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          maxLength: 200
+      required:
+      - organisationId
+      - decision
+      - caseId
+      additionalProperties: false
+    OrganisationVettedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.trust-safety.organisation-vetted.v1
+          source:
+            const: /platform/trust-safety-service
+          data:
+            $ref: '#/components/schemas/OrganisationVettedData'
+    SanctionAppliedData:
+      type: object
+      properties:
+        sanctionId:
+          type: string
+          format: uuid
+        subjectType:
+          type: string
+          enum:
+          - PERSON
+          - ORGANISATION
+          - PROJECT
+        subjectId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - WARNING
+          - LEVEL_CAP
+          - PROJECT_SUSPENSION
+          - REMOVAL
+        reason:
+          type: string
+          maxLength: 200
+        until:
+          type: string
+          format: date-time
+      required:
+      - sanctionId
+      - subjectType
+      - subjectId
+      - type
+      - reason
+      additionalProperties: false
+    SanctionAppliedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.trust-safety.sanction-applied.v1
+          source:
+            const: /platform/trust-safety-service
+          data:
+            $ref: '#/components/schemas/SanctionAppliedData'
+    StageCompletedData:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        journeyId:
+          type: string
+          format: uuid
+        stageId:
+          type: string
+          format: uuid
+        stageName:
+          type: string
+          maxLength: 200
+        completedAt:
+          type: string
+          format: date-time
+      required:
+      - personId
+      - journeyId
+      - stageId
+      - stageName
+      - completedAt
+      additionalProperties: false
+    StageCompletedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.achievement.stage-completed.v1
+          source:
+            const: /platform/achievement-service
+          data:
+            $ref: '#/components/schemas/StageCompletedData'
+    BadgeAwardedData:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        badgeId:
+          type: string
+          format: uuid
+        badgeName:
+          type: string
+          maxLength: 200
+        awardType:
+          type: string
+          enum:
+          - AUTO
+          - MANUAL
+        awardedAt:
+          type: string
+          format: date-time
+      required:
+      - personId
+      - badgeId
+      - badgeName
+      - awardType
+      - awardedAt
+      additionalProperties: false
+    BadgeAwardedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.achievement.badge-awarded.v1
+          source:
+            const: /platform/achievement-service
+          data:
+            $ref: '#/components/schemas/BadgeAwardedData'

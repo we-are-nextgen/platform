@@ -1,0 +1,1469 @@
+# AsyncAPI 3.0 for reward-service
+# Source: LLD section 23 (wave 1 service specifications). Contract first: change this file,
+# run the generators, then implement. Breaking changes need architect approval (LLD 2, 22).
+asyncapi: 3.0.0
+info:
+  title: Reward service events
+  version: 1.0.0
+  description: Events published and consumed by reward-service (LLD 6 and 23). Every message is a CloudEvents 1.0
+    structured envelope; the routing key equals the event type.
+defaultContentType: application/cloudevents+json
+servers:
+  broker:
+    host: rabbitmq.example.org:5671
+    protocol: amqps
+    description: RabbitMQ (D1); host is a placeholder
+channels:
+  rewardCommitted:
+    address: platform.reward.committed.v1
+    messages:
+      RewardCommitted:
+        $ref: '#/components/messages/RewardCommitted'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.reward
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  rewardCommitmentWithdrawn:
+    address: platform.reward.commitment-withdrawn.v1
+    messages:
+      RewardCommitmentWithdrawn:
+        $ref: '#/components/messages/RewardCommitmentWithdrawn'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.reward
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  rewardEarned:
+    address: platform.reward.earned.v1
+    messages:
+      RewardEarned:
+        $ref: '#/components/messages/RewardEarned'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.reward
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  rewardHeld:
+    address: platform.reward.held.v1
+    messages:
+      RewardHeld:
+        $ref: '#/components/messages/RewardHeld'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.reward
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  rewardReleased:
+    address: platform.reward.released.v1
+    messages:
+      RewardReleased:
+        $ref: '#/components/messages/RewardReleased'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.reward
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  rewardDelivered:
+    address: platform.reward.delivered.v1
+    messages:
+      RewardDelivered:
+        $ref: '#/components/messages/RewardDelivered'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.reward
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  rewardFulfilled:
+    address: platform.reward.fulfilled.v1
+    messages:
+      RewardFulfilled:
+        $ref: '#/components/messages/RewardFulfilled'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.reward
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  rewardProblemReported:
+    address: platform.reward.problem-reported.v1
+    messages:
+      RewardProblemReported:
+        $ref: '#/components/messages/RewardProblemReported'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.reward
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  rewardWithdrawn:
+    address: platform.reward.withdrawn.v1
+    messages:
+      RewardWithdrawn:
+        $ref: '#/components/messages/RewardWithdrawn'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.reward
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  rewardCodePoolLow:
+    address: platform.reward.code-pool-low.v1
+    messages:
+      RewardCodePoolLow:
+        $ref: '#/components/messages/RewardCodePoolLow'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.reward
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  consumeContributionAttested:
+    address: platform.contribution.attested.v1
+    messages:
+      ContributionAttested:
+        $ref: '#/components/messages/ContributionAttested'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: reward.contribution
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.contribution
+    x-retry-queues:
+    - reward.contribution.retry.10s
+    - reward.contribution.retry.1m
+    - reward.contribution.retry.10m
+    x-dead-letter-queue: reward.contribution.dlq
+  consumeContributionRejected:
+    address: platform.contribution.rejected.v1
+    messages:
+      ContributionRejected:
+        $ref: '#/components/messages/ContributionRejected'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: reward.contribution
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.contribution
+    x-retry-queues:
+    - reward.contribution.retry.10s
+    - reward.contribution.retry.1m
+    - reward.contribution.retry.10m
+    x-dead-letter-queue: reward.contribution.dlq
+  consumeContributionDisputed:
+    address: platform.contribution.disputed.v1
+    messages:
+      ContributionDisputed:
+        $ref: '#/components/messages/ContributionDisputed'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: reward.contribution
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.contribution
+    x-retry-queues:
+    - reward.contribution.retry.10s
+    - reward.contribution.retry.1m
+    - reward.contribution.retry.10m
+    x-dead-letter-queue: reward.contribution.dlq
+  consumeContributionDisputeResolved:
+    address: platform.contribution.dispute-resolved.v1
+    messages:
+      ContributionDisputeResolved:
+        $ref: '#/components/messages/ContributionDisputeResolved'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: reward.contribution
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.contribution
+    x-retry-queues:
+    - reward.contribution.retry.10s
+    - reward.contribution.retry.1m
+    - reward.contribution.retry.10m
+    x-dead-letter-queue: reward.contribution.dlq
+  consumeContributionWithdrawn:
+    address: platform.contribution.withdrawn.v1
+    messages:
+      ContributionWithdrawn:
+        $ref: '#/components/messages/ContributionWithdrawn'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: reward.contribution
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.contribution
+    x-retry-queues:
+    - reward.contribution.retry.10s
+    - reward.contribution.retry.1m
+    - reward.contribution.retry.10m
+    x-dead-letter-queue: reward.contribution.dlq
+  consumeIdentityCheckPassed:
+    address: platform.trust-safety.identity-check-passed.v1
+    messages:
+      IdentityCheckPassed:
+        $ref: '#/components/messages/IdentityCheckPassed'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: reward.trust-safety
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.trust-safety
+    x-retry-queues:
+    - reward.trust-safety.retry.10s
+    - reward.trust-safety.retry.1m
+    - reward.trust-safety.retry.10m
+    x-dead-letter-queue: reward.trust-safety.dlq
+  consumeIdentityCheckFailed:
+    address: platform.trust-safety.identity-check-failed.v1
+    messages:
+      IdentityCheckFailed:
+        $ref: '#/components/messages/IdentityCheckFailed'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: reward.trust-safety
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.trust-safety
+    x-retry-queues:
+    - reward.trust-safety.retry.10s
+    - reward.trust-safety.retry.1m
+    - reward.trust-safety.retry.10m
+    x-dead-letter-queue: reward.trust-safety.dlq
+  consumeProjectStateChanged:
+    address: platform.project.state-changed.v1
+    messages:
+      ProjectStateChanged:
+        $ref: '#/components/messages/ProjectStateChanged'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: reward.project
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.project
+    x-retry-queues:
+    - reward.project.retry.10s
+    - reward.project.retry.1m
+    - reward.project.retry.10m
+    x-dead-letter-queue: reward.project.dlq
+  consumeCaseResolved:
+    address: platform.trust-safety.case-resolved.v1
+    messages:
+      CaseResolved:
+        $ref: '#/components/messages/CaseResolved'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: reward.trust-safety
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.trust-safety
+    x-retry-queues:
+    - reward.trust-safety.retry.10s
+    - reward.trust-safety.retry.1m
+    - reward.trust-safety.retry.10m
+    x-dead-letter-queue: reward.trust-safety.dlq
+  consumePersonErased:
+    address: platform.profile.person-erased.v1
+    messages:
+      PersonErased:
+        $ref: '#/components/messages/PersonErased'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: reward.profile
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.profile
+    x-retry-queues:
+    - reward.profile.retry.10s
+    - reward.profile.retry.1m
+    - reward.profile.retry.10m
+    x-dead-letter-queue: reward.profile.dlq
+operations:
+  publishRewardCommitted:
+    action: send
+    channel:
+      $ref: '#/channels/rewardCommitted'
+    summary: Published through the outbox on exchange platform.reward
+    messages:
+    - $ref: '#/channels/rewardCommitted/messages/RewardCommitted'
+  publishRewardCommitmentWithdrawn:
+    action: send
+    channel:
+      $ref: '#/channels/rewardCommitmentWithdrawn'
+    summary: Published through the outbox on exchange platform.reward
+    messages:
+    - $ref: '#/channels/rewardCommitmentWithdrawn/messages/RewardCommitmentWithdrawn'
+  publishRewardEarned:
+    action: send
+    channel:
+      $ref: '#/channels/rewardEarned'
+    summary: Published through the outbox on exchange platform.reward
+    messages:
+    - $ref: '#/channels/rewardEarned/messages/RewardEarned'
+  publishRewardHeld:
+    action: send
+    channel:
+      $ref: '#/channels/rewardHeld'
+    summary: Published through the outbox on exchange platform.reward
+    messages:
+    - $ref: '#/channels/rewardHeld/messages/RewardHeld'
+  publishRewardReleased:
+    action: send
+    channel:
+      $ref: '#/channels/rewardReleased'
+    summary: Published through the outbox on exchange platform.reward
+    messages:
+    - $ref: '#/channels/rewardReleased/messages/RewardReleased'
+  publishRewardDelivered:
+    action: send
+    channel:
+      $ref: '#/channels/rewardDelivered'
+    summary: Published through the outbox on exchange platform.reward
+    messages:
+    - $ref: '#/channels/rewardDelivered/messages/RewardDelivered'
+  publishRewardFulfilled:
+    action: send
+    channel:
+      $ref: '#/channels/rewardFulfilled'
+    summary: Published through the outbox on exchange platform.reward
+    messages:
+    - $ref: '#/channels/rewardFulfilled/messages/RewardFulfilled'
+  publishRewardProblemReported:
+    action: send
+    channel:
+      $ref: '#/channels/rewardProblemReported'
+    summary: Published through the outbox on exchange platform.reward
+    messages:
+    - $ref: '#/channels/rewardProblemReported/messages/RewardProblemReported'
+  publishRewardWithdrawn:
+    action: send
+    channel:
+      $ref: '#/channels/rewardWithdrawn'
+    summary: Published through the outbox on exchange platform.reward
+    messages:
+    - $ref: '#/channels/rewardWithdrawn/messages/RewardWithdrawn'
+  publishRewardCodePoolLow:
+    action: send
+    channel:
+      $ref: '#/channels/rewardCodePoolLow'
+    summary: Published through the outbox on exchange platform.reward
+    messages:
+    - $ref: '#/channels/rewardCodePoolLow/messages/RewardCodePoolLow'
+  onContributionAttested:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeContributionAttested'
+    summary: Consumed from contribution-service (quorum queue reward.contribution, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeContributionAttested/messages/ContributionAttested'
+  onContributionRejected:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeContributionRejected'
+    summary: Consumed from contribution-service (quorum queue reward.contribution, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeContributionRejected/messages/ContributionRejected'
+  onContributionDisputed:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeContributionDisputed'
+    summary: Consumed from contribution-service (quorum queue reward.contribution, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeContributionDisputed/messages/ContributionDisputed'
+  onContributionDisputeResolved:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeContributionDisputeResolved'
+    summary: Consumed from contribution-service (quorum queue reward.contribution, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeContributionDisputeResolved/messages/ContributionDisputeResolved'
+  onContributionWithdrawn:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeContributionWithdrawn'
+    summary: Consumed from contribution-service (quorum queue reward.contribution, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeContributionWithdrawn/messages/ContributionWithdrawn'
+  onIdentityCheckPassed:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeIdentityCheckPassed'
+    summary: Consumed from trust-safety-service (quorum queue reward.trust-safety, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeIdentityCheckPassed/messages/IdentityCheckPassed'
+  onIdentityCheckFailed:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeIdentityCheckFailed'
+    summary: Consumed from trust-safety-service (quorum queue reward.trust-safety, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeIdentityCheckFailed/messages/IdentityCheckFailed'
+  onProjectStateChanged:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeProjectStateChanged'
+    summary: Consumed from project-service (quorum queue reward.project, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeProjectStateChanged/messages/ProjectStateChanged'
+  onCaseResolved:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeCaseResolved'
+    summary: Consumed from trust-safety-service (quorum queue reward.trust-safety, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeCaseResolved/messages/CaseResolved'
+  onPersonErased:
+    action: receive
+    channel:
+      $ref: '#/channels/consumePersonErased'
+    summary: Consumed from profile-service (quorum queue reward.profile, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumePersonErased/messages/PersonErased'
+components:
+  messages:
+    RewardCommitted:
+      name: RewardCommitted
+      title: RewardCommitted
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/RewardCommittedEvent'
+      x-event-type: platform.reward.committed.v1
+      x-owner: reward-service
+    RewardCommitmentWithdrawn:
+      name: RewardCommitmentWithdrawn
+      title: RewardCommitmentWithdrawn
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/RewardCommitmentWithdrawnEvent'
+      x-event-type: platform.reward.commitment-withdrawn.v1
+      x-owner: reward-service
+    RewardEarned:
+      name: RewardEarned
+      title: RewardEarned
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/RewardEarnedEvent'
+      x-event-type: platform.reward.earned.v1
+      x-owner: reward-service
+    RewardHeld:
+      name: RewardHeld
+      title: RewardHeld
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/RewardHeldEvent'
+      x-event-type: platform.reward.held.v1
+      x-owner: reward-service
+    RewardReleased:
+      name: RewardReleased
+      title: RewardReleased
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/RewardReleasedEvent'
+      x-event-type: platform.reward.released.v1
+      x-owner: reward-service
+    RewardDelivered:
+      name: RewardDelivered
+      title: RewardDelivered
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/RewardDeliveredEvent'
+      x-event-type: platform.reward.delivered.v1
+      x-owner: reward-service
+    RewardFulfilled:
+      name: RewardFulfilled
+      title: RewardFulfilled
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/RewardFulfilledEvent'
+      x-event-type: platform.reward.fulfilled.v1
+      x-owner: reward-service
+    RewardProblemReported:
+      name: RewardProblemReported
+      title: RewardProblemReported
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/RewardProblemReportedEvent'
+      x-event-type: platform.reward.problem-reported.v1
+      x-owner: reward-service
+    RewardWithdrawn:
+      name: RewardWithdrawn
+      title: RewardWithdrawn
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/RewardWithdrawnEvent'
+      x-event-type: platform.reward.withdrawn.v1
+      x-owner: reward-service
+    RewardCodePoolLow:
+      name: RewardCodePoolLow
+      title: RewardCodePoolLow
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/RewardCodePoolLowEvent'
+      x-event-type: platform.reward.code-pool-low.v1
+      x-owner: reward-service
+    ContributionAttested:
+      name: ContributionAttested
+      title: ContributionAttested
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ContributionAttestedEvent'
+      x-event-type: platform.contribution.attested.v1
+      x-owner: contribution-service
+    ContributionRejected:
+      name: ContributionRejected
+      title: ContributionRejected
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ContributionRejectedEvent'
+      x-event-type: platform.contribution.rejected.v1
+      x-owner: contribution-service
+    ContributionDisputed:
+      name: ContributionDisputed
+      title: ContributionDisputed
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ContributionDisputedEvent'
+      x-event-type: platform.contribution.disputed.v1
+      x-owner: contribution-service
+    ContributionDisputeResolved:
+      name: ContributionDisputeResolved
+      title: ContributionDisputeResolved
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ContributionDisputeResolvedEvent'
+      x-event-type: platform.contribution.dispute-resolved.v1
+      x-owner: contribution-service
+    ContributionWithdrawn:
+      name: ContributionWithdrawn
+      title: ContributionWithdrawn
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ContributionWithdrawnEvent'
+      x-event-type: platform.contribution.withdrawn.v1
+      x-owner: contribution-service
+    IdentityCheckPassed:
+      name: IdentityCheckPassed
+      title: IdentityCheckPassed
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/IdentityCheckPassedEvent'
+      x-event-type: platform.trust-safety.identity-check-passed.v1
+      x-owner: trust-safety-service
+    IdentityCheckFailed:
+      name: IdentityCheckFailed
+      title: IdentityCheckFailed
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/IdentityCheckFailedEvent'
+      x-event-type: platform.trust-safety.identity-check-failed.v1
+      x-owner: trust-safety-service
+    ProjectStateChanged:
+      name: ProjectStateChanged
+      title: ProjectStateChanged
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ProjectStateChangedEvent'
+      x-event-type: platform.project.state-changed.v1
+      x-owner: project-service
+    CaseResolved:
+      name: CaseResolved
+      title: CaseResolved
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/CaseResolvedEvent'
+      x-event-type: platform.trust-safety.case-resolved.v1
+      x-owner: trust-safety-service
+    PersonErased:
+      name: PersonErased
+      title: PersonErased
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/PersonErasedEvent'
+      x-event-type: platform.profile.person-erased.v1
+      x-owner: profile-service
+  schemas:
+    CloudEventEnvelope:
+      type: object
+      description: CloudEvents 1.0 structured envelope (LLD 6). The outbox relay fills these fields.
+      required:
+      - specversion
+      - id
+      - source
+      - type
+      - time
+      - datacontenttype
+      - data
+      properties:
+        specversion:
+          type: string
+          const: '1.0'
+        id:
+          type: string
+          format: uuid
+          description: Unique per event; consumers deduplicate on it (inbox)
+        source:
+          type: string
+          description: /platform/<service>, for example /platform/contribution-service
+        type:
+          type: string
+          description: Same as the routing key
+        subject:
+          type: string
+          description: ID of the aggregate the event is about
+        time:
+          type: string
+          format: date-time
+        datacontenttype:
+          type: string
+          const: application/json
+        traceparent:
+          type: string
+          description: W3C trace context
+        data:
+          type: object
+    RewardCommittedData:
+      type: object
+      properties:
+        commitmentId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        rewardOfferId:
+          type: string
+          format: uuid
+        funderOrganisationId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          format: int32
+      required:
+      - commitmentId
+      - projectId
+      - rewardOfferId
+      - funderOrganisationId
+      - quantity
+      additionalProperties: false
+    RewardCommittedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.reward.committed.v1
+          source:
+            const: /platform/reward-service
+          data:
+            $ref: '#/components/schemas/RewardCommittedData'
+    RewardCommitmentWithdrawnData:
+      type: object
+      properties:
+        commitmentId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        rewardOfferId:
+          type: string
+          format: uuid
+      required:
+      - commitmentId
+      - projectId
+      - rewardOfferId
+      additionalProperties: false
+    RewardCommitmentWithdrawnEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.reward.commitment-withdrawn.v1
+          source:
+            const: /platform/reward-service
+          data:
+            $ref: '#/components/schemas/RewardCommitmentWithdrawnData'
+    RewardEarnedData:
+      type: object
+      properties:
+        rewardId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        contributionId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - VOUCHER
+          - TRAINING
+          - EVENT
+          - CASH
+          - OTHER
+      required:
+      - rewardId
+      - contributorId
+      - contributionId
+      - projectId
+      - type
+      additionalProperties: false
+    RewardEarnedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.reward.earned.v1
+          source:
+            const: /platform/reward-service
+          data:
+            $ref: '#/components/schemas/RewardEarnedData'
+    RewardHeldData:
+      type: object
+      properties:
+        rewardId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        reasons:
+          type: array
+          items:
+            type: string
+            enum:
+            - IDENTITY
+            - DISPUTE
+      required:
+      - rewardId
+      - contributorId
+      - reasons
+      additionalProperties: false
+    RewardHeldEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.reward.held.v1
+          source:
+            const: /platform/reward-service
+          data:
+            $ref: '#/components/schemas/RewardHeldData'
+    RewardReleasedData:
+      type: object
+      properties:
+        rewardId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+      required:
+      - rewardId
+      - contributorId
+      additionalProperties: false
+    RewardReleasedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.reward.released.v1
+          source:
+            const: /platform/reward-service
+          data:
+            $ref: '#/components/schemas/RewardReleasedData'
+    RewardDeliveredData:
+      type: object
+      properties:
+        rewardId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - VOUCHER
+          - TRAINING
+          - EVENT
+          - CASH
+          - OTHER
+        method:
+          type: string
+          enum:
+          - CODE_POOL
+          - FUNDER_DELIVERS
+      required:
+      - rewardId
+      - contributorId
+      - type
+      - method
+      additionalProperties: false
+    RewardDeliveredEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.reward.delivered.v1
+          source:
+            const: /platform/reward-service
+          data:
+            $ref: '#/components/schemas/RewardDeliveredData'
+    RewardFulfilledData:
+      type: object
+      properties:
+        rewardId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        confirmed:
+          type: boolean
+      required:
+      - rewardId
+      - contributorId
+      - confirmed
+      additionalProperties: false
+    RewardFulfilledEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.reward.fulfilled.v1
+          source:
+            const: /platform/reward-service
+          data:
+            $ref: '#/components/schemas/RewardFulfilledData'
+    RewardProblemReportedData:
+      type: object
+      properties:
+        rewardId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        funderOrganisationId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          enum:
+          - NOT_WORKING
+          - NOT_RECEIVED
+          - EXPIRED
+          - OTHER
+      required:
+      - rewardId
+      - contributorId
+      - funderOrganisationId
+      - reason
+      additionalProperties: false
+    RewardProblemReportedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.reward.problem-reported.v1
+          source:
+            const: /platform/reward-service
+          data:
+            $ref: '#/components/schemas/RewardProblemReportedData'
+    RewardWithdrawnData:
+      type: object
+      properties:
+        rewardId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          enum:
+          - CONTRIBUTION_REJECTED
+          - DISPUTE_UPHELD
+          - CONTRIBUTION_WITHDRAWN
+      required:
+      - rewardId
+      - contributorId
+      - reason
+      additionalProperties: false
+    RewardWithdrawnEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.reward.withdrawn.v1
+          source:
+            const: /platform/reward-service
+          data:
+            $ref: '#/components/schemas/RewardWithdrawnData'
+    RewardCodePoolLowData:
+      type: object
+      properties:
+        poolId:
+          type: string
+          format: uuid
+        commitmentId:
+          type: string
+          format: uuid
+        funderOrganisationId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        available:
+          type: integer
+          format: int32
+        openDemand:
+          type: integer
+          format: int32
+      required:
+      - poolId
+      - commitmentId
+      - funderOrganisationId
+      - projectId
+      - available
+      - openDemand
+      additionalProperties: false
+    RewardCodePoolLowEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.reward.code-pool-low.v1
+          source:
+            const: /platform/reward-service
+          data:
+            $ref: '#/components/schemas/RewardCodePoolLowData'
+    EvidenceRef:
+      type: object
+      properties:
+        evidenceId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - PULL_REQUEST
+          - REVIEW
+          - COMMIT_RANGE
+          - ISSUE
+          - LINK
+          - FILE
+        externalRef:
+          type: string
+          maxLength: 200
+        repositoryId:
+          type: string
+          format: uuid
+      required:
+      - evidenceId
+      - kind
+      additionalProperties: false
+    ContributionAttestedData:
+      type: object
+      properties:
+        contributionId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        milestoneId:
+          type: string
+          format: uuid
+        verifierId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - CODE
+          - REVIEW
+          - DOCS_TESTS
+          - DESIGN_PRODUCT
+          - DELIVERY
+          - TEACHING_MENTORING
+          - CHALLENGE
+        level:
+          type: integer
+          format: int32
+          minimum: 2
+          maximum: 3
+        confirmedSkillIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        hasOutcome:
+          type: boolean
+        countsForSkills:
+          type: boolean
+        attestedAt:
+          type: string
+          format: date-time
+      required:
+      - contributionId
+      - contributorId
+      - projectId
+      - verifierId
+      - type
+      - level
+      - confirmedSkillIds
+      - hasOutcome
+      - countsForSkills
+      - attestedAt
+      additionalProperties: false
+    ContributionAttestedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.contribution.attested.v1
+          source:
+            const: /platform/contribution-service
+          data:
+            $ref: '#/components/schemas/ContributionAttestedData'
+    ContributionRejectedData:
+      type: object
+      properties:
+        contributionId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        verifierId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          maxLength: 200
+      required:
+      - contributionId
+      - contributorId
+      - projectId
+      additionalProperties: false
+    ContributionRejectedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.contribution.rejected.v1
+          source:
+            const: /platform/contribution-service
+          data:
+            $ref: '#/components/schemas/ContributionRejectedData'
+    ContributionDisputedData:
+      type: object
+      properties:
+        contributionId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        disputeId:
+          type: string
+          format: uuid
+        raisedBy:
+          type: string
+          format: uuid
+      required:
+      - contributionId
+      - contributorId
+      - projectId
+      - disputeId
+      - raisedBy
+      additionalProperties: false
+    ContributionDisputedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.contribution.disputed.v1
+          source:
+            const: /platform/contribution-service
+          data:
+            $ref: '#/components/schemas/ContributionDisputedData'
+    ContributionDisputeResolvedData:
+      type: object
+      properties:
+        contributionId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        disputeId:
+          type: string
+          format: uuid
+        outcome:
+          type: string
+          enum:
+          - UPHELD
+          - DISMISSED
+        status:
+          type: string
+          enum:
+          - SUBMITTED
+          - CHANGES_REQUESTED
+          - VERIFIED
+          - REJECTED
+          - DISPUTED
+          - WITHDRAWN
+      required:
+      - contributionId
+      - contributorId
+      - disputeId
+      - outcome
+      - status
+      additionalProperties: false
+    ContributionDisputeResolvedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.contribution.dispute-resolved.v1
+          source:
+            const: /platform/contribution-service
+          data:
+            $ref: '#/components/schemas/ContributionDisputeResolvedData'
+    ContributionWithdrawnData:
+      type: object
+      properties:
+        contributionId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+      required:
+      - contributionId
+      - contributorId
+      - projectId
+      additionalProperties: false
+    ContributionWithdrawnEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.contribution.withdrawn.v1
+          source:
+            const: /platform/contribution-service
+          data:
+            $ref: '#/components/schemas/ContributionWithdrawnData'
+    IdentityCheckPassedData:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        provider:
+          type: string
+          enum:
+          - GITHUB
+        checkedAt:
+          type: string
+          format: date-time
+      required:
+      - personId
+      - provider
+      - checkedAt
+      additionalProperties: false
+    IdentityCheckPassedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.trust-safety.identity-check-passed.v1
+          source:
+            const: /platform/trust-safety-service
+          data:
+            $ref: '#/components/schemas/IdentityCheckPassedData'
+    IdentityCheckFailedData:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        provider:
+          type: string
+          enum:
+          - GITHUB
+        reasons:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+        checkedAt:
+          type: string
+          format: date-time
+      required:
+      - personId
+      - provider
+      - reasons
+      - checkedAt
+      additionalProperties: false
+    IdentityCheckFailedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.trust-safety.identity-check-failed.v1
+          source:
+            const: /platform/trust-safety-service
+          data:
+            $ref: '#/components/schemas/IdentityCheckFailedData'
+    ProjectStateChangedData:
+      type: object
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        organisationId:
+          type: string
+          format: uuid
+        from:
+          type: string
+          enum:
+          - DRAFT
+          - IN_REVIEW
+          - OPEN
+          - IN_PROGRESS
+          - PAUSED
+          - COMPLETED
+          - ABANDONED
+        to:
+          type: string
+          enum:
+          - DRAFT
+          - IN_REVIEW
+          - OPEN
+          - IN_PROGRESS
+          - PAUSED
+          - COMPLETED
+          - ABANDONED
+        reason:
+          type: string
+          maxLength: 200
+        changedBy:
+          type: string
+          format: uuid
+      required:
+      - projectId
+      - organisationId
+      - from
+      - to
+      additionalProperties: false
+    ProjectStateChangedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.project.state-changed.v1
+          source:
+            const: /platform/project-service
+          data:
+            $ref: '#/components/schemas/ProjectStateChangedData'
+    CaseResolvedData:
+      type: object
+      properties:
+        caseId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - VETTING
+          - DISPUTE
+          - REPORT
+          - REWARD_PROBLEM
+          - INTEGRITY
+        subjectType:
+          type: string
+          maxLength: 200
+        subjectId:
+          type: string
+          format: uuid
+        outcome:
+          type: string
+          maxLength: 200
+      required:
+      - caseId
+      - kind
+      - subjectType
+      - subjectId
+      - outcome
+      additionalProperties: false
+    CaseResolvedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.trust-safety.case-resolved.v1
+          source:
+            const: /platform/trust-safety-service
+          data:
+            $ref: '#/components/schemas/CaseResolvedData'
+    PersonErasedData:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        erasedAt:
+          type: string
+          format: date-time
+      required:
+      - personId
+      - erasedAt
+      additionalProperties: false
+    PersonErasedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.profile.person-erased.v1
+          source:
+            const: /platform/profile-service
+          data:
+            $ref: '#/components/schemas/PersonErasedData'

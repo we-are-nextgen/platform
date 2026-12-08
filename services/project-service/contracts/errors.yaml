@@ -1,0 +1,60 @@
+# Error codes for project-service
+# Source: LLD section 23 (wave 1 service specifications). Contract first: change this file,
+# run the generators, then implement. Breaking changes need architect approval (LLD 2, 22).
+service: project-service
+typeBase: https://errors.example.org/
+messageBundle: errors.project
+note: Service codes; shared codes are in contracts/common/errors.yaml
+codes:
+- code: PROJECT_NOT_FOUND
+  status: 404
+  title: No project with this ID, or it is not visible to the caller
+  messageKey: errors.project.project_not_found
+- code: MILESTONE_NOT_FOUND
+  status: 404
+  title: No milestone with this ID in the project
+  messageKey: errors.project.milestone_not_found
+- code: REWARD_OFFER_NOT_FOUND
+  status: 404
+  title: No reward offer with this ID in the project
+  messageKey: errors.project.reward_offer_not_found
+- code: APPLICATION_NOT_FOUND
+  status: 404
+  title: No application with this ID in the project
+  messageKey: errors.project.application_not_found
+- code: MEMBER_NOT_FOUND
+  status: 404
+  title: The person is not a member of the project
+  messageKey: errors.project.member_not_found
+- code: PROJECT_INCOMPLETE
+  status: 409
+  title: A milestone, a skill, payment terms and a reward offer are needed before review
+  messageKey: errors.project.project_incomplete
+- code: PROJECT_NOT_FUNDED
+  status: 409
+  title: Every reward offer must be committed before the project opens
+  messageKey: errors.project.project_not_funded
+- code: INVALID_PROJECT_STATE
+  status: 409
+  title: The action is not allowed in the project's current state
+  messageKey: errors.project.invalid_project_state
+- code: INVALID_APPLICATION_STATE
+  status: 409
+  title: The application is no longer open
+  messageKey: errors.project.invalid_application_state
+- code: PROJECT_FULL
+  status: 409
+  title: The project has reached its capacity
+  messageKey: errors.project.project_full
+- code: APPLICATION_EXISTS
+  status: 409
+  title: You already have an open application to this project
+  messageKey: errors.project.application_exists
+- code: MILESTONES_OPEN
+  status: 409
+  title: Every milestone must be signed off before the project completes
+  messageKey: errors.project.milestones_open
+- code: ORGANISATION_NOT_VETTED
+  status: 409
+  title: The organisation is not vetted yet
+  messageKey: errors.project.organisation_not_vetted
