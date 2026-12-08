@@ -1,0 +1,81 @@
+# Contract checks (LLD 2, 9, 23.9): lint, AsyncAPI validation, error-code and event cross-check,
+# and breaking-change detection with oasdiff against the target branch.
+name: contracts
+
+on:
+  pull_request:
+    paths:
+      - 'contracts/**'
+      - 'services/*/contracts/**'
+      - 'tooling/contract-*/**'
+      - '.github/workflows/contracts.yml'
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tooling/contract-checks/package-lock.json
+
+      - name: Install tools
+        working-directory: tooling/contract-checks
+        run: npm ci
+
+      - name: Lint OpenAPI (Spectral, platform ruleset)
+        working-directory: tooling/contract-checks
+        run: npm run -s lint:openapi
+
+      - name: Validate AsyncAPI
+        working-directory: tooling/contract-checks
+        run: npm run -s validate:asyncapi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Cross-check error codes and event wiring
+        run: |
+          pip install --quiet pyyaml==6.0.2
+          python3 tooling/contract-bootstrap/check.py .
+
+  breaking-changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compare each openapi.yaml with the target branch
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          status=0
+          for head in services/*/contracts/openapi.yaml; do
+            if ! git cat-file -e "$BASE:$head" 2>/dev/null; then
+              echo "new contract, nothing to compare: $head"
+              continue
+            fi
+            mkdir -p /tmp/base/$(dirname "$head")
+            git show "$BASE:$head" > "/tmp/base/$head"
+            echo "::group::$head"
+            docker run --rm -v /tmp/base:/base -v "$PWD":/head tufin/oasdiff \
+              breaking "/base/$head" "/head/$head" --fail-on ERR || status=1
+            echo "::endgroup::"
+          done
+          if [ $status -ne 0 ]; then
+            echo "Breaking API change found. It needs the architect's approval (LLD 22) and a new API version."
+          fi
+          exit $status
