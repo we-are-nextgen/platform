@@ -1,0 +1,21 @@
+# Maven
+target/
+.mvn/wrapper/maven-wrapper.jar
+# IDEs
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+# OS
+.DS_Store
+# Node and Python tooling
+node_modules/
+__pycache__/
+*.pyc
+# Local config and secrets never go into the repository
+.env
+*.env
+application-local.properties
