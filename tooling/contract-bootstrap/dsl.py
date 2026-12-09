@@ -16,7 +16,7 @@ PRIMS = {
     "bool": {"type": "boolean"},
     "ts": {"type": "string", "format": "date-time"},
     "date": {"type": "string", "format": "date"},
-    "uri": {"type": "string", "format": "uri", "maxLength": 2000},
+    "uri": {"type": "string", "format": "uri"},  # no maxLength: generated as java.net.URI
     "email": {"type": "string", "format": "email"},
     "json": {"type": "object", "additionalProperties": True},
     "map": {"type": "object", "additionalProperties": {"type": "string"},
@@ -75,8 +75,8 @@ def obj(spec, ref_prefix="#/components/schemas/", desc=None, extra=None):
         ro = name.startswith("^")  # read-only marker
         name = name.lstrip("^")
         s = type_schema(t, ref_prefix)
-        if ro and "$ref" not in s:
-            s["readOnly"] = True
+        # '^' (read-only) is accepted but not emitted: the server generator drops setters for
+        # readOnly properties, and requests already use separate Create/Update schemas.
         props[name] = s
         if not opt:
             req.append(name)

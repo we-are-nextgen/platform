@@ -37,6 +37,8 @@ Contract-first sources for the six core-loop services, written from LLD section 
 - Security: one `keycloak` OpenID Connect scheme. Public operations accept an optional token (`security: [{}, {keycloak: []}]`) so members can see more; the webhook has none and is protected by its HMAC signature.
 - Errors: every error response is `application/problem+json` with the `Problem` schema and lists its codes in `x-error-codes`. Each code is in the service's `errors.yaml` or in `common/errors.yaml`.
 - Updates that change an aggregate take `If-Match` (412 or 428); reads of single aggregates return `ETag`. Creates that a client may retry take a required `Idempotency-Key`.
+- Tags follow the top-level resource (`Me`, `Organisations`, `Contact requests`, ...; `Internal` and `Webhooks` for those roots). The server generator makes one interface per tag at the tag's common path, and Quarkus REST picks the most specific class path first, so a tag must never cover another tag's routes. `check.py` enforces this.
+- No `readOnly` properties and no `maxLength` on `format: uri`: the generator drops setters for read-only properties and puts `@Size` on `java.net.URI`, which bean validation cannot check. Requests use their own `*Create`/`*Update` schemas instead.
 - Lists return `{items, nextCursor}` and take `cursor` and `limit` (1 to 100, default 20).
 - `POST /api/v1/rewards/{rewardId}/claim` returns `Cache-Control: no-store`; code values appear nowhere else.
 

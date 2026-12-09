@@ -13,15 +13,18 @@ servers:
 - url: https://api.example.org
   description: Gateway; placeholder until the platform's domain is chosen
 tags:
-- name: Taxonomy
-- name: Curation
-- name: Person skills
+- name: Job roles
+- name: Me
+- name: People
+- name: Skill areas
+- name: Skill proposals
+- name: Skills
 - name: Internal
 paths:
   /api/v1/job-roles:
     get:
       tags:
-      - Taxonomy
+      - Job roles
       operationId: listJobRoles
       x-protection:
         level: public
@@ -75,7 +78,7 @@ paths:
   /api/v1/me/skills:
     get:
       tags:
-      - Person skills
+      - Me
       operationId: listMySkills
       x-protection:
         level: signed-in
@@ -120,7 +123,7 @@ paths:
   /api/v1/me/skills/declared:
     put:
       tags:
-      - Person skills
+      - Me
       operationId: setDeclaredSkills
       x-protection:
         level: signed-in
@@ -203,7 +206,7 @@ paths:
   /api/v1/people/{personId}/skills:
     get:
       tags:
-      - Person skills
+      - People
       operationId: listPersonSkills
       summary: Demonstrated and above, when PUBLIC_PROFILE is granted
       x-protection:
@@ -256,7 +259,7 @@ paths:
   /api/v1/skill-areas:
     get:
       tags:
-      - Taxonomy
+      - Skill areas
       operationId: listSkillAreas
       x-protection:
         level: public
@@ -310,7 +313,7 @@ paths:
   /api/v1/skill-proposals:
     post:
       tags:
-      - Curation
+      - Skill proposals
       operationId: proposeSkill
       x-protection:
         level: contributor
@@ -395,7 +398,7 @@ paths:
                 $ref: '#/components/schemas/Problem'
     get:
       tags:
-      - Curation
+      - Skill proposals
       operationId: listSkillProposals
       x-protection:
         level: staff
@@ -470,7 +473,7 @@ paths:
   /api/v1/skill-proposals/{proposalId}/accept:
     post:
       tags:
-      - Curation
+      - Skill proposals
       operationId: acceptSkillProposal
       x-protection:
         level: staff
@@ -562,7 +565,7 @@ paths:
   /api/v1/skill-proposals/{proposalId}/merge:
     post:
       tags:
-      - Curation
+      - Skill proposals
       operationId: mergeSkillProposal
       summary: Add the proposed name as an alias of an existing skill
       x-protection:
@@ -656,7 +659,7 @@ paths:
   /api/v1/skill-proposals/{proposalId}/reject:
     post:
       tags:
-      - Curation
+      - Skill proposals
       operationId: rejectSkillProposal
       x-protection:
         level: staff
@@ -747,7 +750,7 @@ paths:
   /api/v1/skills:
     get:
       tags:
-      - Taxonomy
+      - Skills
       operationId: searchSkills
       summary: Search the taxonomy; aliases resolve to their skill
       x-protection:
@@ -823,7 +826,7 @@ paths:
                 $ref: '#/components/schemas/Problem'
     post:
       tags:
-      - Curation
+      - Skills
       operationId: createSkill
       x-protection:
         level: staff
@@ -903,7 +906,7 @@ paths:
   /api/v1/skills/{skillId}:
     get:
       tags:
-      - Taxonomy
+      - Skills
       operationId: getSkill
       x-protection:
         level: public
@@ -965,7 +968,7 @@ paths:
                 $ref: '#/components/schemas/Problem'
     patch:
       tags:
-      - Curation
+      - Skills
       operationId: updateSkill
       x-protection:
         level: staff
@@ -1077,7 +1080,7 @@ paths:
   /api/v1/skills/{skillId}/retire:
     post:
       tags:
-      - Curation
+      - Skills
       operationId: retireSkill
       x-protection:
         level: staff
@@ -1421,7 +1424,6 @@ components:
         escoUri:
           type: string
           format: uri
-          maxLength: 2000
         sfiaCode:
           type: string
           maxLength: 200
@@ -1460,7 +1462,6 @@ components:
         escoUri:
           type: string
           format: uri
-          maxLength: 2000
         sfiaCode:
           type: string
           maxLength: 200
@@ -1489,7 +1490,6 @@ components:
         escoUri:
           type: string
           format: uri
-          maxLength: 2000
         sfiaCode:
           type: string
           maxLength: 200
