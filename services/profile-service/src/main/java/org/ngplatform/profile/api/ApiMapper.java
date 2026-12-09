@@ -185,6 +185,52 @@ public class ApiMapper {
         return org.ngplatform.profile.domain.AccessLevel.valueOf(l.name());
     }
 
+    // ---------- contact requests and blocks
+
+    public org.ngplatform.profile.api.generated.model.ContactRequest contactRequest(
+            org.ngplatform.profile.application.ContactService.ContactRequestView v) {
+        var r = v.request();
+        var out = new org.ngplatform.profile.api.generated.model.ContactRequest();
+        out.setId(r.id());
+        out.setRecruiterId(r.recruiterId());
+        out.setOrganisationId(r.organisationId());
+        out.setOrganisationName(v.organisationName());
+        out.setPersonId(r.personId());
+        out.setMessage(r.message());
+        out.setStatus(org.ngplatform.profile.api.generated.model.ContactStatus.fromString(r.status().name()));
+        out.setReleasedEmail(r.releasedEmail());
+        out.setReleasedLinks(r.releasedLinks().stream().map(URI::create).toList());
+        out.setDecidedAt(r.decidedAt());
+        out.setExpiresAt(r.expiresAt());
+        out.setCreatedAt(r.createdAt());
+        out.setVersion(r.version());
+        return out;
+    }
+
+    public org.ngplatform.profile.api.generated.model.ContactRequestPage contactRequestPage(
+            Page<org.ngplatform.profile.application.ContactService.ContactRequestView> page) {
+        var out = new org.ngplatform.profile.api.generated.model.ContactRequestPage();
+        out.setItems(page.items().stream().map(this::contactRequest).toList());
+        out.setNextCursor(page.nextCursor());
+        return out;
+    }
+
+    public org.ngplatform.profile.api.generated.model.Block block(org.ngplatform.profile.domain.Block b) {
+        var out = new org.ngplatform.profile.api.generated.model.Block();
+        out.setId(b.id());
+        out.setBlockedPersonId(b.blockedPersonId());
+        out.setBlockedOrganisationId(b.blockedOrganisationId());
+        out.setCreatedAt(b.createdAt());
+        return out;
+    }
+
+    public org.ngplatform.profile.api.generated.model.BlockPage blockPage(Page<org.ngplatform.profile.domain.Block> page) {
+        var out = new org.ngplatform.profile.api.generated.model.BlockPage();
+        out.setItems(page.items().stream().map(this::block).toList());
+        out.setNextCursor(page.nextCursor());
+        return out;
+    }
+
     // ---------- internal
 
     public org.ngplatform.profile.api.generated.model.PersonContext personContext(PersonContext c) {

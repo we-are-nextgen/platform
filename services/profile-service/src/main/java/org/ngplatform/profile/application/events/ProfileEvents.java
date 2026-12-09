@@ -45,4 +45,16 @@ public final class ProfileEvents {
 
     public record PersonErased(UUID personId, OffsetDateTime erasedAt) {
     }
+
+    public record ContactRequested(UUID contactRequestId, UUID organisationId, UUID recruiterId, UUID personId,
+                                   OffsetDateTime expiresAt) {
+    }
+
+    public record ContactRequestAccepted(UUID contactRequestId, UUID organisationId, UUID recruiterId,
+                                         UUID personId) {
+    }
+
+    public record ContactRequestDeclined(UUID contactRequestId, UUID organisationId, UUID recruiterId,
+                                         UUID personId) {
+    }
 }
