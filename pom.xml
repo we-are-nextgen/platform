@@ -20,6 +20,7 @@
     <module>libs/platform-cache</module>
     <module>libs/platform-test</module>
     <module>libs/platform-service-starter</module>
-    <!-- services/<name>-service modules are added as each service is created (LLD 22, wave 1) -->
+    <!-- services, added one at a time (LLD 22, wave 1) -->
+    <module>services/profile-service</module>
   </modules>
 </project>

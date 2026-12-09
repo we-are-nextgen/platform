@@ -32,6 +32,12 @@ jobs:
       - name: Resolve every starter dependency
         run: ./mvnw -B -ntp -pl libs/platform-service-starter dependency:resolve
 
+      - name: TEMPORARY - print generated server code (discovery, removed before review)
+        if: always()
+        run: |
+          find services -path '*generated-sources*' -name '*.java' | sort
+          find services -path '*generated-sources*' -name '*.java' | sort | while read f; do echo "=== $f"; cat "$f"; done
+
       - name: Keep test reports
         if: failure()
         uses: actions/upload-artifact@v4
