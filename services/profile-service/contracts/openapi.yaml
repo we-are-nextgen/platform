@@ -2057,7 +2057,6 @@ components:
         id:
           type: string
           format: uuid
-          readOnly: true
         displayName:
           type: string
           maxLength: 200
@@ -2107,27 +2106,22 @@ components:
         profileCompletedAt:
           type: string
           format: date-time
-          readOnly: true
         consents:
           type: array
           items:
             $ref: '#/components/schemas/Consent'
-          readOnly: true
         roles:
           type: array
           items:
             type: string
             maxLength: 200
-          readOnly: true
         organisations:
           type: array
           items:
             $ref: '#/components/schemas/MembershipSummary'
-          readOnly: true
         version:
           type: integer
           format: int64
-          readOnly: true
       required:
       - id
       - displayName
@@ -2320,7 +2314,6 @@ components:
         id:
           type: string
           format: uuid
-          readOnly: true
         name:
           type: string
           maxLength: 200
@@ -2344,13 +2337,11 @@ components:
         vettedAt:
           type: string
           format: date-time
-          readOnly: true
         accessLevel:
           $ref: '#/components/schemas/AccessLevel'
         version:
           type: integer
           format: int64
-          readOnly: true
       required:
       - id
       - name

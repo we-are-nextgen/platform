@@ -2416,14 +2416,12 @@ components:
         id:
           type: string
           format: uuid
-          readOnly: true
         organisationId:
           type: string
           format: uuid
         ownerId:
           type: string
           format: uuid
-          readOnly: true
         title:
           type: string
           maxLength: 200
@@ -2449,7 +2447,6 @@ components:
         memberCount:
           type: integer
           format: int32
-          readOnly: true
         paymentTerms:
           type: string
           maxLength: 10000
@@ -2467,29 +2464,23 @@ components:
         pauseReason:
           type: string
           maxLength: 200
-          readOnly: true
         lastActivityAt:
           type: string
           format: date-time
-          readOnly: true
         milestones:
           type: array
           items:
             $ref: '#/components/schemas/ProjectMilestone'
-          readOnly: true
         rewardOffers:
           type: array
           items:
             $ref: '#/components/schemas/RewardOffer'
-          readOnly: true
         createdAt:
           type: string
           format: date-time
-          readOnly: true
         version:
           type: integer
           format: int64
-          readOnly: true
       required:
       - id
       - organisationId

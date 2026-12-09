@@ -54,6 +54,13 @@ public class ProblemMappers {
 
     @ServerExceptionMapper
     public RestResponse<ProblemDetails> validation(ConstraintViolationException e, UriInfo uri, HttpHeaders headers) {
+        boolean missingIfMatch = e.getConstraintViolations().stream().anyMatch(v ->
+                v.getPropertyPath().toString().endsWith(".ifMatch")
+                        && "NotNull".equals(v.getConstraintDescriptor().getAnnotation().annotationType().getSimpleName()));
+        if (missingIfMatch) {
+            return respond(new PlatformException(SharedErrorCodes.PRECONDITION_REQUIRED, 428, "If-Match is required"),
+                    uri, headers);
+        }
         List<FieldError> fields = e.getConstraintViolations().stream()
                 .sorted(Comparator.comparing(v -> v.getPropertyPath().toString()))
                 .map(ProblemMappers::fieldError)
