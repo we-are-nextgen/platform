@@ -13,13 +13,11 @@ servers:
 - url: https://api.example.org
   description: Gateway; placeholder until the platform's domain is chosen
 tags:
-- name: Me
-- name: People
-- name: Organisations
-- name: Members
-- name: Access levels
-- name: Contact requests
 - name: Blocks
+- name: Contact requests
+- name: Me
+- name: Organisations
+- name: People
 - name: Internal
 paths:
   /api/v1/blocks:
@@ -767,7 +765,7 @@ paths:
   /api/v1/me/blocks:
     get:
       tags:
-      - Blocks
+      - Me
       operationId: listMyBlocks
       x-protection:
         level: signed-in
@@ -874,7 +872,7 @@ paths:
   /api/v1/me/contact-requests:
     get:
       tags:
-      - Contact requests
+      - Me
       operationId: listMyContactRequests
       x-protection:
         level: signed-in
@@ -942,7 +940,7 @@ paths:
   /api/v1/me/invitations/{membershipId}/accept:
     post:
       tags:
-      - Members
+      - Me
       operationId: acceptInvitation
       x-protection:
         level: signed-in
@@ -1018,7 +1016,7 @@ paths:
   /api/v1/me/invitations/{membershipId}/decline:
     post:
       tags:
-      - Members
+      - Me
       operationId: declineInvitation
       x-protection:
         level: signed-in
@@ -1090,7 +1088,7 @@ paths:
   /api/v1/me/organisations:
     get:
       tags:
-      - Organisations
+      - Me
       operationId: listMyOrganisations
       x-protection:
         level: signed-in
@@ -1375,7 +1373,7 @@ paths:
   /api/v1/organisations/{orgId}/access-level:
     put:
       tags:
-      - Access levels
+      - Organisations
       operationId: setAccessLevel
       summary: Grant an access level by hand (D17)
       x-protection:
@@ -1469,7 +1467,7 @@ paths:
   /api/v1/organisations/{orgId}/access-levels:
     get:
       tags:
-      - Access levels
+      - Organisations
       operationId: listAccessLevelGrants
       summary: Access level history (also open to staff)
       x-protection:
@@ -1549,7 +1547,7 @@ paths:
   /api/v1/organisations/{orgId}/members:
     get:
       tags:
-      - Members
+      - Organisations
       operationId: listMembers
       x-protection:
         level: org-role
@@ -1630,7 +1628,7 @@ paths:
                 $ref: '#/components/schemas/Problem'
     post:
       tags:
-      - Members
+      - Organisations
       operationId: inviteMember
       summary: Invite by person ID or email
       x-protection:
@@ -1725,7 +1723,7 @@ paths:
   /api/v1/organisations/{orgId}/members/{personId}:
     delete:
       tags:
-      - Members
+      - Organisations
       operationId: removeMember
       x-protection:
         level: org-role

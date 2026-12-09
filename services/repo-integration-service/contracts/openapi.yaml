@@ -13,15 +13,16 @@ servers:
 - url: https://api.example.org
   description: Gateway; placeholder until the platform's domain is chosen
 tags:
-- name: Webhooks
 - name: Installations
-- name: Repositories
+- name: Organisations
+- name: Projects
 - name: Internal
+- name: Webhooks
 paths:
   /api/v1/installations/{installationId}/repositories:
     get:
       tags:
-      - Repositories
+      - Installations
       operationId: listInstallationRepositories
       x-protection:
         level: org-role
@@ -121,7 +122,7 @@ paths:
   /api/v1/organisations/{orgId}/installations:
     get:
       tags:
-      - Installations
+      - Organisations
       operationId: listInstallations
       summary: Installations claimed by the organisation, or unclaimed ones the caller's GitHub account can see
       x-protection:
@@ -198,7 +199,7 @@ paths:
   /api/v1/organisations/{orgId}/installations/{installationId}/claim:
     post:
       tags:
-      - Installations
+      - Organisations
       operationId: claimInstallation
       x-protection:
         level: org-role
@@ -281,7 +282,7 @@ paths:
   /api/v1/projects/{projectId}/repositories:
     post:
       tags:
-      - Repositories
+      - Projects
       operationId: linkRepository
       x-protection:
         level: project-role
@@ -377,7 +378,7 @@ paths:
                 $ref: '#/components/schemas/Problem'
     get:
       tags:
-      - Repositories
+      - Projects
       operationId: listProjectRepositories
       x-protection:
         level: project-role
@@ -450,7 +451,7 @@ paths:
   /api/v1/projects/{projectId}/repositories/{repositoryId}:
     delete:
       tags:
-      - Repositories
+      - Projects
       operationId: unlinkRepository
       x-protection:
         level: project-role

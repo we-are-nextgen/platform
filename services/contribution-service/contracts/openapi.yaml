@@ -14,11 +14,10 @@ servers:
   description: Gateway; placeholder until the platform's domain is chosen
 tags:
 - name: Contributions
-- name: Evidence
-- name: Attestation
-- name: Disputes
-- name: Integrity
+- name: Integrity flags
+- name: Me
 - name: People
+- name: Projects
 - name: Internal
 paths:
   /api/v1/contributions:
@@ -185,7 +184,7 @@ paths:
   /api/v1/contributions/{contributionId}/attestations:
     post:
       tags:
-      - Attestation
+      - Contributions
       operationId: attestContribution
       summary: Attest, reject or request changes
       x-protection:
@@ -296,7 +295,7 @@ paths:
   /api/v1/contributions/{contributionId}/disputes:
     post:
       tags:
-      - Disputes
+      - Contributions
       operationId: raiseDispute
       summary: Project members, the verifier or a moderator
       x-protection:
@@ -394,7 +393,7 @@ paths:
   /api/v1/contributions/{contributionId}/evidence:
     post:
       tags:
-      - Evidence
+      - Contributions
       operationId: addEvidence
       x-protection:
         level: contributor
@@ -773,7 +772,7 @@ paths:
   /api/v1/integrity-flags:
     get:
       tags:
-      - Integrity
+      - Integrity flags
       operationId: listIntegrityFlags
       x-protection:
         level: staff
@@ -852,7 +851,7 @@ paths:
   /api/v1/integrity-flags/{flagId}/resolve:
     post:
       tags:
-      - Integrity
+      - Integrity flags
       operationId: resolveIntegrityFlag
       summary: Clear or confirm a flag; CLEARED publishes IntegrityFlagCleared
       x-protection:
@@ -936,7 +935,7 @@ paths:
   /api/v1/me/attestation-queue:
     get:
       tags:
-      - Attestation
+      - Me
       operationId: getAttestationQueue
       summary: Contributions the caller is eligible to attest
       x-protection:
@@ -984,7 +983,7 @@ paths:
   /api/v1/me/contributions:
     get:
       tags:
-      - Contributions
+      - Me
       operationId: listMyContributions
       x-protection:
         level: signed-in
@@ -1105,7 +1104,7 @@ paths:
   /api/v1/projects/{projectId}/contributions:
     get:
       tags:
-      - Contributions
+      - Projects
       operationId: listProjectContributions
       x-protection:
         level: project-role

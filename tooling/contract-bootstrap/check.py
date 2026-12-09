@@ -24,6 +24,25 @@ for d in sorted(glob.glob(f"{root}/services/*/contracts")):
                      ("status differs from errors.yaml", wrong), ("duplicates a shared code", dup)]:
         if s:
             fail = 1; print(f"FAIL {svc}: {label}: {sorted(s)}")
+    # Tags group operations into generated interfaces; Quarkus REST matches the most specific class path first,
+    # so no tag's common path may cover another tag's routes (tags follow the top-level resource).
+    groups = {}
+    for p, ops in oa["paths"].items():
+        for m, o in ops.items():
+            groups.setdefault(o["tags"][0], set()).add(p)
+    def common(paths):
+        out = []
+        for col in zip(*[q.strip("/").split("/") for q in paths]):
+            if len(set(col)) != 1:
+                break
+            out.append(col[0])
+        return "/" + "/".join(out)
+    bases = {t: common(ps) for t, ps in groups.items()}
+    for t, base in bases.items():
+        for t2, ps in groups.items():
+            for q in ps:
+                if t2 != t and (q + "/").startswith(base + "/") and len(base) > len(bases[t2]):
+                    fail = 1; print(f"FAIL {svc}: tag '{t}' (path {base}) would catch {q} of tag '{t2}'")
     nops = sum(len(v) for v in oa["paths"].values())
     pubs = [c["address"] for c in aa["channels"].values() if c["bindings"]["amqp"]["is"] == "routingKey"]
     subs = [c["address"] for c in aa["channels"].values() if c["bindings"]["amqp"]["is"] == "queue"]

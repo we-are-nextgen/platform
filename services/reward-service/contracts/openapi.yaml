@@ -13,8 +13,10 @@ servers:
 - url: https://api.example.org
   description: Gateway; placeholder until the platform's domain is chosen
 tags:
-- name: Funding
 - name: Code pools
+- name: Funding commitments
+- name: Me
+- name: Projects
 - name: Rewards
 - name: Internal
 paths:
@@ -278,7 +280,7 @@ paths:
   /api/v1/funding-commitments/{commitmentId}/accept-obligation:
     post:
       tags:
-      - Funding
+      - Funding commitments
       operationId: acceptObligation
       summary: Funder accepts the obligation for FUNDER_DELIVERS rewards (cash or other in kind)
       x-protection:
@@ -366,7 +368,7 @@ paths:
   /api/v1/funding-commitments/{commitmentId}/withdraw:
     post:
       tags:
-      - Funding
+      - Funding commitments
       operationId: withdrawCommitment
       summary: Only while the project is not OPEN
       x-protection:
@@ -452,7 +454,7 @@ paths:
   /api/v1/me/rewards:
     get:
       tags:
-      - Rewards
+      - Me
       operationId: listMyRewards
       x-protection:
         level: signed-in
@@ -512,7 +514,7 @@ paths:
   /api/v1/projects/{projectId}/funding-commitments:
     post:
       tags:
-      - Funding
+      - Projects
       operationId: createFundingCommitment
       summary: Owner of the funding organisation; organisation must be VETTED
       x-protection:
@@ -600,7 +602,7 @@ paths:
                 $ref: '#/components/schemas/Problem'
     get:
       tags:
-      - Funding
+      - Projects
       operationId: listFundingCommitments
       summary: Project owner and funder members
       x-protection:
