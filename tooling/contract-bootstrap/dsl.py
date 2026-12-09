@@ -16,7 +16,7 @@ PRIMS = {
     "bool": {"type": "boolean"},
     "ts": {"type": "string", "format": "date-time"},
     "date": {"type": "string", "format": "date"},
-    "uri": {"type": "string", "format": "uri", "maxLength": 2000},
+    "uri": {"type": "string", "format": "uri"},  # no maxLength: generated as java.net.URI
     "email": {"type": "string", "format": "email"},
     "json": {"type": "object", "additionalProperties": True},
     "map": {"type": "object", "additionalProperties": {"type": "string"},

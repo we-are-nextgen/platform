@@ -1,21 +1,31 @@
 package org.ngplatform.profile.architecture;
 
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
-import com.tngtech.archunit.junit.AnalyzeClasses;
-import com.tngtech.archunit.junit.ArchTest;
-import com.tngtech.archunit.lang.ArchRule;
+import org.junit.jupiter.api.Test;
 import org.ngplatform.platform.test.PlatformArchitectureRules;
 
-/** LLD 1, 17: layers, a plain domain, no other service's code. */
-@AnalyzeClasses(packages = "org.ngplatform.profile", importOptions = ImportOption.DoNotIncludeTests.class)
+/** LLD 1, 17: layers, a plain domain, no other service's code. Generated API code is included. */
 class ArchitectureTest {
 
-    @ArchTest
-    static final ArchRule layers = PlatformArchitectureRules.layers("org.ngplatform.profile");
+    private static final String SERVICE = "org.ngplatform.profile";
+    private static final JavaClasses CLASSES = new ClassFileImporter()
+            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            .importPackages(SERVICE);
 
-    @ArchTest
-    static final ArchRule domain = PlatformArchitectureRules.domainIsPlain("org.ngplatform.profile");
+    @Test
+    void layers() {
+        PlatformArchitectureRules.layers(SERVICE).check(CLASSES);
+    }
 
-    @ArchTest
-    static final ArchRule otherServices = PlatformArchitectureRules.noOtherServices("org.ngplatform.profile");
+    @Test
+    void domainIsPlain() {
+        PlatformArchitectureRules.domainIsPlain(SERVICE).check(CLASSES);
+    }
+
+    @Test
+    void noOtherServices() {
+        PlatformArchitectureRules.noOtherServices(SERVICE).check(CLASSES);
+    }
 }

@@ -2075,7 +2075,6 @@ components:
         photoUrl:
           type: string
           format: uri
-          maxLength: 2000
         locale:
           type: string
           maxLength: 10
@@ -2157,7 +2156,6 @@ components:
         photoUrl:
           type: string
           format: uri
-          maxLength: 2000
         locale:
           type: string
           maxLength: 10
@@ -2270,7 +2268,6 @@ components:
         photoUrl:
           type: string
           format: uri
-          maxLength: 2000
         domainId:
           type: string
           format: uuid
@@ -2328,7 +2325,6 @@ components:
         website:
           type: string
           format: uri
-          maxLength: 2000
         description:
           type: string
           maxLength: 10000
@@ -2366,7 +2362,6 @@ components:
         website:
           type: string
           format: uri
-          maxLength: 2000
         description:
           type: string
           maxLength: 10000
@@ -2391,7 +2386,6 @@ components:
         website:
           type: string
           format: uri
-          maxLength: 2000
         description:
           type: string
           maxLength: 10000
@@ -2589,7 +2583,6 @@ components:
           items:
             type: string
             format: uri
-            maxLength: 2000
         decidedAt:
           type: string
           format: date-time
@@ -2624,7 +2617,6 @@ components:
           items:
             type: string
             format: uri
-            maxLength: 2000
       required:
       - shareEmail
       additionalProperties: false

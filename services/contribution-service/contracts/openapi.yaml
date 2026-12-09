@@ -1583,7 +1583,6 @@ components:
         url:
           type: string
           format: uri
-          maxLength: 2000
         repositoryId:
           type: string
           format: uuid
@@ -1612,7 +1611,6 @@ components:
         url:
           type: string
           format: uri
-          maxLength: 2000
         repositoryId:
           type: string
           format: uuid

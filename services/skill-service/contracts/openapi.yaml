@@ -1421,7 +1421,6 @@ components:
         escoUri:
           type: string
           format: uri
-          maxLength: 2000
         sfiaCode:
           type: string
           maxLength: 200
@@ -1460,7 +1459,6 @@ components:
         escoUri:
           type: string
           format: uri
-          maxLength: 2000
         sfiaCode:
           type: string
           maxLength: 200
@@ -1489,7 +1487,6 @@ components:
         escoUri:
           type: string
           format: uri
-          maxLength: 2000
         sfiaCode:
           type: string
           maxLength: 200

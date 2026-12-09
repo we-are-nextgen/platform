@@ -6,14 +6,15 @@ import com.tngtech.archunit.library.Architectures;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 /**
- * Architecture rules every service runs in its architecture test package (LLD 1, 11, 17):
+ * Architecture rules every service runs in its architecture test package (LLD 1, 11, 17). Services call
+ * them from plain JUnit tests (the ArchUnit JUnit engine is not used), for example:
  *
  * <pre>{@code
- * @AnalyzeClasses(packages = "org.ngplatform.project", importOptions = ImportOption.DoNotIncludeTests.class)
  * class ArchitectureTest {
- *     @ArchTest static final ArchRule layers = PlatformArchitectureRules.layers("org.ngplatform.project");
- *     @ArchTest static final ArchRule domain = PlatformArchitectureRules.domainIsPlain("org.ngplatform.project");
- *     @ArchTest static final ArchRule others = PlatformArchitectureRules.noOtherServices("org.ngplatform.project");
+ *     static final JavaClasses CLASSES = new ClassFileImporter()
+ *             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS).importPackages("org.ngplatform.project");
+ *
+ *     @Test void layers() { PlatformArchitectureRules.layers("org.ngplatform.project").check(CLASSES); }
  * }
  * }</pre>
  */
