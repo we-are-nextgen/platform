@@ -43,7 +43,7 @@ class ContactRulesTest {
         PlatformException cooldown = assertThrows(PlatformException.class, () -> rules.check(
                 new ContactRules.Facts(true, true, true, false, false, now.minusDays(10), 0, null), now));
         assertEquals("CONTACT_COOLDOWN", cooldown.code());
-        assertEquals(Duration.ofDays(80).toSeconds(), cooldown.retryAfterSeconds());
+        assertEquals(Duration.ofDays(80).toSeconds(), cooldown.retryAfterSeconds().longValue());
         assertDoesNotThrow(() -> rules.check(
                 new ContactRules.Facts(true, true, true, false, false, now.minusDays(91), 0, null), now));
 
