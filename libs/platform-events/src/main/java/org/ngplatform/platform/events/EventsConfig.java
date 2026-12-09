@@ -13,6 +13,14 @@ public interface EventsConfig {
     @WithDefault("/platform/${quarkus.application.name}")
     String source();
 
+    /** How often the relay runs; read by OutboxRelay's schedule. */
+    @WithDefault("0.5s")
+    String relayInterval();
+
+    /** When published outbox rows and old inbox rows are deleted (cron). */
+    @WithDefault("0 17 3 * * ?")
+    String cleanupCron();
+
     /** Rows taken per relay run. */
     @WithDefault("100")
     int relayBatchSize();
