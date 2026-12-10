@@ -10,7 +10,7 @@ import org.ngplatform.profile.domain.ProfileErrors;
 
 import java.util.UUID;
 
-/** GET /internal/v1/people/{personId}/context for the other services' identity augmentors (LLD 4). */
+/** The person context for the other services' identity augmentors (LLD 4), by person ID or by token subject. */
 @RolesAllowed(Roles.SERVICE)
 public class InternalResourceImpl implements InternalResource {
 
@@ -23,5 +23,11 @@ public class InternalResourceImpl implements InternalResource {
     public PersonContext getPersonContext(UUID personId) {
         return contexts.byId(personId).map(mapper::personContext)
                 .orElseThrow(() -> Errors.notFound(ProfileErrors.PROFILE_NOT_FOUND, "No person " + personId));
+    }
+
+    @Override
+    public PersonContext getPersonContextBySubject(String subject) {
+        return contexts.bySubject(subject).map(mapper::personContext)
+                .orElseThrow(() -> Errors.notFound(ProfileErrors.PROFILE_NOT_FOUND, "No person for this subject"));
     }
 }
