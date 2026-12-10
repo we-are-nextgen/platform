@@ -27,6 +27,7 @@
 
     <mapstruct.version>1.6.3</mapstruct.version>
     <archunit.version>1.4.2</archunit.version>
+    <openapi-generator.version>2.24.0</openapi-generator.version>
 
     <compiler-plugin.version>3.14.0</compiler-plugin.version>
     <surefire-plugin.version>3.5.3</surefire-plugin.version>
@@ -79,6 +80,18 @@
         <artifactId>platform-service-starter</artifactId>
         <version>${project.version}</version>
         <type>pom</type>
+      </dependency>
+
+      <!-- contract-first code generation (LLD 2, 11) -->
+      <dependency>
+        <groupId>io.quarkiverse.openapi.generator</groupId>
+        <artifactId>quarkus-openapi-generator-server</artifactId>
+        <version>${openapi-generator.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.quarkiverse.openapi.generator</groupId>
+        <artifactId>quarkus-openapi-generator</artifactId>
+        <version>${openapi-generator.version}</version>
       </dependency>
 
       <!-- tools -->

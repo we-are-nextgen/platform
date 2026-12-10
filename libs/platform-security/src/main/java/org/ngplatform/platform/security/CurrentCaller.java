@@ -53,6 +53,19 @@ public class CurrentCaller {
         return hasRole(SERVICE_ROLE);
     }
 
+    /** A string claim from the access token, for example "email" or "locale". */
+    public Optional<String> claim(String name) {
+        if (identity.getPrincipal() instanceof JsonWebToken jwt) {
+            Object value = jwt.getClaim(name);
+            return Optional.ofNullable(value).map(Object::toString).filter(v -> !v.isBlank());
+        }
+        return Optional.empty();
+    }
+
+    public java.util.Set<String> roles() {
+        return identity.getRoles();
+    }
+
     /** The token's authentication level (acr), if the token is a JWT that carries one. */
     public Optional<String> authLevel() {
         if (identity.getPrincipal() instanceof JsonWebToken jwt) {
