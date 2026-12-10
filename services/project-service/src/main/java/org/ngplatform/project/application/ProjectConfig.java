@@ -17,6 +17,10 @@ public interface ProjectConfig {
     @WithDefault("P60D")
     Duration inactivityAbandon();
 
+    /** When the inactivity job runs (Quarkus cron; "off" disables it, as in tests). Read by @Scheduled. */
+    @WithDefault("0 17 3 * * ?")
+    String inactivityCron();
+
     /** Projects handled per inactivity-job run. */
     @WithDefault("200")
     int inactivityBatch();
