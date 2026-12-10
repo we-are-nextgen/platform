@@ -26,8 +26,13 @@ public class ApiMapper {
                 c.getCapacity(), c.getPaymentTerms(), c.getStartsOn(), c.getEndsOn());
     }
 
+    /**
+     * PATCH body. The generated model starts list fields as empty lists, so an absent skillIds arrives as an
+     * empty list: that means "unchanged" (a project cannot go to review without a skill anyway).
+     */
     public ProjectDraft changes(org.ngplatform.project.api.generated.model.ProjectUpdate u) {
-        return new ProjectDraft(u.getTitle(), u.getSummary(), u.getDescription(), u.getDomainId(), u.getSkillIds(),
+        var skills = u.getSkillIds() == null || u.getSkillIds().isEmpty() ? null : u.getSkillIds();
+        return new ProjectDraft(u.getTitle(), u.getSummary(), u.getDescription(), u.getDomainId(), skills,
                 u.getCapacity(), u.getPaymentTerms(), u.getStartsOn(), u.getEndsOn());
     }
 
