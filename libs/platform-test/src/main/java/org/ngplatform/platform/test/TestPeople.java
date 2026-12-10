@@ -30,7 +30,12 @@ public final class TestPeople {
     }
 
     public TestPeople inOrganisation(UUID organisationId, String role) {
-        organisations.add(new OrganisationAccess(organisationId, role, "BASE", true));
+        return inOrganisation(organisationId, role, true);
+    }
+
+    /** Membership in an organisation that may not be vetted yet. */
+    public TestPeople inOrganisation(UUID organisationId, String role, boolean vetted) {
+        organisations.add(new OrganisationAccess(organisationId, role, "BASE", vetted));
         return this;
     }
 
@@ -40,6 +45,11 @@ public final class TestPeople {
     }
 
     public PersonContext build() {
-        return new PersonContext(personId, "subject-" + personId, status, "en", consents, organisations);
+        return build("subject-" + personId);
+    }
+
+    /** With the token subject a test uses in @TestSecurity(user = ...). */
+    public PersonContext build(String subject) {
+        return new PersonContext(personId, subject, status, "en", consents, organisations);
     }
 }

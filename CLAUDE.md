@@ -5,6 +5,7 @@ Instructions for Claude Code and every developer working in this repository. The
 ## Build and run
 
 - Everything: `./mvnw verify` (Java 21; Maven is downloaded by the wrapper)
+- New service: write its contracts first, then `bin/new-service <context> [--redis]` (archetype from profile-service, LLD 11)
 - One service: `./mvnw -pl services/<service> quarkus:dev` (PostgreSQL, RabbitMQ, Keycloak and Redis start through Dev Services)
 - Contract checks: `cd tooling/contract-checks && npm ci && npm run lint:openapi && npm run validate:asyncapi`, then `python3 tooling/contract-bootstrap/check.py .`
 

@@ -16,9 +16,11 @@ Back end of the Global Open Technology Ecosystem (working name NextGen): Quarkus
 | `libs/platform-service-starter` | POM-only bundle of the core extensions and platform libraries |
 | `contracts/` | Shared error codes, OpenAPI components, CloudEvents envelope, Spectral ruleset, contracts README |
 | `services/*/contracts/` | Wave 1 contracts: openapi.yaml, asyncapi.yaml, errors.yaml (LLD 23.9) |
-| `tooling/` | Contract bootstrap script and cross-check, contract lint and validation tools |
+| `tooling/platform-service-archetype` | Template for new services, made from profile-service; its integration test generates and builds two sample services |
+| `bin/new-service` | Creates a service from the archetype: `bin/new-service project` (add `--redis` for shared caches) |
+| `tooling/` | Also the contract bootstrap script and cross-check, and the contract lint and validation tools |
 
-Services are added one at a time (LLD 22, wave 1): profile-service first as the reference service, from which the service archetype is made, then project, contribution, skill, repo-integration and reward.
+Services are added one at a time (LLD 22, wave 1): profile-service is the reference service and the worked example of every pattern; the others (project, contribution, skill, repo-integration, reward) are created with `bin/new-service` once their contracts are in place.
 
 ## Getting started
 

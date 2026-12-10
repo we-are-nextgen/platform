@@ -1,0 +1,100 @@
+#!/bin/sh
+# Creates a new service from the platform service archetype (LLD 11).
+#
+#   bin/new-service <context> [--redis]
+#
+#   context   the service's context, for example "project" -> services/project-service,
+#             package org.ngplatform.project, events platform.project.*.v1
+#   --redis   add Redis for shared caches (D32)
+#
+# Contract first: services/<context>-service/contracts/openapi.yaml must exist. Existing files are never
+# overwritten, so the real contracts stay as they are.
+set -eu
+
+usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+[ $# -ge 1 ] || usage
+context=$1; shift
+redis=false
+for arg in "$@"; do
+  case $arg in
+    --redis) redis=true ;;
+    *) usage ;;
+  esac
+done
+case $context in
+  *[!a-z0-9-]* | -* | *- | "") echo "new-service: context must be lower case letters, digits and hyphens" >&2; exit 1 ;;
+esac
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+artifact="$context-service"
+package="org.ngplatform.$(echo "$context" | tr -d '-')"
+target="$root/services/$artifact"
+
+if [ ! -f "$target/contracts/openapi.yaml" ]; then
+  echo "new-service: $target/contracts/openapi.yaml is missing. Write the contract first (LLD 2)." >&2
+  exit 1
+fi
+if [ -f "$target/pom.xml" ]; then
+  echo "new-service: $target/pom.xml already exists; the service has been created before." >&2
+  exit 1
+fi
+
+version=$(sed -n 's:.*<version>\(.*\)</version>.*:\1:p' "$root/pom.xml" | head -1)
+echo "new-service: installing the archetype $version"
+"$root/mvnw" -B -q -f "$root/pom.xml" -pl tooling/platform-service-archetype -am install -DskipTests -Darchetype.test.skip=true
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+echo "new-service: generating $artifact (package $package, redis $redis)"
+(cd "$tmp" && "$root/mvnw" -B -q archetype:generate \
+  -DarchetypeGroupId=org.ngplatform -DarchetypeArtifactId=platform-service-archetype -DarchetypeVersion="$version" \
+  -DgroupId=org.ngplatform -DartifactId="$artifact" -Dversion="$version" -Dpackage="$package" \
+  -DserviceName="$context" -Dredis="$redis" -DinteractiveMode=false)
+
+# merge without overwriting: the real contracts (and anything else already there) win
+(cd "$tmp/$artifact" && find . -type f) | while read -r f; do
+  if [ ! -e "$target/$f" ]; then
+    mkdir -p "$(dirname "$target/$f")"
+    cp "$tmp/$artifact/$f" "$target/$f"
+  fi
+done
+
+# English error titles from contracts/errors.yaml
+messages="$target/src/main/resources/messages/errors_en.properties"
+if command -v python3 >/dev/null 2>&1; then
+  python3 - "$target/contracts/errors.yaml" "$messages" "$artifact" <<'PY'
+import sys
+codes, current = [], {}
+for line in open(sys.argv[1], encoding="utf-8"):
+    s = line.strip()
+    if s.startswith("- code:"):
+        current = {"code": s.split(":", 1)[1].strip()}
+        codes.append(current)
+    elif current and ":" in s and not s.startswith("#"):
+        key, value = s.split(":", 1)
+        current[key.strip()] = value.strip().strip("'\"")
+with open(sys.argv[2], "w", encoding="utf-8") as out:
+    out.write(f"# English titles for {sys.argv[3]} error codes (keys = messageKey in contracts/errors.yaml).\n")
+    for c in codes:
+        if "messageKey" in c:
+            out.write(f"{c['messageKey']}={c.get('title', c['code'])}\n")
+print(f"new-service: {len(codes)} error titles written")
+PY
+else
+  echo "new-service: python3 not found; fill $messages from contracts/errors.yaml by hand" >&2
+fi
+
+# register the module in the aggregator
+if ! grep -q "<module>services/$artifact</module>" "$root/pom.xml"; then
+  last=$(grep -n "<module>services/" "$root/pom.xml" | tail -1 | cut -d: -f1)
+  if [ -n "$last" ]; then
+    sed -i.bak "${last}a\\
+    <module>services/$artifact</module>" "$root/pom.xml"
+  else
+    sed -i.bak "s:</modules>:    <module>services/$artifact</module>\\
+  </modules>:" "$root/pom.xml"
+  fi
+  rm -f "$root/pom.xml.bak"
+fi
+
+echo "new-service: done. Next: ./mvnw -pl services/$artifact verify"
