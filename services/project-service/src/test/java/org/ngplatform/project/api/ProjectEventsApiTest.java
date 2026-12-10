@@ -12,6 +12,7 @@ import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
+import org.ngplatform.platform.security.PlatformIdentityAugmentor;
 import org.ngplatform.platform.test.TestPeople;
 import org.ngplatform.platform.test.TestPersonContexts;
 import org.ngplatform.project.application.InactivityJob;
@@ -62,7 +63,7 @@ class ProjectEventsApiTest {
 
     @Test
     @Order(1)
-    @TestSecurity(user = "ev-owner", roles = "contributor")
+    @TestSecurity(user = "ev-owner", roles = "contributor", augmentors = PlatformIdentityAugmentor.class)
     void unvettedOrganisationsCannotSubmit() {
         String draft = given().contentType(ContentType.JSON).header("Idempotency-Key", UUID.randomUUID())
                 .body(TestSupport.newProject(UNVETTED_ORG, "Unvetted idea")).when().post("/api/v1/projects")
@@ -78,7 +79,7 @@ class ProjectEventsApiTest {
 
     @Test
     @Order(2)
-    @TestSecurity(user = "ev-owner", roles = "contributor")
+    @TestSecurity(user = "ev-owner", roles = "contributor", augmentors = PlatformIdentityAugmentor.class)
     void memberOfAVettedOrganisationSubmits() {
         projectId = given().contentType(ContentType.JSON).header("Idempotency-Key", UUID.randomUUID())
                 .body(TestSupport.newProject(ORG, "Observability starter kit")).when().post("/api/v1/projects")
@@ -93,26 +94,26 @@ class ProjectEventsApiTest {
 
     @Test
     @Order(3)
-    @TestSecurity(user = "ev-moderator", roles = "moderator")
+    @TestSecurity(user = "ev-moderator", roles = "moderator", augmentors = PlatformIdentityAugmentor.class)
     void moderatorReturnsWithReasons() {
         given().contentType(ContentType.JSON).body(Map.of("reasons", "Describe what the dashboards cover."))
                 .when().post(base() + "/return").then().statusCode(200).body("status", is("DRAFT"));
         long notes = QuarkusTransaction.requiringNew().call(() -> ((Number) em.createNativeQuery(
-                "select count(*) from review_note where project_id = ?1").setParameter(1, UUID.fromString(projectId))
+                "select count(*) from project.review_note where project_id = ?1").setParameter(1, UUID.fromString(projectId))
                 .getSingleResult()).longValue());
         assertEquals(1, notes);
     }
 
     @Test
     @Order(4)
-    @TestSecurity(user = "ev-owner", roles = "contributor")
+    @TestSecurity(user = "ev-owner", roles = "contributor", augmentors = PlatformIdentityAugmentor.class)
     void ownerResubmits() {
         given().when().post(base() + "/submit").then().statusCode(200).body("status", is("IN_REVIEW"));
     }
 
     @Test
     @Order(5)
-    @TestSecurity(user = "ev-moderator", roles = "moderator")
+    @TestSecurity(user = "ev-moderator", roles = "moderator", augmentors = PlatformIdentityAugmentor.class)
     void rewardCommittedOnceThenOpen() {
         String committed = TestSupport.event("reward-service", "platform.reward.committed.v1", """
                 {"commitmentId":"%s","projectId":"%s","rewardOfferId":"%s","funderOrganisationId":"%s","quantity":1}
@@ -132,7 +133,7 @@ class ProjectEventsApiTest {
                         {"organisationId":"%s","name":"Acme Labs","type":"STARTUP","status":"VETTED"}
                         """.formatted(ORG)));
         await().atMost(Duration.ofSeconds(10)).until(() -> QuarkusTransaction.requiringNew().call(() ->
-                ((Number) em.createNativeQuery("select count(*) from organisation where id = ?1")
+                ((Number) em.createNativeQuery("select count(*) from project.organisation where id = ?1")
                         .setParameter(1, ORG).getSingleResult()).longValue()) == 1);
         given().queryParam("q", "observability").when().get("/api/v1/projects").then().statusCode(200)
                 .body("items.organisationName", hasItem("Acme Labs"))
@@ -141,7 +142,7 @@ class ProjectEventsApiTest {
 
     @Test
     @Order(7)
-    @TestSecurity(user = "ev-owner", roles = "contributor")
+    @TestSecurity(user = "ev-owner", roles = "contributor", augmentors = PlatformIdentityAugmentor.class)
     void suspensionPausesAndTheOwnerCannotResume() {
         connector.source("trust-safety-events").send(TestSupport.event("trust-safety-service",
                 "platform.trust-safety.sanction-applied.v1", """
@@ -157,7 +158,7 @@ class ProjectEventsApiTest {
     @Order(8)
     void inactivityWarnsResetsOnActivityAndAbandons() {
         UUID id = UUID.fromString(projectId);
-        TestSupport.sql(em, "update project set last_activity_at = now() - interval '50 days' where id = ?1", id);
+        TestSupport.sql(em, "update project.project set last_activity_at = now() - interval '50 days' where id = ?1", id);
         job.run();
         assertNotNull(warnedAt(id));
 
@@ -168,7 +169,7 @@ class ProjectEventsApiTest {
                         """.formatted(UUID.randomUUID(), UUID.randomUUID(), projectId)));
         await().atMost(Duration.ofSeconds(10)).until(() -> warnedAt(id) == null);
 
-        TestSupport.sql(em, "update project set last_activity_at = now() - interval '61 days' where id = ?1", id);
+        TestSupport.sql(em, "update project.project set last_activity_at = now() - interval '61 days' where id = ?1", id);
         job.run();
         assertEquals("PAUSED", status(id));
         job.run();
@@ -177,11 +178,11 @@ class ProjectEventsApiTest {
 
     private Object warnedAt(UUID id) {
         return QuarkusTransaction.requiringNew().call(() -> em.createNativeQuery(
-                "select inactivity_warned_at from project where id = ?1").setParameter(1, id).getSingleResult());
+                "select inactivity_warned_at from project.project where id = ?1").setParameter(1, id).getSingleResult());
     }
 
     private String status(UUID id) {
         return QuarkusTransaction.requiringNew().call(() -> (String) em.createNativeQuery(
-                "select status from project where id = ?1").setParameter(1, id).getSingleResult());
+                "select status from project.project where id = ?1").setParameter(1, id).getSingleResult());
     }
 }

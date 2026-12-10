@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.ngplatform.platform.security.PersonContext;
+import org.ngplatform.platform.security.PlatformIdentityAugmentor;
 import org.ngplatform.platform.test.TestPeople;
 import org.ngplatform.platform.test.TestPersonContexts;
 
@@ -61,7 +62,7 @@ class ProjectLifecycleApiTest {
 
     @Test
     @Order(1)
-    @TestSecurity(user = "lc-owner", roles = "contributor")
+    @TestSecurity(user = "lc-owner", roles = "contributor", augmentors = PlatformIdentityAugmentor.class)
     void ownerCreatesADraftAndCreateIsIdempotent() {
         Map<String, Object> body = TestSupport.newProject(ORG, "Accessible checkout");
         projectId = given().contentType(ContentType.JSON).header("Idempotency-Key", KEY).body(body)
@@ -78,7 +79,7 @@ class ProjectLifecycleApiTest {
 
     @Test
     @Order(2)
-    @TestSecurity(user = "lc-outsider", roles = "contributor")
+    @TestSecurity(user = "lc-outsider", roles = "contributor", augmentors = PlatformIdentityAugmentor.class)
     void onlyOrganisationMembersCreateAndDraftsStayHidden() {
         given().contentType(ContentType.JSON).header("Idempotency-Key", UUID.randomUUID())
                 .body(TestSupport.newProject(ORG, "Not my organisation"))
@@ -95,7 +96,7 @@ class ProjectLifecycleApiTest {
 
     @Test
     @Order(4)
-    @TestSecurity(user = "lc-owner", roles = "contributor")
+    @TestSecurity(user = "lc-owner", roles = "contributor", augmentors = PlatformIdentityAugmentor.class)
     void submitNeedsAMilestoneAndARewardOffer() {
         given().when().post(base() + "/submit").then().statusCode(409).body("code", is("PROJECT_INCOMPLETE"));
         milestoneId = given().contentType(ContentType.JSON)
@@ -121,14 +122,14 @@ class ProjectLifecycleApiTest {
 
     @Test
     @Order(5)
-    @TestSecurity(user = "lc-owner", roles = "contributor")
+    @TestSecurity(user = "lc-owner", roles = "contributor", augmentors = PlatformIdentityAugmentor.class)
     void ownersCannotOpenTheirOwnProject() {
         given().when().post(base() + "/open").then().statusCode(403);
     }
 
     @Test
     @Order(6)
-    @TestSecurity(user = "lc-moderator", roles = "moderator")
+    @TestSecurity(user = "lc-moderator", roles = "moderator", augmentors = PlatformIdentityAugmentor.class)
     void moderatorOpensOnlyWhenFunded() {
         given().when().get(base()).then().statusCode(200).body("status", is("IN_REVIEW"));
         given().when().post(base() + "/open").then().statusCode(409).body("code", is("PROJECT_NOT_FUNDED"));
@@ -152,7 +153,7 @@ class ProjectLifecycleApiTest {
 
     @Test
     @Order(8)
-    @TestSecurity(user = "lc-owner", roles = "contributor")
+    @TestSecurity(user = "lc-owner", roles = "contributor", augmentors = PlatformIdentityAugmentor.class)
     void offersAreFixedOnceOpenAndStartNeedsAMember() {
         given().when().delete(base() + "/reward-offers/" + offerId).then().statusCode(409)
                 .body("code", is("INVALID_PROJECT_STATE"));
@@ -161,7 +162,7 @@ class ProjectLifecycleApiTest {
 
     @Test
     @Order(9)
-    @TestSecurity(user = "lc-applicant", roles = "contributor")
+    @TestSecurity(user = "lc-applicant", roles = "contributor", augmentors = PlatformIdentityAugmentor.class)
     void contributorApplies() {
         Map<String, Object> body = Map.of("motivation", "I build accessible front ends every day.",
                 "skillIds", java.util.List.of());
@@ -176,14 +177,14 @@ class ProjectLifecycleApiTest {
 
     @Test
     @Order(10)
-    @TestSecurity(user = "lc-outsider", roles = "contributor")
+    @TestSecurity(user = "lc-outsider", roles = "contributor", augmentors = PlatformIdentityAugmentor.class)
     void othersCannotWithdrawSomeoneElsesApplication() {
         given().when().post(base() + "/applications/" + applicationId + "/withdraw").then().statusCode(404);
     }
 
     @Test
     @Order(11)
-    @TestSecurity(user = "lc-owner", roles = "contributor")
+    @TestSecurity(user = "lc-owner", roles = "contributor", augmentors = PlatformIdentityAugmentor.class)
     void ownerAcceptsStartsSignsOffAndCompletes() {
         given().when().get(base() + "/applications").then().statusCode(200).body("items[0].id", is(applicationId));
         given().contentType(ContentType.JSON).body(Map.of("reason", "Welcome aboard"))
@@ -208,7 +209,7 @@ class ProjectLifecycleApiTest {
 
     @Test
     @Order(12)
-    @TestSecurity(user = "lc-applicant", roles = "contributor")
+    @TestSecurity(user = "lc-applicant", roles = "contributor", augmentors = PlatformIdentityAugmentor.class)
     void membersSeeTheTeam() {
         given().when().get(base() + "/members").then().statusCode(200).body("items.size()", is(2));
         given().when().get("/api/v1/me/projects").then().statusCode(200).body("items.id", hasItem(projectId));
