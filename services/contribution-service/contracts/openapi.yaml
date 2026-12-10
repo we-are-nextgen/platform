@@ -1,0 +1,1952 @@
+# OpenAPI 3.1 for contribution-service
+# Source: LLD section 23 (wave 1 service specifications). Contract first: change this file,
+# run the generators, then implement. Breaking changes need architect approval (LLD 2, 22).
+openapi: 3.1.0
+info:
+  title: Contribution service API
+  version: 1.0.0
+  description: 'Contribution records (append-only versions), evidence, attestations, disputes and integrity checks
+    (LLD 23.3). Levels: 0 Claimed, 1 Machine-verified, 2 Attested, 3 Outcome-verified.'
+  x-service: contribution-service
+  x-lld: Section 23
+servers:
+- url: https://api.example.org
+  description: Gateway; placeholder until the platform's domain is chosen
+tags:
+- name: Contributions
+- name: Integrity flags
+- name: Me
+- name: People
+- name: Projects
+- name: Internal
+paths:
+  /api/v1/contributions:
+    post:
+      tags:
+      - Contributions
+      operationId: submitContribution
+      summary: Submit a contribution to a project you are a member of
+      x-protection:
+        level: contributor
+      security:
+      - keycloak: []
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContributionCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contribution'
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: NOT_PROJECT_MEMBER, FORBIDDEN'
+          x-error-codes:
+          - NOT_PROJECT_MEMBER
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: PROJECT_NOT_ACTIVE'
+          x-error-codes:
+          - PROJECT_NOT_ACTIVE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: 'Unprocessable request. Codes: TOO_MANY_SKILLS'
+          x-error-codes:
+          - TOO_MANY_SKILLS
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: SUBMISSION_RATE_LIMITED, RATE_LIMITED'
+          x-error-codes:
+          - SUBMISSION_RATE_LIMITED
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/contributions/{contributionId}:
+    get:
+      tags:
+      - Contributions
+      operationId: getContribution
+      summary: Contributor, project members and verifier; others by visibility
+      x-protection:
+        level: signed-in
+      security:
+      - keycloak: []
+      parameters:
+      - name: contributionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contribution'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: CONTRIBUTION_NOT_FOUND'
+          x-error-codes:
+          - CONTRIBUTION_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/contributions/{contributionId}/attestations:
+    post:
+      tags:
+      - Contributions
+      operationId: attestContribution
+      summary: Attest, reject or request changes
+      x-protection:
+        level: project-role
+        roles:
+        - OWNER
+        - MAINTAINER
+        stepUp: true
+      security:
+      - keycloak: []
+      parameters:
+      - name: contributionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttestationCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attestation'
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED, STEP_UP_REQUIRED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          - STEP_UP_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: VERIFIER_NOT_ELIGIBLE, SELF_ATTESTATION, FORBIDDEN'
+          x-error-codes:
+          - VERIFIER_NOT_ELIGIBLE
+          - SELF_ATTESTATION
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: CONTRIBUTION_NOT_FOUND'
+          x-error-codes:
+          - CONTRIBUTION_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: INVALID_CONTRIBUTION_STATE'
+          x-error-codes:
+          - INVALID_CONTRIBUTION_STATE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: 'Unprocessable request. Codes: EVIDENCE_REQUIRED, OUTCOME_EVIDENCE_REQUIRED'
+          x-error-codes:
+          - EVIDENCE_REQUIRED
+          - OUTCOME_EVIDENCE_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: VERIFIER_QUOTA_REACHED, RATE_LIMITED'
+          x-error-codes:
+          - VERIFIER_QUOTA_REACHED
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/contributions/{contributionId}/disputes:
+    post:
+      tags:
+      - Contributions
+      operationId: raiseDispute
+      summary: Project members, the verifier or a moderator
+      x-protection:
+        level: project-role
+        roles:
+        - OWNER
+        - MAINTAINER
+        - MEMBER
+      security:
+      - keycloak: []
+      parameters:
+      - name: contributionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DisputeCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dispute'
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: CONTRIBUTION_NOT_FOUND'
+          x-error-codes:
+          - CONTRIBUTION_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: INVALID_CONTRIBUTION_STATE, DISPUTE_EXISTS'
+          x-error-codes:
+          - INVALID_CONTRIBUTION_STATE
+          - DISPUTE_EXISTS
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/contributions/{contributionId}/evidence:
+    post:
+      tags:
+      - Contributions
+      operationId: addEvidence
+      x-protection:
+        level: contributor
+        ownership: true
+      security:
+      - keycloak: []
+      parameters:
+      - name: contributionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvidenceCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Evidence'
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: CONTRIBUTION_NOT_FOUND'
+          x-error-codes:
+          - CONTRIBUTION_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: INVALID_CONTRIBUTION_STATE'
+          x-error-codes:
+          - INVALID_CONTRIBUTION_STATE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/contributions/{contributionId}/versions:
+    post:
+      tags:
+      - Contributions
+      operationId: addVersion
+      summary: New version while SUBMITTED or CHANGES_REQUESTED
+      x-protection:
+        level: contributor
+        ownership: true
+      security:
+      - keycloak: []
+      parameters:
+      - name: contributionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionCreate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contribution'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: CONTRIBUTION_NOT_FOUND'
+          x-error-codes:
+          - CONTRIBUTION_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: INVALID_CONTRIBUTION_STATE'
+          x-error-codes:
+          - INVALID_CONTRIBUTION_STATE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '412':
+          description: 'Precondition failed. Codes: PRECONDITION_FAILED'
+          x-error-codes:
+          - PRECONDITION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: 'Unprocessable request. Codes: TOO_MANY_SKILLS'
+          x-error-codes:
+          - TOO_MANY_SKILLS
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: 'Precondition required. Codes: PRECONDITION_REQUIRED'
+          x-error-codes:
+          - PRECONDITION_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/contributions/{contributionId}/visibility:
+    put:
+      tags:
+      - Contributions
+      operationId: setVisibility
+      x-protection:
+        level: contributor
+        ownership: true
+      security:
+      - keycloak: []
+      parameters:
+      - name: contributionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VisibilityUpdate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contribution'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: CONTRIBUTION_NOT_FOUND'
+          x-error-codes:
+          - CONTRIBUTION_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/contributions/{contributionId}/withdraw:
+    post:
+      tags:
+      - Contributions
+      operationId: withdrawContribution
+      x-protection:
+        level: contributor
+        ownership: true
+      security:
+      - keycloak: []
+      parameters:
+      - name: contributionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contribution'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: CONTRIBUTION_NOT_FOUND'
+          x-error-codes:
+          - CONTRIBUTION_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: INVALID_CONTRIBUTION_STATE, REWARD_ALREADY_DELIVERED'
+          x-error-codes:
+          - INVALID_CONTRIBUTION_STATE
+          - REWARD_ALREADY_DELIVERED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/integrity-flags:
+    get:
+      tags:
+      - Integrity flags
+      operationId: listIntegrityFlags
+      x-protection:
+        level: staff
+        roles:
+        - moderator
+      security:
+      - keycloak: []
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - OPEN
+          - CLEARED
+          - CONFIRMED
+      - name: kind
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/IntegrityFlagKind'
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrityFlagPage'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/integrity-flags/{flagId}/resolve:
+    post:
+      tags:
+      - Integrity flags
+      operationId: resolveIntegrityFlag
+      summary: Clear or confirm a flag; CLEARED publishes IntegrityFlagCleared
+      x-protection:
+        level: staff
+        roles:
+        - moderator
+      security:
+      - keycloak: []
+      parameters:
+      - name: flagId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlagResolution'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrityFlag'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: INTEGRITY_FLAG_NOT_FOUND'
+          x-error-codes:
+          - INTEGRITY_FLAG_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/me/attestation-queue:
+    get:
+      tags:
+      - Me
+      operationId: getAttestationQueue
+      summary: Contributions the caller is eligible to attest
+      x-protection:
+        level: signed-in
+      security:
+      - keycloak: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttestationQueueItemPage'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/me/contributions:
+    get:
+      tags:
+      - Me
+      operationId: listMyContributions
+      x-protection:
+        level: signed-in
+      security:
+      - keycloak: []
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/ContributionStatus'
+      - name: projectId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContributionPage'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/people/{personId}/contributions:
+    get:
+      tags:
+      - People
+      operationId: listPublicContributions
+      summary: VERIFIED with visibility PUBLIC; recruiters also see RECRUITERS when the person consented
+      x-protection:
+        level: public
+      security:
+      - {}
+      - keycloak: []
+      parameters:
+      - name: personId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicContributionPage'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/projects/{projectId}/contributions:
+    get:
+      tags:
+      - Projects
+      operationId: listProjectContributions
+      x-protection:
+        level: project-role
+        roles:
+        - OWNER
+        - MAINTAINER
+        - MEMBER
+      security:
+      - keycloak: []
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/ContributionStatus'
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContributionPage'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /internal/v1/people/{personId}/contribution-summary:
+    get:
+      tags:
+      - Internal
+      operationId: getContributionSummary
+      x-protection:
+        level: service
+      security:
+      - keycloak: []
+      parameters:
+      - name: personId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContributionSummary'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+components:
+  securitySchemes:
+    keycloak:
+      type: openIdConnect
+      openIdConnectUrl: https://auth.example.org/realms/platform/.well-known/openid-configuration
+      description: Keycloak access token (authorization code with PKCE for people, client credentials for services).
+        Roles and step-up level (acr) are in the token; see x-protection on each operation.
+  parameters:
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor from nextCursor of the previous page
+      schema:
+        type: string
+        maxLength: 500
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: ETag from the last read; 412 if the resource changed, 428 if missing
+      schema:
+        type: string
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated UUID; repeats within 24 hours return the first result
+      schema:
+        type: string
+        format: uuid
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      required: false
+      description: Language for messages and translated names (English only at launch, D38)
+      schema:
+        type: string
+        default: en
+  headers:
+    ETag:
+      description: Version of the resource; send it back as If-Match
+      schema:
+        type: string
+    Location:
+      description: URL of the created resource
+      schema:
+        type: string
+        format: uri-reference
+    RetryAfter:
+      description: Seconds to wait before retrying
+      schema:
+        type: integer
+        format: int32
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 problem details (LLD 9, 23.8)
+      required:
+      - type
+      - title
+      - status
+      - code
+      - traceId
+      properties:
+        type:
+          type: string
+          format: uri
+          examples:
+          - https://errors.example.org/PROJECT_NOT_FOUND
+        title:
+          type: string
+          description: Short message in the caller's language
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        code:
+          type: string
+          pattern: ^[A-Z][A-Z0-9_]*$
+          description: Error code from this service's errors.yaml or the shared catalogue
+        traceId:
+          type: string
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+    FieldError:
+      type: object
+      required:
+      - field
+      - code
+      - message
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          description: JSON pointer or parameter name
+        code:
+          type: string
+        message:
+          type: string
+    ContributionType:
+      type: string
+      enum:
+      - CODE
+      - REVIEW
+      - DOCS_TESTS
+      - DESIGN_PRODUCT
+      - DELIVERY
+      - TEACHING_MENTORING
+      - CHALLENGE
+    ContributionStatus:
+      type: string
+      enum:
+      - SUBMITTED
+      - CHANGES_REQUESTED
+      - VERIFIED
+      - REJECTED
+      - DISPUTED
+      - WITHDRAWN
+    Visibility:
+      type: string
+      enum:
+      - PRIVATE
+      - PROJECT
+      - RECRUITERS
+      - PUBLIC
+    EvidenceKind:
+      type: string
+      enum:
+      - PULL_REQUEST
+      - REVIEW
+      - COMMIT_RANGE
+      - ISSUE
+      - LINK
+      - FILE
+    Contribution:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        milestoneId:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/ContributionType'
+        level:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 3
+        status:
+          $ref: '#/components/schemas/ContributionStatus'
+        visibility:
+          $ref: '#/components/schemas/Visibility'
+        currentVersion:
+          $ref: '#/components/schemas/ContributionVersion'
+        versionCount:
+          type: integer
+          format: int32
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+        attestation:
+          $ref: '#/components/schemas/Attestation'
+        openFlags:
+          type: array
+          items:
+            $ref: '#/components/schemas/IntegrityFlag'
+        submittedAt:
+          type: string
+          format: date-time
+        verifiedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+      required:
+      - id
+      - contributorId
+      - projectId
+      - type
+      - level
+      - status
+      - visibility
+      - currentVersion
+      - versionCount
+      - evidence
+      - submittedAt
+      - version
+      additionalProperties: false
+    ContributionVersion:
+      type: object
+      properties:
+        number:
+          type: integer
+          format: int32
+        title:
+          type: string
+          maxLength: 200
+        scope:
+          type: string
+          maxLength: 10000
+        skillIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        outcome:
+          type: string
+          maxLength: 10000
+        startedOn:
+          type: string
+          format: date
+        endedOn:
+          type: string
+          format: date
+        createdBy:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - number
+      - title
+      - scope
+      - skillIds
+      - createdBy
+      - createdAt
+      additionalProperties: false
+    ContributionCreate:
+      type: object
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        milestoneId:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/ContributionType'
+        title:
+          type: string
+          minLength: 5
+          maxLength: 120
+        scope:
+          type: string
+          minLength: 10
+          maxLength: 8000
+        skillIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        outcome:
+          type: string
+          maxLength: 4000
+        startedOn:
+          type: string
+          format: date
+        endedOn:
+          type: string
+          format: date
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/EvidenceCreate'
+        visibility:
+          $ref: '#/components/schemas/Visibility'
+      required:
+      - projectId
+      - type
+      - title
+      - scope
+      - skillIds
+      additionalProperties: false
+    VersionCreate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 5
+          maxLength: 120
+        scope:
+          type: string
+          minLength: 10
+          maxLength: 8000
+        skillIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        outcome:
+          type: string
+          maxLength: 4000
+        startedOn:
+          type: string
+          format: date
+        endedOn:
+          type: string
+          format: date
+      required:
+      - title
+      - scope
+      - skillIds
+      additionalProperties: false
+    Evidence:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        versionNumber:
+          type: integer
+          format: int32
+        kind:
+          $ref: '#/components/schemas/EvidenceKind'
+        externalRef:
+          type: string
+          maxLength: 200
+        url:
+          type: string
+          format: uri
+        repositoryId:
+          type: string
+          format: uuid
+        matchedAccount:
+          type: string
+          maxLength: 200
+        machineVerified:
+          type: boolean
+        fetchedAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - versionNumber
+      - kind
+      - machineVerified
+      additionalProperties: false
+    EvidenceCreate:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/EvidenceKind'
+        externalRef:
+          type: string
+          maxLength: 200
+        url:
+          type: string
+          format: uri
+        repositoryId:
+          type: string
+          format: uuid
+      required:
+      - kind
+      additionalProperties: false
+    VisibilityUpdate:
+      type: object
+      properties:
+        visibility:
+          $ref: '#/components/schemas/Visibility'
+      required:
+      - visibility
+      additionalProperties: false
+    AttestationDecision:
+      type: string
+      enum:
+      - ATTEST
+      - REJECT
+      - REQUEST_CHANGES
+    AttestationCreate:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/AttestationDecision'
+        confirmedSkillIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        level:
+          type: integer
+          format: int32
+          minimum: 2
+          maximum: 3
+        comment:
+          type: string
+          maxLength: 2000
+      required:
+      - decision
+      additionalProperties: false
+    Attestation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        versionNumber:
+          type: integer
+          format: int32
+        verifierId:
+          type: string
+          format: uuid
+        decision:
+          $ref: '#/components/schemas/AttestationDecision'
+        confirmedSkillIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        levelGranted:
+          type: integer
+          format: int32
+        comment:
+          type: string
+          maxLength: 10000
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - versionNumber
+      - verifierId
+      - decision
+      - confirmedSkillIds
+      - createdAt
+      additionalProperties: false
+    DisputeCreate:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 4000
+      required:
+      - reason
+      additionalProperties: false
+    Dispute:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        contributionId:
+          type: string
+          format: uuid
+        raisedBy:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          maxLength: 10000
+        status:
+          type: string
+          enum:
+          - OPEN
+          - UPHELD
+          - DISMISSED
+        caseId:
+          type: string
+          format: uuid
+        resolvedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - contributionId
+      - raisedBy
+      - reason
+      - status
+      - createdAt
+      additionalProperties: false
+    IntegrityFlagKind:
+      type: string
+      enum:
+      - RECIPROCITY
+      - VERIFIER_QUOTA
+      - SINGLE_MEMBER_PROJECT
+      - ACCOUNT_MISMATCH
+    IntegrityFlag:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        contributionId:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/IntegrityFlagKind'
+        detail:
+          type: object
+          additionalProperties: true
+        status:
+          type: string
+          enum:
+          - OPEN
+          - CLEARED
+          - CONFIRMED
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - contributionId
+      - kind
+      - status
+      - createdAt
+      additionalProperties: false
+    FlagResolution:
+      type: object
+      properties:
+        decision:
+          type: string
+          enum:
+          - CLEARED
+          - CONFIRMED
+        comment:
+          type: string
+          maxLength: 2000
+      required:
+      - decision
+      additionalProperties: false
+    AttestationQueueItem:
+      type: object
+      properties:
+        contributionId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/ContributionType'
+        title:
+          type: string
+          maxLength: 200
+        level:
+          type: integer
+          format: int32
+        status:
+          $ref: '#/components/schemas/ContributionStatus'
+        submittedAt:
+          type: string
+          format: date-time
+      required:
+      - contributionId
+      - projectId
+      - contributorId
+      - type
+      - title
+      - level
+      - status
+      - submittedAt
+      additionalProperties: false
+    PublicContribution:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/ContributionType'
+        level:
+          type: integer
+          format: int32
+        title:
+          type: string
+          maxLength: 200
+        skillIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        outcome:
+          type: string
+          maxLength: 10000
+        verifiedAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - contributorId
+      - projectId
+      - type
+      - level
+      - title
+      - skillIds
+      - verifiedAt
+      additionalProperties: false
+    ContributionSummary:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        verifiedCount:
+          type: integer
+          format: int32
+        level2Count:
+          type: integer
+          format: int32
+        level3Count:
+          type: integer
+          format: int32
+        projectCount:
+          type: integer
+          format: int32
+        lastVerifiedAt:
+          type: string
+          format: date-time
+      required:
+      - personId
+      - verifiedCount
+      - level2Count
+      - level3Count
+      - projectCount
+      additionalProperties: false
+    AttestationQueueItemPage:
+      type: object
+      required:
+      - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttestationQueueItem'
+        nextCursor:
+          type:
+          - string
+          - 'null'
+          description: Absent or null on the last page
+    ContributionPage:
+      type: object
+      required:
+      - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Contribution'
+        nextCursor:
+          type:
+          - string
+          - 'null'
+          description: Absent or null on the last page
+    IntegrityFlagPage:
+      type: object
+      required:
+      - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/IntegrityFlag'
+        nextCursor:
+          type:
+          - string
+          - 'null'
+          description: Absent or null on the last page
+    PublicContributionPage:
+      type: object
+      required:
+      - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicContribution'
+        nextCursor:
+          type:
+          - string
+          - 'null'
+          description: Absent or null on the last page

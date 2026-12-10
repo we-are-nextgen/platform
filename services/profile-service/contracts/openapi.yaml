@@ -1,0 +1,2779 @@
+# OpenAPI 3.1 for profile-service
+# Source: LLD section 23 (wave 1 service specifications). Contract first: change this file,
+# run the generators, then implement. Breaking changes need architect approval (LLD 2, 22).
+openapi: 3.1.0
+info:
+  title: Profile service API
+  version: 1.0.0
+  description: People, consents and preferences, organisations and memberships, access levels, contact requests
+    and blocks (LLD 23.1). Source of the person context used by every service.
+  x-service: profile-service
+  x-lld: Section 23
+servers:
+- url: https://api.example.org
+  description: Gateway; placeholder until the platform's domain is chosen
+tags:
+- name: Blocks
+- name: Contact requests
+- name: Me
+- name: Organisations
+- name: People
+- name: Internal
+paths:
+  /api/v1/blocks:
+    post:
+      tags:
+      - Blocks
+      operationId: createBlock
+      x-protection:
+        level: signed-in
+      security:
+      - keycloak: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BlockCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Block'
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/blocks/{blockId}:
+    delete:
+      tags:
+      - Blocks
+      operationId: deleteBlock
+      x-protection:
+        level: signed-in
+        ownership: true
+      security:
+      - keycloak: []
+      parameters:
+      - name: blockId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '204':
+          description: Done
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: BLOCK_NOT_FOUND'
+          x-error-codes:
+          - BLOCK_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/contact-requests:
+    post:
+      tags:
+      - Contact requests
+      operationId: createContactRequest
+      summary: Send a contact request; all checks of LLD 23.1 apply
+      x-protection:
+        level: org-role
+        roles:
+        - RECRUITER
+      security:
+      - keycloak: []
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactRequestCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactRequest'
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: CONTACT_NOT_ALLOWED, BLOCKED, FORBIDDEN'
+          x-error-codes:
+          - CONTACT_NOT_ALLOWED
+          - BLOCKED
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: PROFILE_NOT_FOUND'
+          x-error-codes:
+          - PROFILE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: ORGANISATION_NOT_VETTED, CONTACT_ALREADY_PENDING'
+          x-error-codes:
+          - ORGANISATION_NOT_VETTED
+          - CONTACT_ALREADY_PENDING
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: CONTACT_COOLDOWN, CONTACT_WEEKLY_LIMIT, RATE_LIMITED'
+          x-error-codes:
+          - CONTACT_COOLDOWN
+          - CONTACT_WEEKLY_LIMIT
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/contact-requests/{contactRequestId}:
+    get:
+      tags:
+      - Contact requests
+      operationId: getContactRequest
+      x-protection:
+        level: signed-in
+        ownership: true
+      security:
+      - keycloak: []
+      parameters:
+      - name: contactRequestId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactRequest'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: CONTACT_REQUEST_NOT_FOUND'
+          x-error-codes:
+          - CONTACT_REQUEST_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/contact-requests/{contactRequestId}/accept:
+    post:
+      tags:
+      - Contact requests
+      operationId: acceptContactRequest
+      x-protection:
+        level: signed-in
+        ownership: true
+      security:
+      - keycloak: []
+      parameters:
+      - name: contactRequestId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactAccept'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactRequest'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: CONTACT_REQUEST_NOT_FOUND'
+          x-error-codes:
+          - CONTACT_REQUEST_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: INVALID_CONTACT_REQUEST_STATE'
+          x-error-codes:
+          - INVALID_CONTACT_REQUEST_STATE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/contact-requests/{contactRequestId}/decline:
+    post:
+      tags:
+      - Contact requests
+      operationId: declineContactRequest
+      x-protection:
+        level: signed-in
+        ownership: true
+      security:
+      - keycloak: []
+      parameters:
+      - name: contactRequestId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactDecline'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactRequest'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: CONTACT_REQUEST_NOT_FOUND'
+          x-error-codes:
+          - CONTACT_REQUEST_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: INVALID_CONTACT_REQUEST_STATE'
+          x-error-codes:
+          - INVALID_CONTACT_REQUEST_STATE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/contact-requests/{contactRequestId}/withdraw:
+    post:
+      tags:
+      - Contact requests
+      operationId: withdrawContactRequest
+      x-protection:
+        level: org-role
+        roles:
+        - RECRUITER
+        ownership: true
+      security:
+      - keycloak: []
+      parameters:
+      - name: contactRequestId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactRequest'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: CONTACT_REQUEST_NOT_FOUND'
+          x-error-codes:
+          - CONTACT_REQUEST_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: INVALID_CONTACT_REQUEST_STATE'
+          x-error-codes:
+          - INVALID_CONTACT_REQUEST_STATE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/me:
+    get:
+      tags:
+      - Me
+      operationId: getMe
+      summary: Get my profile; creates it from the token on first sign-in
+      x-protection:
+        level: signed-in
+      security:
+      - keycloak: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    patch:
+      tags:
+      - Me
+      operationId: updateMe
+      summary: Update my profile
+      x-protection:
+        level: signed-in
+      security:
+      - keycloak: []
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeUpdate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '412':
+          description: 'Precondition failed. Codes: PRECONDITION_FAILED'
+          x-error-codes:
+          - PRECONDITION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: 'Precondition required. Codes: PRECONDITION_REQUIRED'
+          x-error-codes:
+          - PRECONDITION_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    delete:
+      tags:
+      - Me
+      operationId: eraseMe
+      summary: Erase my account (personal fields removed, records anonymised)
+      x-protection:
+        level: signed-in
+        stepUp: true
+      security:
+      - keycloak: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '202':
+          description: Accepted for processing
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED, STEP_UP_REQUIRED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          - STEP_UP_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/me/blocks:
+    get:
+      tags:
+      - Me
+      operationId: listMyBlocks
+      x-protection:
+        level: signed-in
+      security:
+      - keycloak: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlockPage'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/me/consents:
+    put:
+      tags:
+      - Me
+      operationId: updateConsents
+      summary: Grant or withdraw consents (private by default)
+      x-protection:
+        level: signed-in
+      security:
+      - keycloak: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsentsUpdate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsentList'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/me/contact-requests:
+    get:
+      tags:
+      - Me
+      operationId: listMyContactRequests
+      x-protection:
+        level: signed-in
+      security:
+      - keycloak: []
+      parameters:
+      - name: direction
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - SENT
+          - RECEIVED
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/ContactStatus'
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactRequestPage'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/me/invitations/{membershipId}/accept:
+    post:
+      tags:
+      - Me
+      operationId: acceptInvitation
+      x-protection:
+        level: signed-in
+        ownership: true
+      security:
+      - keycloak: []
+      parameters:
+      - name: membershipId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: INVITATION_NOT_FOUND'
+          x-error-codes:
+          - INVITATION_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/me/invitations/{membershipId}/decline:
+    post:
+      tags:
+      - Me
+      operationId: declineInvitation
+      x-protection:
+        level: signed-in
+        ownership: true
+      security:
+      - keycloak: []
+      parameters:
+      - name: membershipId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '204':
+          description: Done
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: INVITATION_NOT_FOUND'
+          x-error-codes:
+          - INVITATION_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/me/organisations:
+    get:
+      tags:
+      - Me
+      operationId: listMyOrganisations
+      x-protection:
+        level: signed-in
+      security:
+      - keycloak: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MembershipSummaryPage'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/organisations:
+    post:
+      tags:
+      - Organisations
+      operationId: createOrganisation
+      summary: Register an organisation; the caller becomes OWNER and a vetting case opens
+      x-protection:
+        level: contributor
+      security:
+      - keycloak: []
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganisationCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organisation'
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/organisations/{orgId}:
+    get:
+      tags:
+      - Organisations
+      operationId: getOrganisation
+      summary: Organisation; public summary for visitors, full record for members
+      x-protection:
+        level: public
+      security:
+      - {}
+      - keycloak: []
+      parameters:
+      - name: orgId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organisation'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: ORGANISATION_NOT_FOUND'
+          x-error-codes:
+          - ORGANISATION_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    patch:
+      tags:
+      - Organisations
+      operationId: updateOrganisation
+      x-protection:
+        level: org-role
+        roles:
+        - OWNER
+      security:
+      - keycloak: []
+      parameters:
+      - name: orgId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganisationUpdate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organisation'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: ORGANISATION_NOT_FOUND'
+          x-error-codes:
+          - ORGANISATION_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '412':
+          description: 'Precondition failed. Codes: PRECONDITION_FAILED'
+          x-error-codes:
+          - PRECONDITION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: 'Precondition required. Codes: PRECONDITION_REQUIRED'
+          x-error-codes:
+          - PRECONDITION_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/organisations/{orgId}/access-level:
+    put:
+      tags:
+      - Organisations
+      operationId: setAccessLevel
+      summary: Grant an access level by hand (D17)
+      x-protection:
+        level: staff
+        roles:
+        - platform-admin
+        stepUp: true
+      security:
+      - keycloak: []
+      parameters:
+      - name: orgId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessLevelChange'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessLevelGrant'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED, STEP_UP_REQUIRED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          - STEP_UP_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: ORGANISATION_NOT_FOUND'
+          x-error-codes:
+          - ORGANISATION_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: ORGANISATION_NOT_VETTED'
+          x-error-codes:
+          - ORGANISATION_NOT_VETTED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/organisations/{orgId}/access-levels:
+    get:
+      tags:
+      - Organisations
+      operationId: listAccessLevelGrants
+      summary: Access level history (also open to staff)
+      x-protection:
+        level: org-role
+        roles:
+        - OWNER
+      security:
+      - keycloak: []
+      parameters:
+      - name: orgId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessLevelGrantPage'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: ORGANISATION_NOT_FOUND'
+          x-error-codes:
+          - ORGANISATION_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/organisations/{orgId}/members:
+    get:
+      tags:
+      - Organisations
+      operationId: listMembers
+      x-protection:
+        level: org-role
+        roles:
+        - OWNER
+        - MEMBER
+        - RECRUITER
+        - MAINTAINER
+      security:
+      - keycloak: []
+      parameters:
+      - name: orgId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MembershipPage'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: ORGANISATION_NOT_FOUND'
+          x-error-codes:
+          - ORGANISATION_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    post:
+      tags:
+      - Organisations
+      operationId: inviteMember
+      summary: Invite by person ID or email
+      x-protection:
+        level: org-role
+        roles:
+        - OWNER
+      security:
+      - keycloak: []
+      parameters:
+      - name: orgId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberInvite'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: ORGANISATION_NOT_FOUND'
+          x-error-codes:
+          - ORGANISATION_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: MEMBERSHIP_EXISTS'
+          x-error-codes:
+          - MEMBERSHIP_EXISTS
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/organisations/{orgId}/members/{personId}:
+    delete:
+      tags:
+      - Organisations
+      operationId: removeMember
+      x-protection:
+        level: org-role
+        roles:
+        - OWNER
+      security:
+      - keycloak: []
+      parameters:
+      - name: orgId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: personId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '204':
+          description: Done
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: ORGANISATION_NOT_FOUND, MEMBERSHIP_NOT_FOUND'
+          x-error-codes:
+          - ORGANISATION_NOT_FOUND
+          - MEMBERSHIP_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: LAST_OWNER'
+          x-error-codes:
+          - LAST_OWNER
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/people/{personId}:
+    get:
+      tags:
+      - People
+      operationId: getPerson
+      summary: Public profile, filtered by the PUBLIC_PROFILE consent
+      x-protection:
+        level: public
+      security:
+      - {}
+      - keycloak: []
+      parameters:
+      - name: personId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicPerson'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: PROFILE_NOT_FOUND'
+          x-error-codes:
+          - PROFILE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /internal/v1/people/{personId}/context:
+    get:
+      tags:
+      - Internal
+      operationId: getPersonContext
+      summary: Person context for PlatformIdentityAugmentor (LLD 4)
+      x-protection:
+        level: service
+      security:
+      - keycloak: []
+      parameters:
+      - name: personId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonContext'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: PROFILE_NOT_FOUND'
+          x-error-codes:
+          - PROFILE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+components:
+  securitySchemes:
+    keycloak:
+      type: openIdConnect
+      openIdConnectUrl: https://auth.example.org/realms/platform/.well-known/openid-configuration
+      description: Keycloak access token (authorization code with PKCE for people, client credentials for services).
+        Roles and step-up level (acr) are in the token; see x-protection on each operation.
+  parameters:
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor from nextCursor of the previous page
+      schema:
+        type: string
+        maxLength: 500
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: ETag from the last read; 412 if the resource changed, 428 if missing
+      schema:
+        type: string
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated UUID; repeats within 24 hours return the first result
+      schema:
+        type: string
+        format: uuid
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      required: false
+      description: Language for messages and translated names (English only at launch, D38)
+      schema:
+        type: string
+        default: en
+  headers:
+    ETag:
+      description: Version of the resource; send it back as If-Match
+      schema:
+        type: string
+    Location:
+      description: URL of the created resource
+      schema:
+        type: string
+        format: uri-reference
+    RetryAfter:
+      description: Seconds to wait before retrying
+      schema:
+        type: integer
+        format: int32
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 problem details (LLD 9, 23.8)
+      required:
+      - type
+      - title
+      - status
+      - code
+      - traceId
+      properties:
+        type:
+          type: string
+          format: uri
+          examples:
+          - https://errors.example.org/PROJECT_NOT_FOUND
+        title:
+          type: string
+          description: Short message in the caller's language
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        code:
+          type: string
+          pattern: ^[A-Z][A-Z0-9_]*$
+          description: Error code from this service's errors.yaml or the shared catalogue
+        traceId:
+          type: string
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+    FieldError:
+      type: object
+      required:
+      - field
+      - code
+      - message
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          description: JSON pointer or parameter name
+        code:
+          type: string
+        message:
+          type: string
+    Me:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+          maxLength: 200
+        headline:
+          type: string
+          maxLength: 200
+        bio:
+          type: string
+          maxLength: 10000
+        country:
+          type: string
+          maxLength: 2
+        city:
+          type: string
+          maxLength: 200
+        photoUrl:
+          type: string
+          format: uri
+        locale:
+          type: string
+          maxLength: 10
+        timeZone:
+          type: string
+          maxLength: 64
+        persona:
+          $ref: '#/components/schemas/Persona'
+        domainId:
+          type: string
+          format: uuid
+        jobRoleIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        adultDeclaredAt:
+          type: string
+          format: date-time
+        termsVersion:
+          type: string
+          maxLength: 200
+        termsAcceptedAt:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/PersonStatus'
+        profileCompletedAt:
+          type: string
+          format: date-time
+        consents:
+          type: array
+          items:
+            $ref: '#/components/schemas/Consent'
+        roles:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+        organisations:
+          type: array
+          items:
+            $ref: '#/components/schemas/MembershipSummary'
+        version:
+          type: integer
+          format: int64
+      required:
+      - id
+      - displayName
+      - locale
+      - timeZone
+      - persona
+      - jobRoleIds
+      - status
+      - consents
+      - roles
+      - organisations
+      - version
+      additionalProperties: false
+    MeUpdate:
+      type: object
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 80
+        headline:
+          type: string
+          maxLength: 120
+        bio:
+          type: string
+          maxLength: 10000
+        country:
+          type: string
+          maxLength: 2
+        city:
+          type: string
+          maxLength: 200
+        photoUrl:
+          type: string
+          format: uri
+        locale:
+          type: string
+          maxLength: 10
+        timeZone:
+          type: string
+          maxLength: 64
+        persona:
+          $ref: '#/components/schemas/Persona'
+        domainId:
+          type: string
+          format: uuid
+        jobRoleIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        adultDeclared:
+          type: boolean
+        termsVersion:
+          type: string
+          maxLength: 200
+      additionalProperties: false
+    Persona:
+      type: string
+      enum:
+      - IT_PROFESSIONAL
+      - RECRUITER
+      - STARTUP
+      - OPEN_SOURCE
+    PersonStatus:
+      type: string
+      enum:
+      - ACTIVE
+      - SUSPENDED
+      - ERASED
+    ConsentType:
+      type: string
+      enum:
+      - RECRUITER_VISIBILITY
+      - PUBLIC_PROFILE
+      - PUBLIC_BADGES
+      - PRODUCT_EMAIL
+    Consent:
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/ConsentType'
+        granted:
+          type: boolean
+        changedAt:
+          type: string
+          format: date-time
+      required:
+      - type
+      - granted
+      - changedAt
+      additionalProperties: false
+    ConsentChange:
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/ConsentType'
+        granted:
+          type: boolean
+      required:
+      - type
+      - granted
+      additionalProperties: false
+    ConsentsUpdate:
+      type: object
+      properties:
+        consents:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsentChange'
+      required:
+      - consents
+      additionalProperties: false
+    ConsentList:
+      type: object
+      properties:
+        consents:
+          type: array
+          items:
+            $ref: '#/components/schemas/Consent'
+      required:
+      - consents
+      additionalProperties: false
+    PublicPerson:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+          maxLength: 200
+        headline:
+          type: string
+          maxLength: 200
+        bio:
+          type: string
+          maxLength: 10000
+        country:
+          type: string
+          maxLength: 200
+        city:
+          type: string
+          maxLength: 200
+        photoUrl:
+          type: string
+          format: uri
+        domainId:
+          type: string
+          format: uuid
+        jobRoleIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        currentStage:
+          type: string
+          maxLength: 200
+        badgeCount:
+          type: integer
+          format: int32
+      required:
+      - id
+      - displayName
+      - jobRoleIds
+      additionalProperties: false
+    OrganisationType:
+      type: string
+      enum:
+      - STARTUP
+      - RECRUITER_COMPANY
+      - OPEN_SOURCE_PROJECT
+    OrganisationStatus:
+      type: string
+      enum:
+      - PENDING_VETTING
+      - VETTED
+      - REJECTED
+      - SUSPENDED
+    AccessLevel:
+      type: string
+      enum:
+      - BASE
+      - FUNDED
+    Organisation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 200
+        type:
+          $ref: '#/components/schemas/OrganisationType'
+        registrationNumber:
+          type: string
+          maxLength: 200
+        country:
+          type: string
+          maxLength: 2
+        website:
+          type: string
+          format: uri
+        description:
+          type: string
+          maxLength: 10000
+        status:
+          $ref: '#/components/schemas/OrganisationStatus'
+        vettedAt:
+          type: string
+          format: date-time
+        accessLevel:
+          $ref: '#/components/schemas/AccessLevel'
+        version:
+          type: integer
+          format: int64
+      required:
+      - id
+      - name
+      - type
+      - status
+      additionalProperties: false
+    OrganisationCreate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        type:
+          $ref: '#/components/schemas/OrganisationType'
+        registrationNumber:
+          type: string
+          maxLength: 200
+        country:
+          type: string
+          maxLength: 2
+        website:
+          type: string
+          format: uri
+        description:
+          type: string
+          maxLength: 10000
+      required:
+      - name
+      - type
+      - country
+      additionalProperties: false
+    OrganisationUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        registrationNumber:
+          type: string
+          maxLength: 200
+        country:
+          type: string
+          maxLength: 2
+        website:
+          type: string
+          format: uri
+        description:
+          type: string
+          maxLength: 10000
+      additionalProperties: false
+    MemberRole:
+      type: string
+      enum:
+      - OWNER
+      - MEMBER
+      - RECRUITER
+      - MAINTAINER
+    Membership:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        organisationId:
+          type: string
+          format: uuid
+        personId:
+          type: string
+          format: uuid
+        invitedEmail:
+          type: string
+          format: email
+        role:
+          $ref: '#/components/schemas/MemberRole'
+        status:
+          type: string
+          enum:
+          - INVITED
+          - ACTIVE
+          - REMOVED
+        invitedBy:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - organisationId
+      - role
+      - status
+      - createdAt
+      additionalProperties: false
+    MembershipSummary:
+      type: object
+      properties:
+        membershipId:
+          type: string
+          format: uuid
+        organisationId:
+          type: string
+          format: uuid
+        organisationName:
+          type: string
+          maxLength: 200
+        role:
+          $ref: '#/components/schemas/MemberRole'
+        status:
+          type: string
+          enum:
+          - INVITED
+          - ACTIVE
+          - REMOVED
+      required:
+      - membershipId
+      - organisationId
+      - organisationName
+      - role
+      - status
+      additionalProperties: false
+    MemberInvite:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        role:
+          $ref: '#/components/schemas/MemberRole'
+      required:
+      - role
+      additionalProperties: false
+    AccessLevelChange:
+      type: object
+      properties:
+        level:
+          $ref: '#/components/schemas/AccessLevel'
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+        validUntil:
+          type: string
+          format: date-time
+      required:
+      - level
+      - reason
+      additionalProperties: false
+    AccessLevelGrant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        organisationId:
+          type: string
+          format: uuid
+        level:
+          $ref: '#/components/schemas/AccessLevel'
+        source:
+          type: string
+          enum:
+          - MANUAL
+        grantedBy:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          maxLength: 200
+        validFrom:
+          type: string
+          format: date-time
+        validUntil:
+          type: string
+          format: date-time
+      required:
+      - id
+      - organisationId
+      - level
+      - source
+      - grantedBy
+      - reason
+      - validFrom
+      additionalProperties: false
+    ContactStatus:
+      type: string
+      enum:
+      - PENDING
+      - ACCEPTED
+      - DECLINED
+      - WITHDRAWN
+      - EXPIRED
+    ContactRequestCreate:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        organisationId:
+          type: string
+          format: uuid
+        message:
+          type: string
+          minLength: 20
+          maxLength: 2000
+      required:
+      - personId
+      - organisationId
+      - message
+      additionalProperties: false
+    ContactRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        recruiterId:
+          type: string
+          format: uuid
+        organisationId:
+          type: string
+          format: uuid
+        organisationName:
+          type: string
+          maxLength: 200
+        personId:
+          type: string
+          format: uuid
+        message:
+          type: string
+          maxLength: 10000
+        status:
+          $ref: '#/components/schemas/ContactStatus'
+        releasedEmail:
+          type: string
+          format: email
+        releasedLinks:
+          type: array
+          items:
+            type: string
+            format: uri
+        decidedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+      required:
+      - id
+      - recruiterId
+      - organisationId
+      - organisationName
+      - personId
+      - message
+      - status
+      - expiresAt
+      - createdAt
+      - version
+      additionalProperties: false
+    ContactAccept:
+      type: object
+      properties:
+        shareEmail:
+          type: boolean
+        links:
+          type: array
+          items:
+            type: string
+            format: uri
+      required:
+      - shareEmail
+      additionalProperties: false
+    ContactDecline:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+      additionalProperties: false
+    BlockCreate:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        organisationId:
+          type: string
+          format: uuid
+      additionalProperties: false
+    Block:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        blockedPersonId:
+          type: string
+          format: uuid
+        blockedOrganisationId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - createdAt
+      additionalProperties: false
+    OrganisationAccess:
+      type: object
+      properties:
+        organisationId:
+          type: string
+          format: uuid
+        role:
+          $ref: '#/components/schemas/MemberRole'
+        level:
+          $ref: '#/components/schemas/AccessLevel'
+        vetted:
+          type: boolean
+      required:
+      - organisationId
+      - role
+      - level
+      - vetted
+      additionalProperties: false
+    PersonContext:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        keycloakSubject:
+          type: string
+          maxLength: 200
+        status:
+          $ref: '#/components/schemas/PersonStatus'
+        locale:
+          type: string
+          maxLength: 200
+        consents:
+          type: array
+          items:
+            $ref: '#/components/schemas/Consent'
+        organisations:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrganisationAccess'
+      required:
+      - personId
+      - keycloakSubject
+      - status
+      - locale
+      - consents
+      - organisations
+      additionalProperties: false
+    AccessLevelGrantPage:
+      type: object
+      required:
+      - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessLevelGrant'
+        nextCursor:
+          type:
+          - string
+          - 'null'
+          description: Absent or null on the last page
+    BlockPage:
+      type: object
+      required:
+      - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Block'
+        nextCursor:
+          type:
+          - string
+          - 'null'
+          description: Absent or null on the last page
+    ContactRequestPage:
+      type: object
+      required:
+      - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContactRequest'
+        nextCursor:
+          type:
+          - string
+          - 'null'
+          description: Absent or null on the last page
+    MembershipPage:
+      type: object
+      required:
+      - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Membership'
+        nextCursor:
+          type:
+          - string
+          - 'null'
+          description: Absent or null on the last page
+    MembershipSummaryPage:
+      type: object
+      required:
+      - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MembershipSummary'
+        nextCursor:
+          type:
+          - string
+          - 'null'
+          description: Absent or null on the last page

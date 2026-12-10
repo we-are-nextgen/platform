@@ -1,0 +1,805 @@
+# AsyncAPI 3.0 for skill-service
+# Source: LLD section 23 (wave 1 service specifications). Contract first: change this file,
+# run the generators, then implement. Breaking changes need architect approval (LLD 2, 22).
+asyncapi: 3.0.0
+info:
+  title: Skill service events
+  version: 1.0.0
+  description: Events published and consumed by skill-service (LLD 6 and 23). Every message is a CloudEvents 1.0
+    structured envelope; the routing key equals the event type.
+defaultContentType: application/cloudevents+json
+servers:
+  broker:
+    host: rabbitmq.example.org:5671
+    protocol: amqps
+    description: RabbitMQ (D1); host is a placeholder
+channels:
+  skillLevelChanged:
+    address: platform.skill.level-changed.v1
+    messages:
+      SkillLevelChanged:
+        $ref: '#/components/messages/SkillLevelChanged'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.skill
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  skillPublished:
+    address: platform.skill.published.v1
+    messages:
+      SkillPublished:
+        $ref: '#/components/messages/SkillPublished'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.skill
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  skillRetired:
+    address: platform.skill.retired.v1
+    messages:
+      SkillRetired:
+        $ref: '#/components/messages/SkillRetired'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.skill
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  taxonomyVersionPublished:
+    address: platform.skill.taxonomy-version-published.v1
+    messages:
+      TaxonomyVersionPublished:
+        $ref: '#/components/messages/TaxonomyVersionPublished'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.skill
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  consumeContributionAttested:
+    address: platform.contribution.attested.v1
+    messages:
+      ContributionAttested:
+        $ref: '#/components/messages/ContributionAttested'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: skill.contribution
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.contribution
+    x-retry-queues:
+    - skill.contribution.retry.10s
+    - skill.contribution.retry.1m
+    - skill.contribution.retry.10m
+    x-dead-letter-queue: skill.contribution.dlq
+  consumeContributionRejected:
+    address: platform.contribution.rejected.v1
+    messages:
+      ContributionRejected:
+        $ref: '#/components/messages/ContributionRejected'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: skill.contribution
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.contribution
+    x-retry-queues:
+    - skill.contribution.retry.10s
+    - skill.contribution.retry.1m
+    - skill.contribution.retry.10m
+    x-dead-letter-queue: skill.contribution.dlq
+  consumeContributionDisputeResolved:
+    address: platform.contribution.dispute-resolved.v1
+    messages:
+      ContributionDisputeResolved:
+        $ref: '#/components/messages/ContributionDisputeResolved'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: skill.contribution
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.contribution
+    x-retry-queues:
+    - skill.contribution.retry.10s
+    - skill.contribution.retry.1m
+    - skill.contribution.retry.10m
+    x-dead-letter-queue: skill.contribution.dlq
+  consumeIntegrityFlagCleared:
+    address: platform.contribution.integrity-flag-cleared.v1
+    messages:
+      IntegrityFlagCleared:
+        $ref: '#/components/messages/IntegrityFlagCleared'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: skill.contribution
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.contribution
+    x-retry-queues:
+    - skill.contribution.retry.10s
+    - skill.contribution.retry.1m
+    - skill.contribution.retry.10m
+    x-dead-letter-queue: skill.contribution.dlq
+  consumeDomainPublished:
+    address: platform.lab.domain-published.v1
+    messages:
+      DomainPublished:
+        $ref: '#/components/messages/DomainPublished'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: skill.lab
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.lab
+    x-retry-queues:
+    - skill.lab.retry.10s
+    - skill.lab.retry.1m
+    - skill.lab.retry.10m
+    x-dead-letter-queue: skill.lab.dlq
+  consumePersonErased:
+    address: platform.profile.person-erased.v1
+    messages:
+      PersonErased:
+        $ref: '#/components/messages/PersonErased'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: skill.profile
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.profile
+    x-retry-queues:
+    - skill.profile.retry.10s
+    - skill.profile.retry.1m
+    - skill.profile.retry.10m
+    x-dead-letter-queue: skill.profile.dlq
+operations:
+  publishSkillLevelChanged:
+    action: send
+    channel:
+      $ref: '#/channels/skillLevelChanged'
+    summary: Published through the outbox on exchange platform.skill
+    messages:
+    - $ref: '#/channels/skillLevelChanged/messages/SkillLevelChanged'
+  publishSkillPublished:
+    action: send
+    channel:
+      $ref: '#/channels/skillPublished'
+    summary: Published through the outbox on exchange platform.skill
+    messages:
+    - $ref: '#/channels/skillPublished/messages/SkillPublished'
+  publishSkillRetired:
+    action: send
+    channel:
+      $ref: '#/channels/skillRetired'
+    summary: Published through the outbox on exchange platform.skill
+    messages:
+    - $ref: '#/channels/skillRetired/messages/SkillRetired'
+  publishTaxonomyVersionPublished:
+    action: send
+    channel:
+      $ref: '#/channels/taxonomyVersionPublished'
+    summary: Published through the outbox on exchange platform.skill
+    messages:
+    - $ref: '#/channels/taxonomyVersionPublished/messages/TaxonomyVersionPublished'
+  onContributionAttested:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeContributionAttested'
+    summary: Consumed from contribution-service (quorum queue skill.contribution, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeContributionAttested/messages/ContributionAttested'
+  onContributionRejected:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeContributionRejected'
+    summary: Consumed from contribution-service (quorum queue skill.contribution, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeContributionRejected/messages/ContributionRejected'
+  onContributionDisputeResolved:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeContributionDisputeResolved'
+    summary: Consumed from contribution-service (quorum queue skill.contribution, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeContributionDisputeResolved/messages/ContributionDisputeResolved'
+  onIntegrityFlagCleared:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeIntegrityFlagCleared'
+    summary: Consumed from contribution-service (quorum queue skill.contribution, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeIntegrityFlagCleared/messages/IntegrityFlagCleared'
+  onDomainPublished:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeDomainPublished'
+    summary: Consumed from learning-lab-service (quorum queue skill.lab, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeDomainPublished/messages/DomainPublished'
+  onPersonErased:
+    action: receive
+    channel:
+      $ref: '#/channels/consumePersonErased'
+    summary: Consumed from profile-service (quorum queue skill.profile, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumePersonErased/messages/PersonErased'
+components:
+  messages:
+    SkillLevelChanged:
+      name: SkillLevelChanged
+      title: SkillLevelChanged
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/SkillLevelChangedEvent'
+      x-event-type: platform.skill.level-changed.v1
+      x-owner: skill-service
+    SkillPublished:
+      name: SkillPublished
+      title: SkillPublished
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/SkillPublishedEvent'
+      x-event-type: platform.skill.published.v1
+      x-owner: skill-service
+    SkillRetired:
+      name: SkillRetired
+      title: SkillRetired
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/SkillRetiredEvent'
+      x-event-type: platform.skill.retired.v1
+      x-owner: skill-service
+    TaxonomyVersionPublished:
+      name: TaxonomyVersionPublished
+      title: TaxonomyVersionPublished
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/TaxonomyVersionPublishedEvent'
+      x-event-type: platform.skill.taxonomy-version-published.v1
+      x-owner: skill-service
+    ContributionAttested:
+      name: ContributionAttested
+      title: ContributionAttested
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ContributionAttestedEvent'
+      x-event-type: platform.contribution.attested.v1
+      x-owner: contribution-service
+    ContributionRejected:
+      name: ContributionRejected
+      title: ContributionRejected
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ContributionRejectedEvent'
+      x-event-type: platform.contribution.rejected.v1
+      x-owner: contribution-service
+    ContributionDisputeResolved:
+      name: ContributionDisputeResolved
+      title: ContributionDisputeResolved
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ContributionDisputeResolvedEvent'
+      x-event-type: platform.contribution.dispute-resolved.v1
+      x-owner: contribution-service
+    IntegrityFlagCleared:
+      name: IntegrityFlagCleared
+      title: IntegrityFlagCleared
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/IntegrityFlagClearedEvent'
+      x-event-type: platform.contribution.integrity-flag-cleared.v1
+      x-owner: contribution-service
+    DomainPublished:
+      name: DomainPublished
+      title: DomainPublished
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/DomainPublishedEvent'
+      x-event-type: platform.lab.domain-published.v1
+      x-owner: learning-lab-service
+    PersonErased:
+      name: PersonErased
+      title: PersonErased
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/PersonErasedEvent'
+      x-event-type: platform.profile.person-erased.v1
+      x-owner: profile-service
+  schemas:
+    CloudEventEnvelope:
+      type: object
+      description: CloudEvents 1.0 structured envelope (LLD 6). The outbox relay fills these fields.
+      required:
+      - specversion
+      - id
+      - source
+      - type
+      - time
+      - datacontenttype
+      - data
+      properties:
+        specversion:
+          type: string
+          const: '1.0'
+        id:
+          type: string
+          format: uuid
+          description: Unique per event; consumers deduplicate on it (inbox)
+        source:
+          type: string
+          description: /platform/<service>, for example /platform/contribution-service
+        type:
+          type: string
+          description: Same as the routing key
+        subject:
+          type: string
+          description: ID of the aggregate the event is about
+        time:
+          type: string
+          format: date-time
+        datacontenttype:
+          type: string
+          const: application/json
+        traceparent:
+          type: string
+          description: W3C trace context
+        data:
+          type: object
+    SkillLevelChangedData:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        skillId:
+          type: string
+          format: uuid
+        from:
+          type: string
+          enum:
+          - DECLARED
+          - DEMONSTRATED
+          - ESTABLISHED
+          - RECOGNISED
+        to:
+          type: string
+          enum:
+          - DECLARED
+          - DEMONSTRATED
+          - ESTABLISHED
+          - RECOGNISED
+        dated:
+          type: boolean
+        verifiedCount:
+          type: integer
+          format: int32
+        distinctVerifiers:
+          type: integer
+          format: int32
+      required:
+      - personId
+      - skillId
+      - to
+      - dated
+      - verifiedCount
+      - distinctVerifiers
+      additionalProperties: false
+    SkillLevelChangedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.skill.level-changed.v1
+          source:
+            const: /platform/skill-service
+          data:
+            $ref: '#/components/schemas/SkillLevelChangedData'
+    SkillPublishedData:
+      type: object
+      properties:
+        skillId:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 200
+        areaId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - TECHNOLOGY
+          - PRACTICE
+          - COLLABORATION
+        taxonomyVersion:
+          type: integer
+          format: int32
+      required:
+      - skillId
+      - code
+      - areaId
+      - type
+      - taxonomyVersion
+      additionalProperties: false
+    SkillPublishedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.skill.published.v1
+          source:
+            const: /platform/skill-service
+          data:
+            $ref: '#/components/schemas/SkillPublishedData'
+    SkillRetiredData:
+      type: object
+      properties:
+        skillId:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 200
+        taxonomyVersion:
+          type: integer
+          format: int32
+      required:
+      - skillId
+      - code
+      - taxonomyVersion
+      additionalProperties: false
+    SkillRetiredEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.skill.retired.v1
+          source:
+            const: /platform/skill-service
+          data:
+            $ref: '#/components/schemas/SkillRetiredData'
+    TaxonomyVersionPublishedData:
+      type: object
+      properties:
+        taxonomyVersion:
+          type: integer
+          format: int32
+        publishedAt:
+          type: string
+          format: date-time
+        changedSkillIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - taxonomyVersion
+      - publishedAt
+      - changedSkillIds
+      additionalProperties: false
+    TaxonomyVersionPublishedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.skill.taxonomy-version-published.v1
+          source:
+            const: /platform/skill-service
+          data:
+            $ref: '#/components/schemas/TaxonomyVersionPublishedData'
+    EvidenceRef:
+      type: object
+      properties:
+        evidenceId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - PULL_REQUEST
+          - REVIEW
+          - COMMIT_RANGE
+          - ISSUE
+          - LINK
+          - FILE
+        externalRef:
+          type: string
+          maxLength: 200
+        repositoryId:
+          type: string
+          format: uuid
+      required:
+      - evidenceId
+      - kind
+      additionalProperties: false
+    ContributionAttestedData:
+      type: object
+      properties:
+        contributionId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        milestoneId:
+          type: string
+          format: uuid
+        verifierId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - CODE
+          - REVIEW
+          - DOCS_TESTS
+          - DESIGN_PRODUCT
+          - DELIVERY
+          - TEACHING_MENTORING
+          - CHALLENGE
+        level:
+          type: integer
+          format: int32
+          minimum: 2
+          maximum: 3
+        confirmedSkillIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        hasOutcome:
+          type: boolean
+        countsForSkills:
+          type: boolean
+        attestedAt:
+          type: string
+          format: date-time
+      required:
+      - contributionId
+      - contributorId
+      - projectId
+      - verifierId
+      - type
+      - level
+      - confirmedSkillIds
+      - hasOutcome
+      - countsForSkills
+      - attestedAt
+      additionalProperties: false
+    ContributionAttestedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.contribution.attested.v1
+          source:
+            const: /platform/contribution-service
+          data:
+            $ref: '#/components/schemas/ContributionAttestedData'
+    ContributionRejectedData:
+      type: object
+      properties:
+        contributionId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        verifierId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          maxLength: 200
+      required:
+      - contributionId
+      - contributorId
+      - projectId
+      additionalProperties: false
+    ContributionRejectedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.contribution.rejected.v1
+          source:
+            const: /platform/contribution-service
+          data:
+            $ref: '#/components/schemas/ContributionRejectedData'
+    ContributionDisputeResolvedData:
+      type: object
+      properties:
+        contributionId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        disputeId:
+          type: string
+          format: uuid
+        outcome:
+          type: string
+          enum:
+          - UPHELD
+          - DISMISSED
+        status:
+          type: string
+          enum:
+          - SUBMITTED
+          - CHANGES_REQUESTED
+          - VERIFIED
+          - REJECTED
+          - DISPUTED
+          - WITHDRAWN
+      required:
+      - contributionId
+      - contributorId
+      - disputeId
+      - outcome
+      - status
+      additionalProperties: false
+    ContributionDisputeResolvedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.contribution.dispute-resolved.v1
+          source:
+            const: /platform/contribution-service
+          data:
+            $ref: '#/components/schemas/ContributionDisputeResolvedData'
+    IntegrityFlagClearedData:
+      type: object
+      properties:
+        flagId:
+          type: string
+          format: uuid
+        contributionId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+      required:
+      - flagId
+      - contributionId
+      - contributorId
+      additionalProperties: false
+    IntegrityFlagClearedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.contribution.integrity-flag-cleared.v1
+          source:
+            const: /platform/contribution-service
+          data:
+            $ref: '#/components/schemas/IntegrityFlagClearedData'
+    DomainPublishedData:
+      type: object
+      properties:
+        domainId:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 200
+        names:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'Locale code to text, for example {"en": "React"}'
+        trackIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        version:
+          type: integer
+          format: int32
+      required:
+      - domainId
+      - code
+      - names
+      - trackIds
+      - version
+      additionalProperties: false
+    DomainPublishedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.lab.domain-published.v1
+          source:
+            const: /platform/learning-lab-service
+          data:
+            $ref: '#/components/schemas/DomainPublishedData'
+    PersonErasedData:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        erasedAt:
+          type: string
+          format: date-time
+      required:
+      - personId
+      - erasedAt
+      additionalProperties: false
+    PersonErasedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.profile.person-erased.v1
+          source:
+            const: /platform/profile-service
+          data:
+            $ref: '#/components/schemas/PersonErasedData'

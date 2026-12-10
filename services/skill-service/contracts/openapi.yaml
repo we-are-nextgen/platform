@@ -1,0 +1,1829 @@
+# OpenAPI 3.1 for skill-service
+# Source: LLD section 23 (wave 1 service specifications). Contract first: change this file,
+# run the generators, then implement. Breaking changes need architect approval (LLD 2, 22).
+openapi: 3.1.0
+info:
+  title: Skill service API
+  version: 1.0.0
+  description: Skill taxonomy (domain, track, skill area, skill), aliases, job roles, the proposal queue, and each
+    person's skill levels derived from verified contributions (LLD 23.4).
+  x-service: skill-service
+  x-lld: Section 23
+servers:
+- url: https://api.example.org
+  description: Gateway; placeholder until the platform's domain is chosen
+tags:
+- name: Job roles
+- name: Me
+- name: People
+- name: Skill areas
+- name: Skill proposals
+- name: Skills
+- name: Internal
+paths:
+  /api/v1/job-roles:
+    get:
+      tags:
+      - Job roles
+      operationId: listJobRoles
+      x-protection:
+        level: public
+      security:
+      - {}
+      - keycloak: []
+      parameters:
+      - name: trackId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobRolePage'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/me/skills:
+    get:
+      tags:
+      - Me
+      operationId: listMySkills
+      x-protection:
+        level: signed-in
+      security:
+      - keycloak: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonSkillList'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/me/skills/declared:
+    put:
+      tags:
+      - Me
+      operationId: setDeclaredSkills
+      x-protection:
+        level: signed-in
+      security:
+      - keycloak: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeclaredSkillsUpdate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonSkillList'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: SKILL_NOT_FOUND'
+          x-error-codes:
+          - SKILL_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: SKILL_RETIRED'
+          x-error-codes:
+          - SKILL_RETIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: 'Unprocessable request. Codes: TOO_MANY_DECLARED_SKILLS'
+          x-error-codes:
+          - TOO_MANY_DECLARED_SKILLS
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/people/{personId}/skills:
+    get:
+      tags:
+      - People
+      operationId: listPersonSkills
+      summary: Demonstrated and above, when PUBLIC_PROFILE is granted
+      x-protection:
+        level: public
+      security:
+      - {}
+      - keycloak: []
+      parameters:
+      - name: personId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonSkillList'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/skill-areas:
+    get:
+      tags:
+      - Skill areas
+      operationId: listSkillAreas
+      x-protection:
+        level: public
+      security:
+      - {}
+      - keycloak: []
+      parameters:
+      - name: trackId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillAreaPage'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/skill-proposals:
+    post:
+      tags:
+      - Skill proposals
+      operationId: proposeSkill
+      x-protection:
+        level: contributor
+      security:
+      - keycloak: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProposalCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillProposal'
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: SKILL_NOT_FOUND'
+          x-error-codes:
+          - SKILL_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: ALIAS_EXISTS'
+          x-error-codes:
+          - ALIAS_EXISTS
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    get:
+      tags:
+      - Skill proposals
+      operationId: listSkillProposals
+      x-protection:
+        level: staff
+        roles:
+        - taxonomy-curator
+      security:
+      - keycloak: []
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - OPEN
+          - ACCEPTED
+          - MERGED
+          - REJECTED
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillProposalPage'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/skill-proposals/{proposalId}/accept:
+    post:
+      tags:
+      - Skill proposals
+      operationId: acceptSkillProposal
+      x-protection:
+        level: staff
+        roles:
+        - taxonomy-curator
+      security:
+      - keycloak: []
+      parameters:
+      - name: proposalId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProposalAccept'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Skill'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: PROPOSAL_NOT_FOUND'
+          x-error-codes:
+          - PROPOSAL_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: INVALID_PROPOSAL_STATE, ALIAS_EXISTS'
+          x-error-codes:
+          - INVALID_PROPOSAL_STATE
+          - ALIAS_EXISTS
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/skill-proposals/{proposalId}/merge:
+    post:
+      tags:
+      - Skill proposals
+      operationId: mergeSkillProposal
+      summary: Add the proposed name as an alias of an existing skill
+      x-protection:
+        level: staff
+        roles:
+        - taxonomy-curator
+      security:
+      - keycloak: []
+      parameters:
+      - name: proposalId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProposalMerge'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Skill'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: PROPOSAL_NOT_FOUND, SKILL_NOT_FOUND'
+          x-error-codes:
+          - PROPOSAL_NOT_FOUND
+          - SKILL_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: INVALID_PROPOSAL_STATE, ALIAS_EXISTS'
+          x-error-codes:
+          - INVALID_PROPOSAL_STATE
+          - ALIAS_EXISTS
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/skill-proposals/{proposalId}/reject:
+    post:
+      tags:
+      - Skill proposals
+      operationId: rejectSkillProposal
+      x-protection:
+        level: staff
+        roles:
+        - taxonomy-curator
+      security:
+      - keycloak: []
+      parameters:
+      - name: proposalId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProposalReject'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillProposal'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: PROPOSAL_NOT_FOUND'
+          x-error-codes:
+          - PROPOSAL_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: INVALID_PROPOSAL_STATE'
+          x-error-codes:
+          - INVALID_PROPOSAL_STATE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/skills:
+    get:
+      tags:
+      - Skills
+      operationId: searchSkills
+      summary: Search the taxonomy; aliases resolve to their skill
+      x-protection:
+        level: public
+      security:
+      - {}
+      - keycloak: []
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 200
+      - name: areaId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: trackId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: type
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/SkillType'
+      - name: includeRetired
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillPage'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    post:
+      tags:
+      - Skills
+      operationId: createSkill
+      x-protection:
+        level: staff
+        roles:
+        - taxonomy-curator
+      security:
+      - keycloak: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Skill'
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: ALIAS_EXISTS'
+          x-error-codes:
+          - ALIAS_EXISTS
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/skills/{skillId}:
+    get:
+      tags:
+      - Skills
+      operationId: getSkill
+      x-protection:
+        level: public
+      security:
+      - {}
+      - keycloak: []
+      parameters:
+      - name: skillId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Skill'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: SKILL_NOT_FOUND'
+          x-error-codes:
+          - SKILL_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    patch:
+      tags:
+      - Skills
+      operationId: updateSkill
+      x-protection:
+        level: staff
+        roles:
+        - taxonomy-curator
+      security:
+      - keycloak: []
+      parameters:
+      - name: skillId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillUpdate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Skill'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: SKILL_NOT_FOUND'
+          x-error-codes:
+          - SKILL_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: SKILL_RETIRED, ALIAS_EXISTS'
+          x-error-codes:
+          - SKILL_RETIRED
+          - ALIAS_EXISTS
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '412':
+          description: 'Precondition failed. Codes: PRECONDITION_FAILED'
+          x-error-codes:
+          - PRECONDITION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: 'Precondition required. Codes: PRECONDITION_REQUIRED'
+          x-error-codes:
+          - PRECONDITION_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/skills/{skillId}/retire:
+    post:
+      tags:
+      - Skills
+      operationId: retireSkill
+      x-protection:
+        level: staff
+        roles:
+        - taxonomy-curator
+      security:
+      - keycloak: []
+      parameters:
+      - name: skillId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Skill'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: SKILL_NOT_FOUND'
+          x-error-codes:
+          - SKILL_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: SKILL_RETIRED'
+          x-error-codes:
+          - SKILL_RETIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /internal/v1/people/{personId}/skills:
+    get:
+      tags:
+      - Internal
+      operationId: getPersonSkillsInternal
+      summary: All levels, for verifier eligibility and matching
+      x-protection:
+        level: service
+      security:
+      - keycloak: []
+      parameters:
+      - name: personId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonSkillList'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /internal/v1/skills/resolve:
+    post:
+      tags:
+      - Internal
+      operationId: resolveSkills
+      summary: Resolve free-text terms and aliases to skill IDs
+      x-protection:
+        level: service
+      security:
+      - keycloak: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillResolveRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillResolveResult'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+components:
+  securitySchemes:
+    keycloak:
+      type: openIdConnect
+      openIdConnectUrl: https://auth.example.org/realms/platform/.well-known/openid-configuration
+      description: Keycloak access token (authorization code with PKCE for people, client credentials for services).
+        Roles and step-up level (acr) are in the token; see x-protection on each operation.
+  parameters:
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor from nextCursor of the previous page
+      schema:
+        type: string
+        maxLength: 500
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: ETag from the last read; 412 if the resource changed, 428 if missing
+      schema:
+        type: string
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      required: false
+      description: Language for messages and translated names (English only at launch, D38)
+      schema:
+        type: string
+        default: en
+  headers:
+    ETag:
+      description: Version of the resource; send it back as If-Match
+      schema:
+        type: string
+    Location:
+      description: URL of the created resource
+      schema:
+        type: string
+        format: uri-reference
+    RetryAfter:
+      description: Seconds to wait before retrying
+      schema:
+        type: integer
+        format: int32
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 problem details (LLD 9, 23.8)
+      required:
+      - type
+      - title
+      - status
+      - code
+      - traceId
+      properties:
+        type:
+          type: string
+          format: uri
+          examples:
+          - https://errors.example.org/PROJECT_NOT_FOUND
+        title:
+          type: string
+          description: Short message in the caller's language
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        code:
+          type: string
+          pattern: ^[A-Z][A-Z0-9_]*$
+          description: Error code from this service's errors.yaml or the shared catalogue
+        traceId:
+          type: string
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+    FieldError:
+      type: object
+      required:
+      - field
+      - code
+      - message
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          description: JSON pointer or parameter name
+        code:
+          type: string
+        message:
+          type: string
+    SkillType:
+      type: string
+      enum:
+      - TECHNOLOGY
+      - PRACTICE
+      - COLLABORATION
+    SkillLevel:
+      type: string
+      enum:
+      - DECLARED
+      - DEMONSTRATED
+      - ESTABLISHED
+      - RECOGNISED
+    Skill:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 64
+        areaId:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/SkillType'
+        names:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'Locale code to text, for example {"en": "React"}'
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - RETIRED
+        taxonomyVersion:
+          type: integer
+          format: int32
+        escoUri:
+          type: string
+          format: uri
+        sfiaCode:
+          type: string
+          maxLength: 200
+        aliases:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+      required:
+      - id
+      - code
+      - areaId
+      - type
+      - names
+      - status
+      - taxonomyVersion
+      - aliases
+      additionalProperties: false
+    SkillCreate:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 2
+          maxLength: 64
+        areaId:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/SkillType'
+        names:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'Locale code to text, for example {"en": "React"}'
+        escoUri:
+          type: string
+          format: uri
+        sfiaCode:
+          type: string
+          maxLength: 200
+        aliases:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+      required:
+      - code
+      - areaId
+      - type
+      - names
+      additionalProperties: false
+    SkillUpdate:
+      type: object
+      properties:
+        areaId:
+          type: string
+          format: uuid
+        names:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'Locale code to text, for example {"en": "React"}'
+        escoUri:
+          type: string
+          format: uri
+        sfiaCode:
+          type: string
+          maxLength: 200
+        aliases:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+      additionalProperties: false
+    SkillArea:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        trackId:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 200
+        names:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'Locale code to text, for example {"en": "React"}'
+      required:
+      - id
+      - trackId
+      - code
+      - names
+      additionalProperties: false
+    JobRole:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 200
+        trackId:
+          type: string
+          format: uuid
+        names:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'Locale code to text, for example {"en": "React"}'
+        skillIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - id
+      - code
+      - trackId
+      - names
+      - skillIds
+      additionalProperties: false
+    ProposalKind:
+      type: string
+      enum:
+      - NEW_SKILL
+      - ALIAS
+    SkillProposal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        proposedBy:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 200
+        areaId:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/ProposalKind'
+        aliasOf:
+          type: string
+          format: uuid
+        note:
+          type: string
+          maxLength: 10000
+        status:
+          type: string
+          enum:
+          - OPEN
+          - ACCEPTED
+          - MERGED
+          - REJECTED
+        decidedBy:
+          type: string
+          format: uuid
+        mergedInto:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - proposedBy
+      - name
+      - kind
+      - status
+      - createdAt
+      additionalProperties: false
+    ProposalCreate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 80
+        areaId:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/ProposalKind'
+        aliasOf:
+          type: string
+          format: uuid
+        note:
+          type: string
+          maxLength: 1000
+      required:
+      - name
+      - kind
+      additionalProperties: false
+    ProposalAccept:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 2
+          maxLength: 64
+        type:
+          $ref: '#/components/schemas/SkillType'
+        names:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'Locale code to text, for example {"en": "React"}'
+        areaId:
+          type: string
+          format: uuid
+      required:
+      - code
+      - type
+      - names
+      - areaId
+      additionalProperties: false
+    ProposalMerge:
+      type: object
+      properties:
+        skillId:
+          type: string
+          format: uuid
+      required:
+      - skillId
+      additionalProperties: false
+    ProposalReject:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+      required:
+      - reason
+      additionalProperties: false
+    PersonSkill:
+      type: object
+      properties:
+        skillId:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 200
+        names:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'Locale code to text, for example {"en": "React"}'
+        level:
+          $ref: '#/components/schemas/SkillLevel'
+        declared:
+          type: boolean
+        verifiedCount:
+          type: integer
+          format: int32
+        distinctVerifiers:
+          type: integer
+          format: int32
+        dated:
+          type: boolean
+        lastEvidenceAt:
+          type: string
+          format: date-time
+      required:
+      - skillId
+      - code
+      - names
+      - level
+      - declared
+      - verifiedCount
+      - distinctVerifiers
+      - dated
+      additionalProperties: false
+    DeclaredSkillsUpdate:
+      type: object
+      properties:
+        skillIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - skillIds
+      additionalProperties: false
+    SkillResolveRequest:
+      type: object
+      properties:
+        terms:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+      required:
+      - terms
+      additionalProperties: false
+    ResolvedTerm:
+      type: object
+      properties:
+        term:
+          type: string
+          maxLength: 200
+        skillId:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 200
+      required:
+      - term
+      additionalProperties: false
+    SkillResolveResult:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResolvedTerm'
+      required:
+      - results
+      additionalProperties: false
+    PersonSkillList:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/PersonSkill'
+      required:
+      - personId
+      - skills
+      additionalProperties: false
+    JobRolePage:
+      type: object
+      required:
+      - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobRole'
+        nextCursor:
+          type:
+          - string
+          - 'null'
+          description: Absent or null on the last page
+    SkillPage:
+      type: object
+      required:
+      - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Skill'
+        nextCursor:
+          type:
+          - string
+          - 'null'
+          description: Absent or null on the last page
+    SkillAreaPage:
+      type: object
+      required:
+      - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillArea'
+        nextCursor:
+          type:
+          - string
+          - 'null'
+          description: Absent or null on the last page
+    SkillProposalPage:
+      type: object
+      required:
+      - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillProposal'
+        nextCursor:
+          type:
+          - string
+          - 'null'
+          description: Absent or null on the last page

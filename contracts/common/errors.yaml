@@ -1,0 +1,50 @@
+# Shared error catalogue (LLD 9 and 23.8)
+service: common
+typeBase: https://errors.example.org/
+messageBundle: errors.common
+note: Shared codes every service may return (LLD 23.8). Service files add their own.
+codes:
+- code: VALIDATION_FAILED
+  status: 400
+  title: Request body or parameters are invalid; errors lists each field
+  messageKey: errors.common.validation_failed
+- code: UNAUTHENTICATED
+  status: 401
+  title: Missing or invalid access token
+  messageKey: errors.common.unauthenticated
+- code: STEP_UP_REQUIRED
+  status: 401
+  title: This action needs a stronger sign-in
+  messageKey: errors.common.step_up_required
+- code: FORBIDDEN
+  status: 403
+  title: You are signed in but not allowed to do this
+  messageKey: errors.common.forbidden
+- code: NOT_FOUND
+  status: 404
+  title: The resource does not exist
+  messageKey: errors.common.not_found
+- code: CONFLICT
+  status: 409
+  title: The request conflicts with the current state
+  messageKey: errors.common.conflict
+- code: PRECONDITION_FAILED
+  status: 412
+  title: The resource changed since you read it (If-Match did not match)
+  messageKey: errors.common.precondition_failed
+- code: PRECONDITION_REQUIRED
+  status: 428
+  title: If-Match is required for this update
+  messageKey: errors.common.precondition_required
+- code: RATE_LIMITED
+  status: 429
+  title: Too many requests; retry after the given time
+  messageKey: errors.common.rate_limited
+- code: INTERNAL_ERROR
+  status: 500
+  title: Unexpected error
+  messageKey: errors.common.internal_error
+- code: DEPENDENCY_UNAVAILABLE
+  status: 503
+  title: A service this request needs is unavailable; retry after the given time
+  messageKey: errors.common.dependency_unavailable

@@ -1,0 +1,623 @@
+# AsyncAPI 3.0 for repo-integration-service
+# Source: LLD section 23 (wave 1 service specifications). Contract first: change this file,
+# run the generators, then implement. Breaking changes need architect approval (LLD 2, 22).
+asyncapi: 3.0.0
+info:
+  title: Repository integration service events
+  version: 1.0.0
+  description: Events published and consumed by repo-integration-service (LLD 6 and 23). Every message is a CloudEvents
+    1.0 structured envelope; the routing key equals the event type.
+defaultContentType: application/cloudevents+json
+servers:
+  broker:
+    host: rabbitmq.example.org:5671
+    protocol: amqps
+    description: RabbitMQ (D1); host is a placeholder
+channels:
+  installationChanged:
+    address: platform.repo.installation-changed.v1
+    messages:
+      InstallationChanged:
+        $ref: '#/components/messages/InstallationChanged'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.repo
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  repositoryLinked:
+    address: platform.repo.linked.v1
+    messages:
+      RepositoryLinked:
+        $ref: '#/components/messages/RepositoryLinked'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.repo
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  repositoryUnlinked:
+    address: platform.repo.unlinked.v1
+    messages:
+      RepositoryUnlinked:
+        $ref: '#/components/messages/RepositoryUnlinked'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.repo
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  repositoryEvidenceFetched:
+    address: platform.repo.evidence-fetched.v1
+    messages:
+      RepositoryEvidenceFetched:
+        $ref: '#/components/messages/RepositoryEvidenceFetched'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.repo
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  consumeContributionSubmitted:
+    address: platform.contribution.submitted.v1
+    messages:
+      ContributionSubmitted:
+        $ref: '#/components/messages/ContributionSubmitted'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: repo.contribution
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.contribution
+    x-retry-queues:
+    - repo.contribution.retry.10s
+    - repo.contribution.retry.1m
+    - repo.contribution.retry.10m
+    x-dead-letter-queue: repo.contribution.dlq
+  consumeProjectStateChanged:
+    address: platform.project.state-changed.v1
+    messages:
+      ProjectStateChanged:
+        $ref: '#/components/messages/ProjectStateChanged'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: repo.project
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.project
+    x-retry-queues:
+    - repo.project.retry.10s
+    - repo.project.retry.1m
+    - repo.project.retry.10m
+    x-dead-letter-queue: repo.project.dlq
+  consumeOrganisationChanged:
+    address: platform.profile.organisation-changed.v1
+    messages:
+      OrganisationChanged:
+        $ref: '#/components/messages/OrganisationChanged'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: repo.profile
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.profile
+    x-retry-queues:
+    - repo.profile.retry.10s
+    - repo.profile.retry.1m
+    - repo.profile.retry.10m
+    x-dead-letter-queue: repo.profile.dlq
+operations:
+  publishInstallationChanged:
+    action: send
+    channel:
+      $ref: '#/channels/installationChanged'
+    summary: Published through the outbox on exchange platform.repo
+    messages:
+    - $ref: '#/channels/installationChanged/messages/InstallationChanged'
+  publishRepositoryLinked:
+    action: send
+    channel:
+      $ref: '#/channels/repositoryLinked'
+    summary: Published through the outbox on exchange platform.repo
+    messages:
+    - $ref: '#/channels/repositoryLinked/messages/RepositoryLinked'
+  publishRepositoryUnlinked:
+    action: send
+    channel:
+      $ref: '#/channels/repositoryUnlinked'
+    summary: Published through the outbox on exchange platform.repo
+    messages:
+    - $ref: '#/channels/repositoryUnlinked/messages/RepositoryUnlinked'
+  publishRepositoryEvidenceFetched:
+    action: send
+    channel:
+      $ref: '#/channels/repositoryEvidenceFetched'
+    summary: Published through the outbox on exchange platform.repo
+    messages:
+    - $ref: '#/channels/repositoryEvidenceFetched/messages/RepositoryEvidenceFetched'
+  onContributionSubmitted:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeContributionSubmitted'
+    summary: Consumed from contribution-service (quorum queue repo.contribution, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeContributionSubmitted/messages/ContributionSubmitted'
+  onProjectStateChanged:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeProjectStateChanged'
+    summary: Consumed from project-service (quorum queue repo.project, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeProjectStateChanged/messages/ProjectStateChanged'
+  onOrganisationChanged:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeOrganisationChanged'
+    summary: Consumed from profile-service (quorum queue repo.profile, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeOrganisationChanged/messages/OrganisationChanged'
+components:
+  messages:
+    InstallationChanged:
+      name: InstallationChanged
+      title: InstallationChanged
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/InstallationChangedEvent'
+      x-event-type: platform.repo.installation-changed.v1
+      x-owner: repo-integration-service
+    RepositoryLinked:
+      name: RepositoryLinked
+      title: RepositoryLinked
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/RepositoryLinkedEvent'
+      x-event-type: platform.repo.linked.v1
+      x-owner: repo-integration-service
+    RepositoryUnlinked:
+      name: RepositoryUnlinked
+      title: RepositoryUnlinked
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/RepositoryUnlinkedEvent'
+      x-event-type: platform.repo.unlinked.v1
+      x-owner: repo-integration-service
+    RepositoryEvidenceFetched:
+      name: RepositoryEvidenceFetched
+      title: RepositoryEvidenceFetched
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/RepositoryEvidenceFetchedEvent'
+      x-event-type: platform.repo.evidence-fetched.v1
+      x-owner: repo-integration-service
+    ContributionSubmitted:
+      name: ContributionSubmitted
+      title: ContributionSubmitted
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ContributionSubmittedEvent'
+      x-event-type: platform.contribution.submitted.v1
+      x-owner: contribution-service
+    ProjectStateChanged:
+      name: ProjectStateChanged
+      title: ProjectStateChanged
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ProjectStateChangedEvent'
+      x-event-type: platform.project.state-changed.v1
+      x-owner: project-service
+    OrganisationChanged:
+      name: OrganisationChanged
+      title: OrganisationChanged
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/OrganisationChangedEvent'
+      x-event-type: platform.profile.organisation-changed.v1
+      x-owner: profile-service
+  schemas:
+    CloudEventEnvelope:
+      type: object
+      description: CloudEvents 1.0 structured envelope (LLD 6). The outbox relay fills these fields.
+      required:
+      - specversion
+      - id
+      - source
+      - type
+      - time
+      - datacontenttype
+      - data
+      properties:
+        specversion:
+          type: string
+          const: '1.0'
+        id:
+          type: string
+          format: uuid
+          description: Unique per event; consumers deduplicate on it (inbox)
+        source:
+          type: string
+          description: /platform/<service>, for example /platform/contribution-service
+        type:
+          type: string
+          description: Same as the routing key
+        subject:
+          type: string
+          description: ID of the aggregate the event is about
+        time:
+          type: string
+          format: date-time
+        datacontenttype:
+          type: string
+          const: application/json
+        traceparent:
+          type: string
+          description: W3C trace context
+        data:
+          type: object
+    InstallationChangedData:
+      type: object
+      properties:
+        installationId:
+          type: string
+          format: uuid
+        externalInstallationId:
+          type: integer
+          format: int64
+        accountLogin:
+          type: string
+          maxLength: 200
+        organisationId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - SUSPENDED
+          - REMOVED
+      required:
+      - installationId
+      - externalInstallationId
+      - accountLogin
+      - status
+      additionalProperties: false
+    InstallationChangedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.repo.installation-changed.v1
+          source:
+            const: /platform/repo-integration-service
+          data:
+            $ref: '#/components/schemas/InstallationChangedData'
+    RepositoryLinkedData:
+      type: object
+      properties:
+        linkedRepositoryId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        externalRepoId:
+          type: integer
+          format: int64
+        fullName:
+          type: string
+          maxLength: 200
+      required:
+      - linkedRepositoryId
+      - projectId
+      - externalRepoId
+      - fullName
+      additionalProperties: false
+    RepositoryLinkedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.repo.linked.v1
+          source:
+            const: /platform/repo-integration-service
+          data:
+            $ref: '#/components/schemas/RepositoryLinkedData'
+    RepositoryUnlinkedData:
+      type: object
+      properties:
+        linkedRepositoryId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          enum:
+          - MANUAL
+          - ACCESS_LOST
+          - PROJECT_CLOSED
+      required:
+      - linkedRepositoryId
+      - projectId
+      - reason
+      additionalProperties: false
+    RepositoryUnlinkedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.repo.unlinked.v1
+          source:
+            const: /platform/repo-integration-service
+          data:
+            $ref: '#/components/schemas/RepositoryUnlinkedData'
+    RepositoryEvidenceFetchedData:
+      type: object
+      properties:
+        contributionId:
+          type: string
+          format: uuid
+        evidenceId:
+          type: string
+          format: uuid
+        linkedRepositoryId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - PULL_REQUEST
+          - REVIEW
+          - COMMIT
+        externalId:
+          type: string
+          maxLength: 200
+        authorAccountId:
+          type: integer
+          format: int64
+        authorLogin:
+          type: string
+          maxLength: 200
+        state:
+          type: string
+          enum:
+          - OPEN
+          - MERGED
+          - CLOSED
+          - APPROVED
+          - COMMITTED
+        url:
+          type: string
+          format: uri
+          maxLength: 2000
+        fetchedAt:
+          type: string
+          format: date-time
+      required:
+      - linkedRepositoryId
+      - projectId
+      - kind
+      - externalId
+      - state
+      - url
+      - fetchedAt
+      additionalProperties: false
+    RepositoryEvidenceFetchedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.repo.evidence-fetched.v1
+          source:
+            const: /platform/repo-integration-service
+          data:
+            $ref: '#/components/schemas/RepositoryEvidenceFetchedData'
+    EvidenceRef:
+      type: object
+      properties:
+        evidenceId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - PULL_REQUEST
+          - REVIEW
+          - COMMIT_RANGE
+          - ISSUE
+          - LINK
+          - FILE
+        externalRef:
+          type: string
+          maxLength: 200
+        repositoryId:
+          type: string
+          format: uuid
+      required:
+      - evidenceId
+      - kind
+      additionalProperties: false
+    ContributionSubmittedData:
+      type: object
+      properties:
+        contributionId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - CODE
+          - REVIEW
+          - DOCS_TESTS
+          - DESIGN_PRODUCT
+          - DELIVERY
+          - TEACHING_MENTORING
+          - CHALLENGE
+        versionNumber:
+          type: integer
+          format: int32
+        skillIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/EvidenceRef'
+      required:
+      - contributionId
+      - contributorId
+      - projectId
+      - type
+      - versionNumber
+      - skillIds
+      - evidence
+      additionalProperties: false
+    ContributionSubmittedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.contribution.submitted.v1
+          source:
+            const: /platform/contribution-service
+          data:
+            $ref: '#/components/schemas/ContributionSubmittedData'
+    ProjectStateChangedData:
+      type: object
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        organisationId:
+          type: string
+          format: uuid
+        from:
+          type: string
+          enum:
+          - DRAFT
+          - IN_REVIEW
+          - OPEN
+          - IN_PROGRESS
+          - PAUSED
+          - COMPLETED
+          - ABANDONED
+        to:
+          type: string
+          enum:
+          - DRAFT
+          - IN_REVIEW
+          - OPEN
+          - IN_PROGRESS
+          - PAUSED
+          - COMPLETED
+          - ABANDONED
+        reason:
+          type: string
+          maxLength: 200
+        changedBy:
+          type: string
+          format: uuid
+      required:
+      - projectId
+      - organisationId
+      - from
+      - to
+      additionalProperties: false
+    ProjectStateChangedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.project.state-changed.v1
+          source:
+            const: /platform/project-service
+          data:
+            $ref: '#/components/schemas/ProjectStateChangedData'
+    OrganisationChangedData:
+      type: object
+      properties:
+        organisationId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 200
+        type:
+          type: string
+          enum:
+          - STARTUP
+          - RECRUITER_COMPANY
+          - OPEN_SOURCE_PROJECT
+        status:
+          type: string
+          enum:
+          - PENDING_VETTING
+          - VETTED
+          - REJECTED
+          - SUSPENDED
+      required:
+      - organisationId
+      - name
+      - type
+      - status
+      additionalProperties: false
+    OrganisationChangedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.profile.organisation-changed.v1
+          source:
+            const: /platform/profile-service
+          data:
+            $ref: '#/components/schemas/OrganisationChangedData'

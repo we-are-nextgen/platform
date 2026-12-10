@@ -1,0 +1,68 @@
+# Error codes for profile-service
+# Source: LLD section 23 (wave 1 service specifications). Contract first: change this file,
+# run the generators, then implement. Breaking changes need architect approval (LLD 2, 22).
+service: profile-service
+typeBase: https://errors.example.org/
+messageBundle: errors.profile
+note: Service codes; shared codes are in contracts/common/errors.yaml
+codes:
+- code: PROFILE_NOT_FOUND
+  status: 404
+  title: No person with this ID, or the profile is not public
+  messageKey: errors.profile.profile_not_found
+- code: ORGANISATION_NOT_FOUND
+  status: 404
+  title: No organisation with this ID
+  messageKey: errors.profile.organisation_not_found
+- code: MEMBERSHIP_NOT_FOUND
+  status: 404
+  title: The person is not a member of the organisation
+  messageKey: errors.profile.membership_not_found
+- code: INVITATION_NOT_FOUND
+  status: 404
+  title: No open invitation with this ID for the caller
+  messageKey: errors.profile.invitation_not_found
+- code: CONTACT_REQUEST_NOT_FOUND
+  status: 404
+  title: No contact request with this ID for the caller
+  messageKey: errors.profile.contact_request_not_found
+- code: BLOCK_NOT_FOUND
+  status: 404
+  title: No block with this ID for the caller
+  messageKey: errors.profile.block_not_found
+- code: ORGANISATION_NOT_VETTED
+  status: 409
+  title: The organisation is not vetted yet
+  messageKey: errors.profile.organisation_not_vetted
+- code: LAST_OWNER
+  status: 409
+  title: The last owner of an organisation cannot be removed
+  messageKey: errors.profile.last_owner
+- code: MEMBERSHIP_EXISTS
+  status: 409
+  title: The person is already a member or invited
+  messageKey: errors.profile.membership_exists
+- code: INVALID_CONTACT_REQUEST_STATE
+  status: 409
+  title: The contact request is no longer pending
+  messageKey: errors.profile.invalid_contact_request_state
+- code: CONTACT_NOT_ALLOWED
+  status: 403
+  title: The person has not opted in to recruiter contact
+  messageKey: errors.profile.contact_not_allowed
+- code: BLOCKED
+  status: 403
+  title: One party has blocked the other
+  messageKey: errors.profile.blocked
+- code: CONTACT_ALREADY_PENDING
+  status: 409
+  title: A contact request to this person is already pending
+  messageKey: errors.profile.contact_already_pending
+- code: CONTACT_COOLDOWN
+  status: 429
+  title: The person declined a request from you in the last 90 days
+  messageKey: errors.profile.contact_cooldown
+- code: CONTACT_WEEKLY_LIMIT
+  status: 429
+  title: You have sent the maximum number of contact requests this week
+  messageKey: errors.profile.contact_weekly_limit

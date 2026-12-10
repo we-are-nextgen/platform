@@ -1,0 +1,39 @@
+# CloudEvents 1.0 envelope used by every asyncapi.yaml (LLD 6)
+type: object
+description: CloudEvents 1.0 structured envelope (LLD 6). The outbox relay fills these fields.
+required:
+- specversion
+- id
+- source
+- type
+- time
+- datacontenttype
+- data
+properties:
+  specversion:
+    type: string
+    const: '1.0'
+  id:
+    type: string
+    format: uuid
+    description: Unique per event; consumers deduplicate on it (inbox)
+  source:
+    type: string
+    description: /platform/<service>, for example /platform/contribution-service
+  type:
+    type: string
+    description: Same as the routing key
+  subject:
+    type: string
+    description: ID of the aggregate the event is about
+  time:
+    type: string
+    format: date-time
+  datacontenttype:
+    type: string
+    const: application/json
+  traceparent:
+    type: string
+    description: W3C trace context
+  data:
+    type: object

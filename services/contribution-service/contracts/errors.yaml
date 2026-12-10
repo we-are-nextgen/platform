@@ -1,0 +1,64 @@
+# Error codes for contribution-service
+# Source: LLD section 23 (wave 1 service specifications). Contract first: change this file,
+# run the generators, then implement. Breaking changes need architect approval (LLD 2, 22).
+service: contribution-service
+typeBase: https://errors.example.org/
+messageBundle: errors.contribution
+note: Service codes; shared codes are in contracts/common/errors.yaml
+codes:
+- code: CONTRIBUTION_NOT_FOUND
+  status: 404
+  title: No contribution with this ID, or it is not visible to the caller
+  messageKey: errors.contribution.contribution_not_found
+- code: INTEGRITY_FLAG_NOT_FOUND
+  status: 404
+  title: No integrity flag with this ID
+  messageKey: errors.contribution.integrity_flag_not_found
+- code: NOT_PROJECT_MEMBER
+  status: 403
+  title: You are not a member of this project
+  messageKey: errors.contribution.not_project_member
+- code: PROJECT_NOT_ACTIVE
+  status: 409
+  title: The project does not accept contributions in its current state
+  messageKey: errors.contribution.project_not_active
+- code: INVALID_CONTRIBUTION_STATE
+  status: 409
+  title: The action is not allowed in the contribution's current state
+  messageKey: errors.contribution.invalid_contribution_state
+- code: TOO_MANY_SKILLS
+  status: 422
+  title: A contribution carries at most 5 skill tags
+  messageKey: errors.contribution.too_many_skills
+- code: VERIFIER_NOT_ELIGIBLE
+  status: 403
+  title: You are not eligible to attest this contribution
+  messageKey: errors.contribution.verifier_not_eligible
+- code: SELF_ATTESTATION
+  status: 403
+  title: You cannot attest your own contribution
+  messageKey: errors.contribution.self_attestation
+- code: VERIFIER_QUOTA_REACHED
+  status: 429
+  title: You have reached the attestation limit for this quarter
+  messageKey: errors.contribution.verifier_quota_reached
+- code: EVIDENCE_REQUIRED
+  status: 422
+  title: Level 2 needs at least one evidence item and a sufficient scope
+  messageKey: errors.contribution.evidence_required
+- code: OUTCOME_EVIDENCE_REQUIRED
+  status: 422
+  title: Level 3 needs an outcome and outcome evidence
+  messageKey: errors.contribution.outcome_evidence_required
+- code: REWARD_ALREADY_DELIVERED
+  status: 409
+  title: A reward for this contribution was already delivered
+  messageKey: errors.contribution.reward_already_delivered
+- code: SUBMISSION_RATE_LIMITED
+  status: 429
+  title: Too many submissions today
+  messageKey: errors.contribution.submission_rate_limited
+- code: DISPUTE_EXISTS
+  status: 409
+  title: An open dispute already exists for this contribution
+  messageKey: errors.contribution.dispute_exists

@@ -1,0 +1,40 @@
+# Error codes for repo-integration-service
+# Source: LLD section 23 (wave 1 service specifications). Contract first: change this file,
+# run the generators, then implement. Breaking changes need architect approval (LLD 2, 22).
+service: repo-integration-service
+typeBase: https://errors.example.org/
+messageBundle: errors.repo
+note: Service codes; shared codes are in contracts/common/errors.yaml
+codes:
+- code: INSTALLATION_NOT_FOUND
+  status: 404
+  title: No GitHub App installation with this ID
+  messageKey: errors.repo.installation_not_found
+- code: LINKED_REPOSITORY_NOT_FOUND
+  status: 404
+  title: No linked repository with this ID in the project
+  messageKey: errors.repo.linked_repository_not_found
+- code: INSTALLATION_NOT_CLAIMED
+  status: 409
+  title: The installation is not claimed by this organisation
+  messageKey: errors.repo.installation_not_claimed
+- code: REPOSITORY_NOT_ACCESSIBLE
+  status: 409
+  title: The installation cannot access this repository
+  messageKey: errors.repo.repository_not_accessible
+- code: REPOSITORY_ALREADY_LINKED
+  status: 409
+  title: The repository is linked to another project
+  messageKey: errors.repo.repository_already_linked
+- code: WEBHOOK_SIGNATURE_INVALID
+  status: 401
+  title: The webhook signature does not match
+  messageKey: errors.repo.webhook_signature_invalid
+- code: PROVIDER_RATE_LIMITED
+  status: 429
+  title: GitHub rate limit reached; retry later
+  messageKey: errors.repo.provider_rate_limited
+- code: PROVIDER_UNAVAILABLE
+  status: 503
+  title: GitHub could not be reached
+  messageKey: errors.repo.provider_unavailable

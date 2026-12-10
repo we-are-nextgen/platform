@@ -1,0 +1,1340 @@
+# AsyncAPI 3.0 for contribution-service
+# Source: LLD section 23 (wave 1 service specifications). Contract first: change this file,
+# run the generators, then implement. Breaking changes need architect approval (LLD 2, 22).
+asyncapi: 3.0.0
+info:
+  title: Contribution service events
+  version: 1.0.0
+  description: Events published and consumed by contribution-service (LLD 6 and 23). Every message is a CloudEvents
+    1.0 structured envelope; the routing key equals the event type.
+defaultContentType: application/cloudevents+json
+servers:
+  broker:
+    host: rabbitmq.example.org:5671
+    protocol: amqps
+    description: RabbitMQ (D1); host is a placeholder
+channels:
+  contributionSubmitted:
+    address: platform.contribution.submitted.v1
+    messages:
+      ContributionSubmitted:
+        $ref: '#/components/messages/ContributionSubmitted'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.contribution
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  contributionMachineVerified:
+    address: platform.contribution.machine-verified.v1
+    messages:
+      ContributionMachineVerified:
+        $ref: '#/components/messages/ContributionMachineVerified'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.contribution
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  contributionAttested:
+    address: platform.contribution.attested.v1
+    messages:
+      ContributionAttested:
+        $ref: '#/components/messages/ContributionAttested'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.contribution
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  contributionRejected:
+    address: platform.contribution.rejected.v1
+    messages:
+      ContributionRejected:
+        $ref: '#/components/messages/ContributionRejected'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.contribution
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  contributionDisputed:
+    address: platform.contribution.disputed.v1
+    messages:
+      ContributionDisputed:
+        $ref: '#/components/messages/ContributionDisputed'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.contribution
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  contributionDisputeResolved:
+    address: platform.contribution.dispute-resolved.v1
+    messages:
+      ContributionDisputeResolved:
+        $ref: '#/components/messages/ContributionDisputeResolved'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.contribution
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  contributionWithdrawn:
+    address: platform.contribution.withdrawn.v1
+    messages:
+      ContributionWithdrawn:
+        $ref: '#/components/messages/ContributionWithdrawn'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.contribution
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  integrityFlagRaised:
+    address: platform.contribution.integrity-flag-raised.v1
+    messages:
+      IntegrityFlagRaised:
+        $ref: '#/components/messages/IntegrityFlagRaised'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.contribution
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  integrityFlagCleared:
+    address: platform.contribution.integrity-flag-cleared.v1
+    messages:
+      IntegrityFlagCleared:
+        $ref: '#/components/messages/IntegrityFlagCleared'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.contribution
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  consumeRepositoryEvidenceFetched:
+    address: platform.repo.evidence-fetched.v1
+    messages:
+      RepositoryEvidenceFetched:
+        $ref: '#/components/messages/RepositoryEvidenceFetched'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: contribution.repo
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.repo
+    x-retry-queues:
+    - contribution.repo.retry.10s
+    - contribution.repo.retry.1m
+    - contribution.repo.retry.10m
+    x-dead-letter-queue: contribution.repo.dlq
+  consumeProjectMemberAdded:
+    address: platform.project.member-added.v1
+    messages:
+      ProjectMemberAdded:
+        $ref: '#/components/messages/ProjectMemberAdded'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: contribution.project
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.project
+    x-retry-queues:
+    - contribution.project.retry.10s
+    - contribution.project.retry.1m
+    - contribution.project.retry.10m
+    x-dead-letter-queue: contribution.project.dlq
+  consumeProjectMemberRemoved:
+    address: platform.project.member-removed.v1
+    messages:
+      ProjectMemberRemoved:
+        $ref: '#/components/messages/ProjectMemberRemoved'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: contribution.project
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.project
+    x-retry-queues:
+    - contribution.project.retry.10s
+    - contribution.project.retry.1m
+    - contribution.project.retry.10m
+    x-dead-letter-queue: contribution.project.dlq
+  consumeProjectStateChanged:
+    address: platform.project.state-changed.v1
+    messages:
+      ProjectStateChanged:
+        $ref: '#/components/messages/ProjectStateChanged'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: contribution.project
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.project
+    x-retry-queues:
+    - contribution.project.retry.10s
+    - contribution.project.retry.1m
+    - contribution.project.retry.10m
+    x-dead-letter-queue: contribution.project.dlq
+  consumeSkillLevelChanged:
+    address: platform.skill.level-changed.v1
+    messages:
+      SkillLevelChanged:
+        $ref: '#/components/messages/SkillLevelChanged'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: contribution.skill
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.skill
+    x-retry-queues:
+    - contribution.skill.retry.10s
+    - contribution.skill.retry.1m
+    - contribution.skill.retry.10m
+    x-dead-letter-queue: contribution.skill.dlq
+  consumeDisputeResolved:
+    address: platform.trust-safety.dispute-resolved.v1
+    messages:
+      DisputeResolved:
+        $ref: '#/components/messages/DisputeResolved'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: contribution.trust-safety
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.trust-safety
+    x-retry-queues:
+    - contribution.trust-safety.retry.10s
+    - contribution.trust-safety.retry.1m
+    - contribution.trust-safety.retry.10m
+    x-dead-letter-queue: contribution.trust-safety.dlq
+  consumeSanctionApplied:
+    address: platform.trust-safety.sanction-applied.v1
+    messages:
+      SanctionApplied:
+        $ref: '#/components/messages/SanctionApplied'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: contribution.trust-safety
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.trust-safety
+    x-retry-queues:
+    - contribution.trust-safety.retry.10s
+    - contribution.trust-safety.retry.1m
+    - contribution.trust-safety.retry.10m
+    x-dead-letter-queue: contribution.trust-safety.dlq
+  consumePersonErased:
+    address: platform.profile.person-erased.v1
+    messages:
+      PersonErased:
+        $ref: '#/components/messages/PersonErased'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: contribution.profile
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.profile
+    x-retry-queues:
+    - contribution.profile.retry.10s
+    - contribution.profile.retry.1m
+    - contribution.profile.retry.10m
+    x-dead-letter-queue: contribution.profile.dlq
+operations:
+  publishContributionSubmitted:
+    action: send
+    channel:
+      $ref: '#/channels/contributionSubmitted'
+    summary: Published through the outbox on exchange platform.contribution
+    messages:
+    - $ref: '#/channels/contributionSubmitted/messages/ContributionSubmitted'
+  publishContributionMachineVerified:
+    action: send
+    channel:
+      $ref: '#/channels/contributionMachineVerified'
+    summary: Published through the outbox on exchange platform.contribution
+    messages:
+    - $ref: '#/channels/contributionMachineVerified/messages/ContributionMachineVerified'
+  publishContributionAttested:
+    action: send
+    channel:
+      $ref: '#/channels/contributionAttested'
+    summary: Published through the outbox on exchange platform.contribution
+    messages:
+    - $ref: '#/channels/contributionAttested/messages/ContributionAttested'
+  publishContributionRejected:
+    action: send
+    channel:
+      $ref: '#/channels/contributionRejected'
+    summary: Published through the outbox on exchange platform.contribution
+    messages:
+    - $ref: '#/channels/contributionRejected/messages/ContributionRejected'
+  publishContributionDisputed:
+    action: send
+    channel:
+      $ref: '#/channels/contributionDisputed'
+    summary: Published through the outbox on exchange platform.contribution
+    messages:
+    - $ref: '#/channels/contributionDisputed/messages/ContributionDisputed'
+  publishContributionDisputeResolved:
+    action: send
+    channel:
+      $ref: '#/channels/contributionDisputeResolved'
+    summary: Published through the outbox on exchange platform.contribution
+    messages:
+    - $ref: '#/channels/contributionDisputeResolved/messages/ContributionDisputeResolved'
+  publishContributionWithdrawn:
+    action: send
+    channel:
+      $ref: '#/channels/contributionWithdrawn'
+    summary: Published through the outbox on exchange platform.contribution
+    messages:
+    - $ref: '#/channels/contributionWithdrawn/messages/ContributionWithdrawn'
+  publishIntegrityFlagRaised:
+    action: send
+    channel:
+      $ref: '#/channels/integrityFlagRaised'
+    summary: Published through the outbox on exchange platform.contribution
+    messages:
+    - $ref: '#/channels/integrityFlagRaised/messages/IntegrityFlagRaised'
+  publishIntegrityFlagCleared:
+    action: send
+    channel:
+      $ref: '#/channels/integrityFlagCleared'
+    summary: Published through the outbox on exchange platform.contribution
+    messages:
+    - $ref: '#/channels/integrityFlagCleared/messages/IntegrityFlagCleared'
+  onRepositoryEvidenceFetched:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeRepositoryEvidenceFetched'
+    summary: Consumed from repo-integration-service (quorum queue contribution.repo, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeRepositoryEvidenceFetched/messages/RepositoryEvidenceFetched'
+  onProjectMemberAdded:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeProjectMemberAdded'
+    summary: Consumed from project-service (quorum queue contribution.project, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeProjectMemberAdded/messages/ProjectMemberAdded'
+  onProjectMemberRemoved:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeProjectMemberRemoved'
+    summary: Consumed from project-service (quorum queue contribution.project, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeProjectMemberRemoved/messages/ProjectMemberRemoved'
+  onProjectStateChanged:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeProjectStateChanged'
+    summary: Consumed from project-service (quorum queue contribution.project, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeProjectStateChanged/messages/ProjectStateChanged'
+  onSkillLevelChanged:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeSkillLevelChanged'
+    summary: Consumed from skill-service (quorum queue contribution.skill, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeSkillLevelChanged/messages/SkillLevelChanged'
+  onDisputeResolved:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeDisputeResolved'
+    summary: Consumed from trust-safety-service (quorum queue contribution.trust-safety, idempotent through the
+      inbox)
+    messages:
+    - $ref: '#/channels/consumeDisputeResolved/messages/DisputeResolved'
+  onSanctionApplied:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeSanctionApplied'
+    summary: Consumed from trust-safety-service (quorum queue contribution.trust-safety, idempotent through the
+      inbox)
+    messages:
+    - $ref: '#/channels/consumeSanctionApplied/messages/SanctionApplied'
+  onPersonErased:
+    action: receive
+    channel:
+      $ref: '#/channels/consumePersonErased'
+    summary: Consumed from profile-service (quorum queue contribution.profile, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumePersonErased/messages/PersonErased'
+components:
+  messages:
+    ContributionSubmitted:
+      name: ContributionSubmitted
+      title: ContributionSubmitted
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ContributionSubmittedEvent'
+      x-event-type: platform.contribution.submitted.v1
+      x-owner: contribution-service
+    ContributionMachineVerified:
+      name: ContributionMachineVerified
+      title: ContributionMachineVerified
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ContributionMachineVerifiedEvent'
+      x-event-type: platform.contribution.machine-verified.v1
+      x-owner: contribution-service
+    ContributionAttested:
+      name: ContributionAttested
+      title: ContributionAttested
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ContributionAttestedEvent'
+      x-event-type: platform.contribution.attested.v1
+      x-owner: contribution-service
+    ContributionRejected:
+      name: ContributionRejected
+      title: ContributionRejected
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ContributionRejectedEvent'
+      x-event-type: platform.contribution.rejected.v1
+      x-owner: contribution-service
+    ContributionDisputed:
+      name: ContributionDisputed
+      title: ContributionDisputed
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ContributionDisputedEvent'
+      x-event-type: platform.contribution.disputed.v1
+      x-owner: contribution-service
+    ContributionDisputeResolved:
+      name: ContributionDisputeResolved
+      title: ContributionDisputeResolved
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ContributionDisputeResolvedEvent'
+      x-event-type: platform.contribution.dispute-resolved.v1
+      x-owner: contribution-service
+    ContributionWithdrawn:
+      name: ContributionWithdrawn
+      title: ContributionWithdrawn
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ContributionWithdrawnEvent'
+      x-event-type: platform.contribution.withdrawn.v1
+      x-owner: contribution-service
+    IntegrityFlagRaised:
+      name: IntegrityFlagRaised
+      title: IntegrityFlagRaised
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/IntegrityFlagRaisedEvent'
+      x-event-type: platform.contribution.integrity-flag-raised.v1
+      x-owner: contribution-service
+    IntegrityFlagCleared:
+      name: IntegrityFlagCleared
+      title: IntegrityFlagCleared
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/IntegrityFlagClearedEvent'
+      x-event-type: platform.contribution.integrity-flag-cleared.v1
+      x-owner: contribution-service
+    RepositoryEvidenceFetched:
+      name: RepositoryEvidenceFetched
+      title: RepositoryEvidenceFetched
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/RepositoryEvidenceFetchedEvent'
+      x-event-type: platform.repo.evidence-fetched.v1
+      x-owner: repo-integration-service
+    ProjectMemberAdded:
+      name: ProjectMemberAdded
+      title: ProjectMemberAdded
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ProjectMemberAddedEvent'
+      x-event-type: platform.project.member-added.v1
+      x-owner: project-service
+    ProjectMemberRemoved:
+      name: ProjectMemberRemoved
+      title: ProjectMemberRemoved
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ProjectMemberRemovedEvent'
+      x-event-type: platform.project.member-removed.v1
+      x-owner: project-service
+    ProjectStateChanged:
+      name: ProjectStateChanged
+      title: ProjectStateChanged
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ProjectStateChangedEvent'
+      x-event-type: platform.project.state-changed.v1
+      x-owner: project-service
+    SkillLevelChanged:
+      name: SkillLevelChanged
+      title: SkillLevelChanged
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/SkillLevelChangedEvent'
+      x-event-type: platform.skill.level-changed.v1
+      x-owner: skill-service
+    DisputeResolved:
+      name: DisputeResolved
+      title: DisputeResolved
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/DisputeResolvedEvent'
+      x-event-type: platform.trust-safety.dispute-resolved.v1
+      x-owner: trust-safety-service
+    SanctionApplied:
+      name: SanctionApplied
+      title: SanctionApplied
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/SanctionAppliedEvent'
+      x-event-type: platform.trust-safety.sanction-applied.v1
+      x-owner: trust-safety-service
+    PersonErased:
+      name: PersonErased
+      title: PersonErased
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/PersonErasedEvent'
+      x-event-type: platform.profile.person-erased.v1
+      x-owner: profile-service
+  schemas:
+    CloudEventEnvelope:
+      type: object
+      description: CloudEvents 1.0 structured envelope (LLD 6). The outbox relay fills these fields.
+      required:
+      - specversion
+      - id
+      - source
+      - type
+      - time
+      - datacontenttype
+      - data
+      properties:
+        specversion:
+          type: string
+          const: '1.0'
+        id:
+          type: string
+          format: uuid
+          description: Unique per event; consumers deduplicate on it (inbox)
+        source:
+          type: string
+          description: /platform/<service>, for example /platform/contribution-service
+        type:
+          type: string
+          description: Same as the routing key
+        subject:
+          type: string
+          description: ID of the aggregate the event is about
+        time:
+          type: string
+          format: date-time
+        datacontenttype:
+          type: string
+          const: application/json
+        traceparent:
+          type: string
+          description: W3C trace context
+        data:
+          type: object
+    EvidenceRef:
+      type: object
+      properties:
+        evidenceId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - PULL_REQUEST
+          - REVIEW
+          - COMMIT_RANGE
+          - ISSUE
+          - LINK
+          - FILE
+        externalRef:
+          type: string
+          maxLength: 200
+        repositoryId:
+          type: string
+          format: uuid
+      required:
+      - evidenceId
+      - kind
+      additionalProperties: false
+    ContributionSubmittedData:
+      type: object
+      properties:
+        contributionId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - CODE
+          - REVIEW
+          - DOCS_TESTS
+          - DESIGN_PRODUCT
+          - DELIVERY
+          - TEACHING_MENTORING
+          - CHALLENGE
+        versionNumber:
+          type: integer
+          format: int32
+        skillIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/EvidenceRef'
+      required:
+      - contributionId
+      - contributorId
+      - projectId
+      - type
+      - versionNumber
+      - skillIds
+      - evidence
+      additionalProperties: false
+    ContributionSubmittedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.contribution.submitted.v1
+          source:
+            const: /platform/contribution-service
+          data:
+            $ref: '#/components/schemas/ContributionSubmittedData'
+    ContributionMachineVerifiedData:
+      type: object
+      properties:
+        contributionId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+      required:
+      - contributionId
+      - contributorId
+      - projectId
+      additionalProperties: false
+    ContributionMachineVerifiedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.contribution.machine-verified.v1
+          source:
+            const: /platform/contribution-service
+          data:
+            $ref: '#/components/schemas/ContributionMachineVerifiedData'
+    ContributionAttestedData:
+      type: object
+      properties:
+        contributionId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        milestoneId:
+          type: string
+          format: uuid
+        verifierId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - CODE
+          - REVIEW
+          - DOCS_TESTS
+          - DESIGN_PRODUCT
+          - DELIVERY
+          - TEACHING_MENTORING
+          - CHALLENGE
+        level:
+          type: integer
+          format: int32
+          minimum: 2
+          maximum: 3
+        confirmedSkillIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        hasOutcome:
+          type: boolean
+        countsForSkills:
+          type: boolean
+        attestedAt:
+          type: string
+          format: date-time
+      required:
+      - contributionId
+      - contributorId
+      - projectId
+      - verifierId
+      - type
+      - level
+      - confirmedSkillIds
+      - hasOutcome
+      - countsForSkills
+      - attestedAt
+      additionalProperties: false
+    ContributionAttestedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.contribution.attested.v1
+          source:
+            const: /platform/contribution-service
+          data:
+            $ref: '#/components/schemas/ContributionAttestedData'
+    ContributionRejectedData:
+      type: object
+      properties:
+        contributionId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        verifierId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          maxLength: 200
+      required:
+      - contributionId
+      - contributorId
+      - projectId
+      additionalProperties: false
+    ContributionRejectedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.contribution.rejected.v1
+          source:
+            const: /platform/contribution-service
+          data:
+            $ref: '#/components/schemas/ContributionRejectedData'
+    ContributionDisputedData:
+      type: object
+      properties:
+        contributionId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        disputeId:
+          type: string
+          format: uuid
+        raisedBy:
+          type: string
+          format: uuid
+      required:
+      - contributionId
+      - contributorId
+      - projectId
+      - disputeId
+      - raisedBy
+      additionalProperties: false
+    ContributionDisputedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.contribution.disputed.v1
+          source:
+            const: /platform/contribution-service
+          data:
+            $ref: '#/components/schemas/ContributionDisputedData'
+    ContributionDisputeResolvedData:
+      type: object
+      properties:
+        contributionId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        disputeId:
+          type: string
+          format: uuid
+        outcome:
+          type: string
+          enum:
+          - UPHELD
+          - DISMISSED
+        status:
+          type: string
+          enum:
+          - SUBMITTED
+          - CHANGES_REQUESTED
+          - VERIFIED
+          - REJECTED
+          - DISPUTED
+          - WITHDRAWN
+      required:
+      - contributionId
+      - contributorId
+      - disputeId
+      - outcome
+      - status
+      additionalProperties: false
+    ContributionDisputeResolvedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.contribution.dispute-resolved.v1
+          source:
+            const: /platform/contribution-service
+          data:
+            $ref: '#/components/schemas/ContributionDisputeResolvedData'
+    ContributionWithdrawnData:
+      type: object
+      properties:
+        contributionId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+      required:
+      - contributionId
+      - contributorId
+      - projectId
+      additionalProperties: false
+    ContributionWithdrawnEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.contribution.withdrawn.v1
+          source:
+            const: /platform/contribution-service
+          data:
+            $ref: '#/components/schemas/ContributionWithdrawnData'
+    IntegrityFlagRaisedData:
+      type: object
+      properties:
+        flagId:
+          type: string
+          format: uuid
+        contributionId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        verifierId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - RECIPROCITY
+          - VERIFIER_QUOTA
+          - SINGLE_MEMBER_PROJECT
+          - ACCOUNT_MISMATCH
+      required:
+      - flagId
+      - contributionId
+      - contributorId
+      - kind
+      additionalProperties: false
+    IntegrityFlagRaisedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.contribution.integrity-flag-raised.v1
+          source:
+            const: /platform/contribution-service
+          data:
+            $ref: '#/components/schemas/IntegrityFlagRaisedData'
+    IntegrityFlagClearedData:
+      type: object
+      properties:
+        flagId:
+          type: string
+          format: uuid
+        contributionId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+      required:
+      - flagId
+      - contributionId
+      - contributorId
+      additionalProperties: false
+    IntegrityFlagClearedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.contribution.integrity-flag-cleared.v1
+          source:
+            const: /platform/contribution-service
+          data:
+            $ref: '#/components/schemas/IntegrityFlagClearedData'
+    RepositoryEvidenceFetchedData:
+      type: object
+      properties:
+        contributionId:
+          type: string
+          format: uuid
+        evidenceId:
+          type: string
+          format: uuid
+        linkedRepositoryId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - PULL_REQUEST
+          - REVIEW
+          - COMMIT
+        externalId:
+          type: string
+          maxLength: 200
+        authorAccountId:
+          type: integer
+          format: int64
+        authorLogin:
+          type: string
+          maxLength: 200
+        state:
+          type: string
+          enum:
+          - OPEN
+          - MERGED
+          - CLOSED
+          - APPROVED
+          - COMMITTED
+        url:
+          type: string
+          format: uri
+          maxLength: 2000
+        fetchedAt:
+          type: string
+          format: date-time
+      required:
+      - linkedRepositoryId
+      - projectId
+      - kind
+      - externalId
+      - state
+      - url
+      - fetchedAt
+      additionalProperties: false
+    RepositoryEvidenceFetchedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.repo.evidence-fetched.v1
+          source:
+            const: /platform/repo-integration-service
+          data:
+            $ref: '#/components/schemas/RepositoryEvidenceFetchedData'
+    ProjectMemberAddedData:
+      type: object
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        organisationId:
+          type: string
+          format: uuid
+        personId:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum:
+          - OWNER
+          - MEMBER
+          - MAINTAINER
+      required:
+      - projectId
+      - organisationId
+      - personId
+      - role
+      additionalProperties: false
+    ProjectMemberAddedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.project.member-added.v1
+          source:
+            const: /platform/project-service
+          data:
+            $ref: '#/components/schemas/ProjectMemberAddedData'
+    ProjectMemberRemovedData:
+      type: object
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        personId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          maxLength: 200
+      required:
+      - projectId
+      - personId
+      additionalProperties: false
+    ProjectMemberRemovedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.project.member-removed.v1
+          source:
+            const: /platform/project-service
+          data:
+            $ref: '#/components/schemas/ProjectMemberRemovedData'
+    ProjectStateChangedData:
+      type: object
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        organisationId:
+          type: string
+          format: uuid
+        from:
+          type: string
+          enum:
+          - DRAFT
+          - IN_REVIEW
+          - OPEN
+          - IN_PROGRESS
+          - PAUSED
+          - COMPLETED
+          - ABANDONED
+        to:
+          type: string
+          enum:
+          - DRAFT
+          - IN_REVIEW
+          - OPEN
+          - IN_PROGRESS
+          - PAUSED
+          - COMPLETED
+          - ABANDONED
+        reason:
+          type: string
+          maxLength: 200
+        changedBy:
+          type: string
+          format: uuid
+      required:
+      - projectId
+      - organisationId
+      - from
+      - to
+      additionalProperties: false
+    ProjectStateChangedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.project.state-changed.v1
+          source:
+            const: /platform/project-service
+          data:
+            $ref: '#/components/schemas/ProjectStateChangedData'
+    SkillLevelChangedData:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        skillId:
+          type: string
+          format: uuid
+        from:
+          type: string
+          enum:
+          - DECLARED
+          - DEMONSTRATED
+          - ESTABLISHED
+          - RECOGNISED
+        to:
+          type: string
+          enum:
+          - DECLARED
+          - DEMONSTRATED
+          - ESTABLISHED
+          - RECOGNISED
+        dated:
+          type: boolean
+        verifiedCount:
+          type: integer
+          format: int32
+        distinctVerifiers:
+          type: integer
+          format: int32
+      required:
+      - personId
+      - skillId
+      - to
+      - dated
+      - verifiedCount
+      - distinctVerifiers
+      additionalProperties: false
+    SkillLevelChangedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.skill.level-changed.v1
+          source:
+            const: /platform/skill-service
+          data:
+            $ref: '#/components/schemas/SkillLevelChangedData'
+    DisputeResolvedData:
+      type: object
+      properties:
+        caseId:
+          type: string
+          format: uuid
+        disputeId:
+          type: string
+          format: uuid
+        contributionId:
+          type: string
+          format: uuid
+        outcome:
+          type: string
+          enum:
+          - UPHELD
+          - DISMISSED
+        resolvedBy:
+          type: string
+          format: uuid
+      required:
+      - caseId
+      - disputeId
+      - contributionId
+      - outcome
+      - resolvedBy
+      additionalProperties: false
+    DisputeResolvedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.trust-safety.dispute-resolved.v1
+          source:
+            const: /platform/trust-safety-service
+          data:
+            $ref: '#/components/schemas/DisputeResolvedData'
+    SanctionAppliedData:
+      type: object
+      properties:
+        sanctionId:
+          type: string
+          format: uuid
+        subjectType:
+          type: string
+          enum:
+          - PERSON
+          - ORGANISATION
+          - PROJECT
+        subjectId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - WARNING
+          - LEVEL_CAP
+          - PROJECT_SUSPENSION
+          - REMOVAL
+        reason:
+          type: string
+          maxLength: 200
+        until:
+          type: string
+          format: date-time
+      required:
+      - sanctionId
+      - subjectType
+      - subjectId
+      - type
+      - reason
+      additionalProperties: false
+    SanctionAppliedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.trust-safety.sanction-applied.v1
+          source:
+            const: /platform/trust-safety-service
+          data:
+            $ref: '#/components/schemas/SanctionAppliedData'
+    PersonErasedData:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        erasedAt:
+          type: string
+          format: date-time
+      required:
+      - personId
+      - erasedAt
+      additionalProperties: false
+    PersonErasedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.profile.person-erased.v1
+          source:
+            const: /platform/profile-service
+          data:
+            $ref: '#/components/schemas/PersonErasedData'

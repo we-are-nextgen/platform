@@ -1,0 +1,14 @@
+{
+  "name": "contract-checks",
+  "private": true,
+  "description": "Lint and validation of the OpenAPI and AsyncAPI contracts (LLD 2, 23.9)",
+  "type": "module",
+  "scripts": {
+    "lint:openapi": "spectral lint ../../services/*/contracts/openapi.yaml --ruleset ../../contracts/common/.spectral.yaml --fail-severity warn",
+    "validate:asyncapi": "node validate-asyncapi.mjs ../../services/*/contracts/asyncapi.yaml"
+  },
+  "devDependencies": {
+    "@asyncapi/parser": "3.6.6",
+    "@stoplight/spectral-cli": "6.17.1"
+  }
+}
