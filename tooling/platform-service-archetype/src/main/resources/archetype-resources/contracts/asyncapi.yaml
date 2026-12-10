@@ -1,0 +1,7 @@
+# Placeholder contract. bin/new-service keeps the service's real contracts/asyncapi.yaml.
+asyncapi: 3.0.0
+info:
+  title: ${artifactId} events
+  version: 1.0.0
+channels: {}
+operations: {}

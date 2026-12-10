@@ -1,0 +1,4 @@
+# Placeholder. bin/new-service keeps the service's real contracts/errors.yaml.
+service: ${artifactId}
+messageBundle: errors.${serviceName}
+codes: []
