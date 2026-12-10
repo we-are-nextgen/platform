@@ -30,7 +30,12 @@ public final class TestPeople {
     }
 
     public TestPeople inOrganisation(UUID organisationId, String role) {
-        organisations.add(new OrganisationAccess(organisationId, role, "BASE", true));
+        return inOrganisation(organisationId, role, true);
+    }
+
+    /** Membership in an organisation that may not be vetted yet. */
+    public TestPeople inOrganisation(UUID organisationId, String role, boolean vetted) {
+        organisations.add(new OrganisationAccess(organisationId, role, "BASE", vetted));
         return this;
     }
 
