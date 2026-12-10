@@ -40,6 +40,11 @@ public final class TestPeople {
     }
 
     public PersonContext build() {
-        return new PersonContext(personId, "subject-" + personId, status, "en", consents, organisations);
+        return build("subject-" + personId);
+    }
+
+    /** With the token subject a test uses in @TestSecurity(user = ...). */
+    public PersonContext build(String subject) {
+        return new PersonContext(personId, subject, status, "en", consents, organisations);
     }
 }

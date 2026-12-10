@@ -9,5 +9,11 @@ import java.util.Optional;
  */
 public interface PersonContextProvider {
 
+    /**
+     * Build property choosing the provider: {@code remote} (profile-service over REST, every other service),
+     * {@code test} (in-memory, from platform-test), or {@code none} (default).
+     */
+    String SOURCE = "platform.person-context.source";
+
     Optional<PersonContext> findBySubject(String keycloakSubject);
 }

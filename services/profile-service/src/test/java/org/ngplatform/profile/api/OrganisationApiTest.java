@@ -166,10 +166,21 @@ class OrganisationApiTest {
     }
 
     @Test
+    @Order(13)
+    @TestSecurity(user = "profile-client", roles = "service")
+    void internalContextBySubject() {
+        given().when().get("/internal/v1/people/by-subject/org-owner/context").then().statusCode(200)
+                .body("personId", is(ownerId)).body("organisations[0].role", is("OWNER"));
+        given().when().get("/internal/v1/people/by-subject/nobody/context").then().statusCode(404)
+                .body("code", is("PROFILE_NOT_FOUND"));
+    }
+
+    @Test
     @Order(11)
     @TestSecurity(user = "org-owner", roles = "contributor")
     void internalContextIsForServicesOnly() {
         given().when().get("/internal/v1/people/" + ownerId + "/context").then().statusCode(403);
+        given().when().get("/internal/v1/people/by-subject/org-owner/context").then().statusCode(403);
     }
 
     @Test
