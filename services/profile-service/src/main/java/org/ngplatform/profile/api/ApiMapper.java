@@ -4,6 +4,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 import org.ngplatform.platform.security.PersonContext;
 import org.ngplatform.profile.api.generated.model.AccessLevelGrantPage;
 import org.ngplatform.profile.api.generated.model.ConsentList;
+import org.ngplatform.profile.api.generated.model.LinkedAccountProvider;
+import org.ngplatform.profile.api.generated.model.LinkedAccounts;
 import org.ngplatform.profile.api.generated.model.MembershipPage;
 import org.ngplatform.profile.api.generated.model.MembershipSummaryPage;
 import org.ngplatform.profile.api.generated.model.OrganisationAccess;
@@ -13,6 +15,7 @@ import org.ngplatform.profile.application.port.Page;
 import org.ngplatform.profile.domain.AccessLevelGrant;
 import org.ngplatform.profile.domain.Consent;
 import org.ngplatform.profile.domain.ConsentType;
+import org.ngplatform.profile.domain.LinkedAccount;
 import org.ngplatform.profile.domain.Membership;
 import org.ngplatform.profile.domain.OrganisationDraft;
 import org.ngplatform.profile.domain.Person;
@@ -23,6 +26,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Maps between the generated API models and the use cases' types. Hand-written in this first service:
@@ -254,6 +258,19 @@ public class ApiMapper {
             access.setLevel(org.ngplatform.profile.api.generated.model.AccessLevel.fromString(o.level()));
             access.setVetted(o.vetted());
             return access;
+        }).toList());
+        return out;
+    }
+
+    public LinkedAccounts linkedAccounts(UUID personId, List<LinkedAccount> accounts) {
+        var out = new LinkedAccounts();
+        out.setPersonId(personId);
+        out.setAccounts(accounts.stream().map(a -> {
+            var account = new org.ngplatform.profile.api.generated.model.LinkedAccount();
+            account.setProvider(LinkedAccountProvider.fromString(a.provider().name()));
+            account.setExternalAccountId(a.externalAccountId());
+            account.setLogin(a.login());
+            return account;
         }).toList());
         return out;
     }
