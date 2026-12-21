@@ -119,6 +119,19 @@ class ProjectTest {
         assertTrue(p.inactivityWarnedAt() == null);
     }
 
+    @Test
+    void aLiftedSuspensionLeavesTheProjectPausedForItsOwner() {
+        Project p = opened();
+        assertFalse(p.liftSuspension());
+        p.suspend("Misleading reward");
+        assertEquals(ProjectErrors.INVALID_PROJECT_STATE, code(() -> p.resume(NOW)));
+        assertTrue(p.liftSuspension());
+        assertEquals(ProjectStatus.PAUSED, p.status());
+        assertEquals("Suspension lifted", p.pauseReason());
+        p.resume(NOW);
+        assertEquals(ProjectStatus.OPEN, p.status());
+    }
+
     private static Project opened() {
         Project p = draft();
         p.submit(true, 1, 1);

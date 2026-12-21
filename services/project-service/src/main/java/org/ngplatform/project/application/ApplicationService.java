@@ -5,6 +5,7 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import org.ngplatform.platform.errors.Errors;
 import org.ngplatform.platform.events.Outbox;
+import org.ngplatform.platform.events.PlatformModule;
 import org.ngplatform.platform.ids.Ids;
 import org.ngplatform.project.application.events.ProjectEvents;
 import org.ngplatform.project.application.port.ApplicationRepository;
@@ -43,7 +44,7 @@ public class ApplicationService {
     @Inject
     public ApplicationService(ApplicationRepository applications, MemberRepository members,
                               ProjectRepository projects, ProjectAccess access,
-                              IdempotencyStore idempotency, Outbox outbox,
+                              IdempotencyStore idempotency, @PlatformModule("project") Outbox outbox,
                               Clock clock) {
         this.applications = applications;
         this.members = members;

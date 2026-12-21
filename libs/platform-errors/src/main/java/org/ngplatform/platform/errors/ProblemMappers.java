@@ -38,9 +38,9 @@ public class ProblemMappers {
     @Inject
     public ProblemMappers(@ConfigProperty(name = "platform.errors.type-base",
                                           defaultValue = "https://errors.example.org/") String typeBase,
-                          @ConfigProperty(name = "platform.context") String context,
+                          @ConfigProperty(name = "platform.context") List<String> contexts,
                           I18nConfig i18n) {
-        this.factory = new ProblemFactory(typeBase, context);
+        this.factory = new ProblemFactory(typeBase, contexts);
         this.locales = LocaleResolver.of(i18n.supportedLocales(), i18n.defaultLocale());
     }
 

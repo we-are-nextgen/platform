@@ -4,6 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import org.ngplatform.platform.events.Outbox;
+import org.ngplatform.platform.events.PlatformModule;
 import org.ngplatform.platform.ids.Ids;
 import org.ngplatform.profile.application.events.ProfileEvents;
 import org.ngplatform.profile.application.port.AccessLevelRepository;
@@ -30,7 +31,8 @@ public class AccessLevelService {
     private final Clock clock;
 
     @Inject
-    public AccessLevelService(AccessLevelRepository grants, ProfileAccess access, Outbox outbox, Clock clock) {
+    public AccessLevelService(AccessLevelRepository grants, ProfileAccess access,
+                              @PlatformModule("profile") Outbox outbox, Clock clock) {
         this.grants = grants;
         this.access = access;
         this.outbox = outbox;

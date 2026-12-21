@@ -65,6 +65,23 @@ class ApplicationTest {
     }
 
     @Test
+    void erasureWithdrawsOpenApplicationsAndRemovesText() {
+        Project p = open(3);
+        Application open = Application.submit(UUID.randomUUID(), p, UUID.randomUUID(), "I am Ada", List.of(), 1, false,
+                false, NOW);
+        open.erase(NOW);
+        assertEquals(ApplicationStatus.WITHDRAWN, open.status());
+        assertEquals("", open.motivation());
+
+        Application declined = Application.submit(UUID.randomUUID(), p, UUID.randomUUID(), "I am Ada", List.of(), 1,
+                false, false, NOW);
+        declined.decline(p.ownerId(), "Ada lacks time", NOW);
+        declined.erase(NOW);
+        assertEquals(ApplicationStatus.DECLINED, declined.status());
+        assertEquals(null, declined.reason());
+    }
+
+    @Test
     void ownerCannotBeRemoved() {
         Project p = open(3);
         ProjectMember owner = ProjectMember.owner(UUID.randomUUID(), p, NOW);

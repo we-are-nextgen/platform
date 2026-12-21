@@ -17,5 +17,8 @@ public interface ApplicationRepository {
 
     List<Application> listByPerson(UUID personId, ApplicationStatus status, UUID after, int max);
 
+    /** Every application of a person, for erasure. */
+    List<Application> allByPerson(UUID personId);
+
     void save(Application application);
 }

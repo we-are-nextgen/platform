@@ -1,5 +1,6 @@
 package org.ngplatform.project.api;
 
+import io.quarkus.hibernate.orm.PersistenceUnit;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
@@ -47,7 +48,7 @@ class ProjectEventsApiTest {
     static String projectId;
     static String offerId;
 
-    @Inject
+    @PersistenceUnit("project")
     EntityManager em;
 
     @Inject
@@ -118,8 +119,8 @@ class ProjectEventsApiTest {
         String committed = TestSupport.event("reward-service", "platform.reward.committed.v1", """
                 {"commitmentId":"%s","projectId":"%s","rewardOfferId":"%s","funderOrganisationId":"%s","quantity":1}
                 """.formatted(UUID.randomUUID(), projectId, offerId, ORG));
-        connector.source("reward-events").send(committed);
-        connector.source("reward-events").send(committed);
+        connector.source("project-reward-events").send(committed);
+        connector.source("project-reward-events").send(committed);
         await().atMost(Duration.ofSeconds(10)).pollInSameThread().untilAsserted(() -> given().when().get(base())
                 .then().body("rewardOffers[0].status", is("COMMITTED")));
         given().when().post(base() + "/open").then().statusCode(200).body("status", is("OPEN"));
@@ -128,7 +129,7 @@ class ProjectEventsApiTest {
     @Test
     @Order(6)
     void organisationNamesComeFromOrganisationChanged() {
-        connector.source("profile-events").send(TestSupport.event("profile-service",
+        connector.source("project-profile-events").send(TestSupport.event("profile-service",
                 "platform.profile.organisation-changed.v1", """
                         {"organisationId":"%s","name":"Acme Labs","type":"STARTUP","status":"VETTED"}
                         """.formatted(ORG)));
@@ -144,7 +145,7 @@ class ProjectEventsApiTest {
     @Order(7)
     @TestSecurity(user = "ev-owner", roles = "contributor", augmentors = PlatformIdentityAugmentor.class)
     void suspensionPausesAndTheOwnerCannotResume() {
-        connector.source("trust-safety-events").send(TestSupport.event("trust-safety-service",
+        connector.source("project-trust-safety-events").send(TestSupport.event("trust-safety-service",
                 "platform.trust-safety.sanction-applied.v1", """
                         {"sanctionId":"%s","subjectType":"PROJECT","subjectId":"%s","type":"PROJECT_SUSPENSION",
                          "reason":"Misleading reward description"}
@@ -156,13 +157,63 @@ class ProjectEventsApiTest {
 
     @Test
     @Order(8)
+    @TestSecurity(user = "ev-owner", roles = "contributor", augmentors = PlatformIdentityAugmentor.class)
+    void aLiftedSuspensionLetsTheOwnerResume() {
+        connector.source("project-trust-safety-events").send(TestSupport.event("trust-safety-service",
+                "platform.trust-safety.sanction-lifted.v1", """
+                        {"sanctionId":"%s","subjectType":"PROJECT","subjectId":"%s","type":"PROJECT_SUSPENSION",
+                         "liftedAt":"2026-12-01T10:00:00Z"}
+                        """.formatted(UUID.randomUUID(), projectId)));
+        await().atMost(Duration.ofSeconds(10)).until(() -> !suspended(UUID.fromString(projectId)));
+        given().when().get(base()).then().body("status", is("PAUSED"));
+        given().when().post(base() + "/resume").then().statusCode(200).body("status", is("OPEN"));
+    }
+
+    @Test
+    @Order(9)
+    void erasureRemovesTextWithdrawsAndLeavesTheTeamOnce() {
+        UUID project = UUID.fromString(projectId);
+        UUID person = UUID.randomUUID();
+        UUID open = UUID.randomUUID();
+        UUID declined = UUID.randomUUID();
+        TestSupport.sql(em, "insert into project.application (id, project_id, person_id, motivation, status, created_at)"
+                + " values (?1, ?2, ?3, 'I am Ada', 'SUBMITTED', now())", open, project, person);
+        TestSupport.sql(em, "insert into project.application (id, project_id, person_id, motivation, status, reason, created_at)"
+                + " values (?1, ?2, ?3, 'I am Ada', 'DECLINED', 'Ada lacks time', now())", declined, project, person);
+        TestSupport.sql(em, "insert into project.project_member (id, project_id, person_id, role, joined_at)"
+                + " values (?1, ?2, ?3, 'MEMBER', now())", UUID.randomUUID(), project, person);
+
+        String erased = TestSupport.event("profile-service", "platform.profile.person-erased.v1", """
+                {"personId":"%s","erasedAt":"2026-12-01T10:00:00Z"}""".formatted(person));
+        connector.source("project-profile-events").send(erased);
+        connector.source("project-profile-events").send(erased);
+        await().atMost(Duration.ofSeconds(10)).until(() -> count(
+                "select count(*) from project.project_member where person_id = ?1 and left_at is not null", person) == 1);
+        // a later event on the same channel proves the duplicate has been handled too
+        UUID marker = UUID.randomUUID();
+        connector.source("project-profile-events").send(TestSupport.event("profile-service",
+                "platform.profile.organisation-changed.v1", """
+                        {"organisationId":"%s","name":"Marker","type":"STARTUP","status":"VETTED"}
+                        """.formatted(marker)));
+        await().atMost(Duration.ofSeconds(10)).until(() ->
+                count("select count(*) from project.organisation where id = ?1", marker) == 1);
+
+        assertEquals(2, count("select count(*) from project.application where person_id = ?1 and motivation = ''"
+                + " and reason is null", person));
+        assertEquals(1, count("select count(*) from project.application where person_id = ?1 and status = 'WITHDRAWN'",
+                person));
+        assertEquals(1, TestSupport.outboxCount(em, "platform.project.member-removed.v1", project));
+    }
+
+    @Test
+    @Order(10)
     void inactivityWarnsResetsOnActivityAndAbandons() {
         UUID id = UUID.fromString(projectId);
         TestSupport.sql(em, "update project.project set last_activity_at = now() - interval '50 days' where id = ?1", id);
         job.run();
         assertNotNull(warnedAt(id));
 
-        connector.source("contribution-events").send(TestSupport.event("contribution-service",
+        connector.source("project-contribution-events").send(TestSupport.event("contribution-service",
                 "platform.contribution.submitted.v1", """
                         {"contributionId":"%s","contributorId":"%s","projectId":"%s","type":"CODE","versionNumber":1,
                          "skillIds":[],"evidence":[]}
@@ -171,9 +222,18 @@ class ProjectEventsApiTest {
 
         TestSupport.sql(em, "update project.project set last_activity_at = now() - interval '61 days' where id = ?1", id);
         job.run();
-        assertEquals("PAUSED", status(id));
+        assertEquals("OPEN", status(id)); // warned first, whatever the state
         job.run();
         assertEquals("ABANDONED", status(id));
+    }
+
+    private boolean suspended(UUID id) {
+        return count("select count(*) from project.project where id = ?1 and suspended", id) == 1;
+    }
+
+    private long count(String sql, UUID id) {
+        return QuarkusTransaction.requiringNew().call(() ->
+                ((Number) em.createNativeQuery(sql).setParameter(1, id).getSingleResult()).longValue());
     }
 
     private Object warnedAt(UUID id) {

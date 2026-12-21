@@ -2,8 +2,6 @@ package org.ngplatform.platform.events;
 
 import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 
@@ -23,17 +21,23 @@ import java.util.function.Consumer;
  *     inbox.handleOnce("reward.contribution", event, e -> rewards.earn(e.data()));
  * }
  * }</pre>
+ *
+ * <p>Each service module has one on its own persistence unit, qualified with {@link PlatformModule} like its
+ * {@link Outbox}.
  */
-@ApplicationScoped
-public class Inbox {
+public abstract class Inbox {
 
     private final EntityManager em;
     private final ObjectMapper mapper;
 
-    @Inject
-    public Inbox(EntityManager em, ObjectMapper mapper) {
+    protected Inbox(EntityManager em, ObjectMapper mapper) {
         this.em = em;
         this.mapper = mapper;
+    }
+
+    /** For CDI proxies only. */
+    protected Inbox() {
+        this(null, null);
     }
 
     /** Parses a CloudEvents envelope with typed data. Throws IllegalArgumentException when it is not valid. */

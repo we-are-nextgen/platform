@@ -12,6 +12,7 @@ import org.jboss.logging.Logger;
 import org.ngplatform.platform.events.CloudEvent;
 import org.ngplatform.platform.events.EventTypes;
 import org.ngplatform.platform.events.Inbox;
+import org.ngplatform.platform.events.PlatformModule;
 import org.ngplatform.project.application.EventHandlers;
 
 import java.nio.charset.StandardCharsets;
@@ -26,16 +27,18 @@ import java.util.UUID;
 @ApplicationScoped
 public class ProjectEventConsumer {
 
-    public static final String REWARD = "reward-events";
-    public static final String PROFILE = "profile-events";
-    public static final String TRUST_SAFETY = "trust-safety-events";
-    public static final String CONTRIBUTION = "contribution-events";
+    public static final String REWARD = "project-reward-events";
+    public static final String PROFILE = "project-profile-events";
+    public static final String TRUST_SAFETY = "project-trust-safety-events";
+    public static final String CONTRIBUTION = "project-contribution-events";
 
     static final String REWARD_COMMITTED = EventTypes.type("reward", "RewardCommitted");
     static final String REWARD_WITHDRAWN = EventTypes.type("reward", "RewardCommitmentWithdrawn");
     static final String ORGANISATION_CHANGED = EventTypes.type("profile", "OrganisationChanged");
     static final String MEMBERSHIP_CHANGED = EventTypes.type("profile", "MembershipChanged");
     static final String SANCTION_APPLIED = EventTypes.type("trust-safety", "SanctionApplied");
+    static final String SANCTION_LIFTED = EventTypes.type("trust-safety", "SanctionLifted");
+    static final String PERSON_ERASED = EventTypes.type("profile", "PersonErased");
     static final String CONTRIBUTION_SUBMITTED = EventTypes.type("contribution", "ContributionSubmitted");
     static final String CONTRIBUTION_ATTESTED = EventTypes.type("contribution", "ContributionAttested");
 
@@ -46,7 +49,7 @@ public class ProjectEventConsumer {
     private final EventHandlers handlers;
 
     @Inject
-    public ProjectEventConsumer(Inbox inbox, ObjectMapper mapper, EventHandlers handlers) {
+    public ProjectEventConsumer(@PlatformModule("project") Inbox inbox, ObjectMapper mapper, EventHandlers handlers) {
         this.inbox = inbox;
         this.mapper = mapper;
         this.handlers = handlers;
@@ -97,6 +100,10 @@ public class ProjectEventConsumer {
         } else if (SANCTION_APPLIED.equals(type)) {
             handlers.sanctionApplied(d.path("subjectType").asText(), id(d, "subjectId"), d.path("type").asText(),
                     d.path("reason").asText(null));
+        } else if (SANCTION_LIFTED.equals(type)) {
+            handlers.sanctionLifted(d.path("subjectType").asText(), id(d, "subjectId"), d.path("type").asText());
+        } else if (PERSON_ERASED.equals(type)) {
+            handlers.personErased(id(d, "personId"));
         } else if (CONTRIBUTION_SUBMITTED.equals(type) || CONTRIBUTION_ATTESTED.equals(type)) {
             handlers.activity(id(d, "projectId"), e.time() == null ? OffsetDateTime.now() : e.time());
         } else {

@@ -20,5 +20,8 @@ public interface MemberRepository {
     /** Current and former members, ordered by ID. */
     List<ProjectMember> list(UUID projectId, UUID after, int max);
 
+    /** A person's current memberships, for erasure. */
+    List<ProjectMember> activeByPerson(UUID personId);
+
     void save(ProjectMember member);
 }

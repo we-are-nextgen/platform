@@ -1,5 +1,6 @@
 package org.ngplatform.project.api;
 
+import io.quarkus.hibernate.orm.PersistenceUnit;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
@@ -49,7 +50,7 @@ class ProjectLifecycleApiTest {
     static String offerId;
     static String applicationId;
 
-    @Inject
+    @PersistenceUnit("project")
     EntityManager em;
 
     @Inject
@@ -133,7 +134,7 @@ class ProjectLifecycleApiTest {
     void moderatorOpensOnlyWhenFunded() {
         given().when().get(base()).then().statusCode(200).body("status", is("IN_REVIEW"));
         given().when().post(base() + "/open").then().statusCode(409).body("code", is("PROJECT_NOT_FUNDED"));
-        connector.source("reward-events").send(TestSupport.event("reward-service", "platform.reward.committed.v1", """
+        connector.source("project-reward-events").send(TestSupport.event("reward-service", "platform.reward.committed.v1", """
                 {"commitmentId":"%s","projectId":"%s","rewardOfferId":"%s","funderOrganisationId":"%s","quantity":2}
                 """.formatted(UUID.randomUUID(), projectId, offerId, ORG)));
         await().atMost(Duration.ofSeconds(10)).pollInSameThread().untilAsserted(() -> given().when().get(base()).then()
@@ -221,6 +222,6 @@ class ProjectLifecycleApiTest {
         // submit, open, start, pause, resume, complete
         assertEquals(6, TestSupport.outboxCount(em, "platform.project.state-changed.v1", UUID.fromString(projectId)));
         await().atMost(Duration.ofSeconds(10)).until(() ->
-                !connector.sink("platform-events-out").received().isEmpty());
+                !connector.sink("project-events-out").received().isEmpty());
     }
 }
