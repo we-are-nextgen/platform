@@ -55,6 +55,12 @@ public class JpaMemberRepository implements MemberRepository {
     }
 
     @Override
+    public List<ProjectMember> activeByPerson(UUID personId) {
+        return store.list("personId = ?1 and leftAt is null", personId).stream()
+                .map(JpaMemberRepository::toDomain).toList();
+    }
+
+    @Override
     public void save(ProjectMember m) {
         ProjectMemberEntity e = store.findByIdOptional(m.id()).orElse(null);
         if (e != null) {
