@@ -1,5 +1,6 @@
 package org.ngplatform.project.api;
 
+import io.quarkus.hibernate.orm.PersistenceUnit;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
@@ -47,7 +48,7 @@ class ProjectEventsApiTest {
     static String projectId;
     static String offerId;
 
-    @Inject
+    @PersistenceUnit("project")
     EntityManager em;
 
     @Inject
@@ -118,8 +119,8 @@ class ProjectEventsApiTest {
         String committed = TestSupport.event("reward-service", "platform.reward.committed.v1", """
                 {"commitmentId":"%s","projectId":"%s","rewardOfferId":"%s","funderOrganisationId":"%s","quantity":1}
                 """.formatted(UUID.randomUUID(), projectId, offerId, ORG));
-        connector.source("reward-events").send(committed);
-        connector.source("reward-events").send(committed);
+        connector.source("project-reward-events").send(committed);
+        connector.source("project-reward-events").send(committed);
         await().atMost(Duration.ofSeconds(10)).pollInSameThread().untilAsserted(() -> given().when().get(base())
                 .then().body("rewardOffers[0].status", is("COMMITTED")));
         given().when().post(base() + "/open").then().statusCode(200).body("status", is("OPEN"));
@@ -128,7 +129,7 @@ class ProjectEventsApiTest {
     @Test
     @Order(6)
     void organisationNamesComeFromOrganisationChanged() {
-        connector.source("profile-events").send(TestSupport.event("profile-service",
+        connector.source("project-profile-events").send(TestSupport.event("profile-service",
                 "platform.profile.organisation-changed.v1", """
                         {"organisationId":"%s","name":"Acme Labs","type":"STARTUP","status":"VETTED"}
                         """.formatted(ORG)));
@@ -144,7 +145,7 @@ class ProjectEventsApiTest {
     @Order(7)
     @TestSecurity(user = "ev-owner", roles = "contributor", augmentors = PlatformIdentityAugmentor.class)
     void suspensionPausesAndTheOwnerCannotResume() {
-        connector.source("trust-safety-events").send(TestSupport.event("trust-safety-service",
+        connector.source("project-trust-safety-events").send(TestSupport.event("trust-safety-service",
                 "platform.trust-safety.sanction-applied.v1", """
                         {"sanctionId":"%s","subjectType":"PROJECT","subjectId":"%s","type":"PROJECT_SUSPENSION",
                          "reason":"Misleading reward description"}
@@ -158,7 +159,7 @@ class ProjectEventsApiTest {
     @Order(8)
     @TestSecurity(user = "ev-owner", roles = "contributor", augmentors = PlatformIdentityAugmentor.class)
     void aLiftedSuspensionLetsTheOwnerResume() {
-        connector.source("trust-safety-events").send(TestSupport.event("trust-safety-service",
+        connector.source("project-trust-safety-events").send(TestSupport.event("trust-safety-service",
                 "platform.trust-safety.sanction-lifted.v1", """
                         {"sanctionId":"%s","subjectType":"PROJECT","subjectId":"%s","type":"PROJECT_SUSPENSION",
                          "liftedAt":"2026-12-01T10:00:00Z"}
@@ -184,13 +185,13 @@ class ProjectEventsApiTest {
 
         String erased = TestSupport.event("profile-service", "platform.profile.person-erased.v1", """
                 {"personId":"%s","erasedAt":"2026-12-01T10:00:00Z"}""".formatted(person));
-        connector.source("profile-events").send(erased);
-        connector.source("profile-events").send(erased);
+        connector.source("project-profile-events").send(erased);
+        connector.source("project-profile-events").send(erased);
         await().atMost(Duration.ofSeconds(10)).until(() -> count(
                 "select count(*) from project.project_member where person_id = ?1 and left_at is not null", person) == 1);
         // a later event on the same channel proves the duplicate has been handled too
         UUID marker = UUID.randomUUID();
-        connector.source("profile-events").send(TestSupport.event("profile-service",
+        connector.source("project-profile-events").send(TestSupport.event("profile-service",
                 "platform.profile.organisation-changed.v1", """
                         {"organisationId":"%s","name":"Marker","type":"STARTUP","status":"VETTED"}
                         """.formatted(marker)));
@@ -212,7 +213,7 @@ class ProjectEventsApiTest {
         job.run();
         assertNotNull(warnedAt(id));
 
-        connector.source("contribution-events").send(TestSupport.event("contribution-service",
+        connector.source("project-contribution-events").send(TestSupport.event("contribution-service",
                 "platform.contribution.submitted.v1", """
                         {"contributionId":"%s","contributorId":"%s","projectId":"%s","type":"CODE","versionNumber":1,
                          "skillIds":[],"evidence":[]}

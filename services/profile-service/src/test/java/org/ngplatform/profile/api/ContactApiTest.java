@@ -61,7 +61,7 @@ class ContactApiTest {
                 .when().post("/api/v1/organisations").then().statusCode(201).extract().path("id");
         given().contentType(ContentType.JSON).body(Map.of("personId", recruiterId, "role", "RECRUITER"))
                 .when().post("/api/v1/organisations/" + orgId + "/members").then().statusCode(201);
-        connector.source("trust-safety-events").send(TestSupport.trustSafetyEvent("organisation-vetted",
+        connector.source("profile-trust-safety-events").send(TestSupport.trustSafetyEvent("organisation-vetted",
                 "{\"organisationId\":\"" + orgId + "\",\"decision\":\"VETTED\",\"caseId\":\"" + UUID.randomUUID() + "\"}"));
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
                 given().when().get("/api/v1/organisations/" + orgId).then().body("status", is("VETTED")));

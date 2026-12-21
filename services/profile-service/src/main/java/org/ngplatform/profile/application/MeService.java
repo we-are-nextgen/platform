@@ -5,6 +5,7 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import org.ngplatform.platform.errors.Errors;
 import org.ngplatform.platform.events.Outbox;
+import org.ngplatform.platform.events.PlatformModule;
 import org.ngplatform.platform.ids.Ids;
 import org.ngplatform.platform.rest.ETags;
 import org.ngplatform.profile.application.Views.MeView;
@@ -46,7 +47,8 @@ public class MeService {
 
     @Inject
     public MeService(PersonRepository people, MembershipRepository memberships, OrganisationRepository organisations,
-                     ProfileAccess access, Outbox outbox, IdentityAdmin identity, Clock clock,
+                     ProfileAccess access,
+                     @PlatformModule("profile") Outbox outbox, IdentityAdmin identity, Clock clock,
                      @ConfigProperty(name = "profile.default-time-zone", defaultValue = "Europe/Amsterdam")
                      String defaultTimeZone) {
         this.people = people;

@@ -10,8 +10,8 @@ repository's CLAUDE.md.
 | `src/main/java/.../application` | Use cases and their ports |
 | `src/main/java/.../domain` | Plain Java domain |
 | `src/main/java/.../infrastructure` | Persistence, messaging, clients |
-| `src/main/resources/db/migration` | Flyway migrations in schema `${serviceName.replace('-', '_')}` |
-| `src/main/resources/messages/errors_en.properties` | English error titles, keyed by errors.yaml messageKey |
+| `src/main/resources/db/migration/${serviceName}` | Flyway migrations in schema `${serviceName.replace('-', '_')}` |
+| `src/main/resources/messages/${serviceName}-errors_en.properties` | English error titles, keyed by errors.yaml messageKey |
 
 profile-service is the worked example for every pattern: ETags and If-Match, idempotency keys, outbox events,
 inbox consumers, organisation-role checks, step-up, cursor paging.

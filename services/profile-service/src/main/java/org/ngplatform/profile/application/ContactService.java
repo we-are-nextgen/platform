@@ -6,6 +6,7 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import org.ngplatform.platform.errors.Errors;
 import org.ngplatform.platform.events.Outbox;
+import org.ngplatform.platform.events.PlatformModule;
 import org.ngplatform.platform.ids.Ids;
 import org.ngplatform.profile.application.events.ProfileEvents;
 import org.ngplatform.profile.application.port.BlockRepository;
@@ -55,7 +56,7 @@ public class ContactService {
     @Inject
     public ContactService(ContactRequestRepository requests, BlockRepository blocks, PersonRepository people,
                           MembershipRepository memberships, IdempotencyStore idempotency, ProfileAccess access,
-                          Outbox outbox, Clock clock, ContactConfig config) {
+                          @PlatformModule("profile") Outbox outbox, Clock clock, ContactConfig config) {
         this.requests = requests;
         this.blocks = blocks;
         this.people = people;

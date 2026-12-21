@@ -1,5 +1,6 @@
 package org.ngplatform.profile.api;
 
+import io.quarkus.hibernate.orm.PersistenceUnit;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.quarkus.test.security.oidc.Claim;
@@ -29,7 +30,7 @@ class MeApiTest {
 
     static UUID personId;
 
-    @Inject
+    @PersistenceUnit("profile")
     EntityManager em;
 
     @Test

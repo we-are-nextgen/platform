@@ -4,6 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.jboss.logging.Logger;
 import org.ngplatform.platform.events.Outbox;
+import org.ngplatform.platform.events.PlatformModule;
 import org.ngplatform.project.application.events.ProjectEvents;
 import org.ngplatform.project.application.port.ApplicationRepository;
 import org.ngplatform.project.application.port.MemberRepository;
@@ -39,7 +40,8 @@ public class EventHandlers {
     @Inject
     public EventHandlers(RewardOfferRepository offers, ProjectRepository projects,
                          OrganisationDirectory organisations, LifecycleService lifecycle,
-                         ApplicationRepository applications, MemberRepository members, Outbox outbox, Clock clock) {
+                         ApplicationRepository applications, MemberRepository members,
+                         @PlatformModule("project") Outbox outbox, Clock clock) {
         this.offers = offers;
         this.projects = projects;
         this.organisations = organisations;

@@ -16,6 +16,7 @@ Back end of the Global Open Technology Ecosystem (working name NextGen): Quarkus
 | `libs/platform-service-starter` | POM-only bundle of the core extensions and platform libraries |
 | `contracts/` | Shared error codes, OpenAPI components, CloudEvents envelope, Spectral ruleset, contracts README |
 | `services/*/contracts/` | Wave 1 contracts: openapi.yaml, asyncapi.yaml, errors.yaml (LLD 23.9) |
+| `deploy/core-app` | The core loop in one deployment (LLD 22, D37): profile and project now, contribution, skill and repo-integration when they exist |
 | `tooling/platform-service-archetype` | Template for new services, made from profile-service; its integration test generates and builds two sample services |
 | `bin/new-service` | Creates a service from the archetype: `bin/new-service project` (add `--redis` for shared caches) |
 | `tooling/` | Also the contract bootstrap script and cross-check, and the contract lint and validation tools |
@@ -34,7 +35,8 @@ Needs Java 21. The wrapper downloads Maven 3.9.16 on first use (set `MVNW_REPOUR
 
 | Key | Example | Meaning |
 | --- | --- | --- |
-| `platform.context` | `project` | Event context and message prefix: exchange `platform.project`, events `platform.project.*.v1`, message keys `errors.project.*` |
+| `platform.context` | `project` | Contexts whose error titles are looked up, `errors.project.*` in `messages/project-errors_en.properties`; a grouped deployment lists all its modules |
+| `PROJECT_DB_USER`, `PROJECT_DB_PASSWORD` | | Optional database user per module; without them every module uses `DB_USER` and `DB_PASSWORD` |
 | `platform.i18n.supported-locales` | `en` | Supported languages (English only at launch, D38) |
 | `platform.errors.type-base` | `https://errors.example.org/` | Base of the problem `type` URL; replaced when the domain is chosen |
 | `platform.events.relay-interval` | `0.5s` | How often the outbox relay runs |

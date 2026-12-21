@@ -5,6 +5,7 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import org.ngplatform.platform.errors.Errors;
 import org.ngplatform.platform.events.Outbox;
+import org.ngplatform.platform.events.PlatformModule;
 import org.ngplatform.project.application.events.ProjectEvents;
 import org.ngplatform.project.application.port.Caller;
 import org.ngplatform.project.application.port.Cursors;
@@ -31,7 +32,8 @@ public class MemberService {
     private final Clock clock;
 
     @Inject
-    public MemberService(MemberRepository members, ProjectRepository projects, ProjectAccess access, Outbox outbox,
+    public MemberService(MemberRepository members, ProjectRepository projects, ProjectAccess access,
+                         @PlatformModule("project") Outbox outbox,
                          Clock clock) {
         this.members = members;
         this.projects = projects;
