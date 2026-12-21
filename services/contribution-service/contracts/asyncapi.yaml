@@ -317,6 +317,132 @@ channels:
     - contribution.profile.retry.1m
     - contribution.profile.retry.10m
     x-dead-letter-queue: contribution.profile.dlq
+  consumeOrganisationChanged:
+    address: platform.profile.organisation-changed.v1
+    messages:
+      OrganisationChanged:
+        $ref: '#/components/messages/OrganisationChanged'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: contribution.profile
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.profile
+    x-retry-queues:
+    - contribution.profile.retry.10s
+    - contribution.profile.retry.1m
+    - contribution.profile.retry.10m
+    x-dead-letter-queue: contribution.profile.dlq
+  consumeMembershipChanged:
+    address: platform.profile.membership-changed.v1
+    messages:
+      MembershipChanged:
+        $ref: '#/components/messages/MembershipChanged'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: contribution.profile
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.profile
+    x-retry-queues:
+    - contribution.profile.retry.10s
+    - contribution.profile.retry.1m
+    - contribution.profile.retry.10m
+    x-dead-letter-queue: contribution.profile.dlq
+  consumeRewardCommitted:
+    address: platform.reward.committed.v1
+    messages:
+      RewardCommitted:
+        $ref: '#/components/messages/RewardCommitted'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: contribution.reward
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.reward
+    x-retry-queues:
+    - contribution.reward.retry.10s
+    - contribution.reward.retry.1m
+    - contribution.reward.retry.10m
+    x-dead-letter-queue: contribution.reward.dlq
+  consumeRewardCommitmentWithdrawn:
+    address: platform.reward.commitment-withdrawn.v1
+    messages:
+      RewardCommitmentWithdrawn:
+        $ref: '#/components/messages/RewardCommitmentWithdrawn'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: contribution.reward
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.reward
+    x-retry-queues:
+    - contribution.reward.retry.10s
+    - contribution.reward.retry.1m
+    - contribution.reward.retry.10m
+    x-dead-letter-queue: contribution.reward.dlq
+  consumeRewardDelivered:
+    address: platform.reward.delivered.v1
+    messages:
+      RewardDelivered:
+        $ref: '#/components/messages/RewardDelivered'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: contribution.reward
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.reward
+    x-retry-queues:
+    - contribution.reward.retry.10s
+    - contribution.reward.retry.1m
+    - contribution.reward.retry.10m
+    x-dead-letter-queue: contribution.reward.dlq
+  consumeSanctionLifted:
+    address: platform.trust-safety.sanction-lifted.v1
+    messages:
+      SanctionLifted:
+        $ref: '#/components/messages/SanctionLifted'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: contribution.trust-safety
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.trust-safety
+    x-retry-queues:
+    - contribution.trust-safety.retry.10s
+    - contribution.trust-safety.retry.1m
+    - contribution.trust-safety.retry.10m
+    x-dead-letter-queue: contribution.trust-safety.dlq
 operations:
   publishContributionSubmitted:
     action: send
@@ -439,6 +565,49 @@ operations:
     summary: Consumed from profile-service (quorum queue contribution.profile, idempotent through the inbox)
     messages:
     - $ref: '#/channels/consumePersonErased/messages/PersonErased'
+  onOrganisationChanged:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeOrganisationChanged'
+    summary: Consumed from profile-service (quorum queue contribution.profile, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeOrganisationChanged/messages/OrganisationChanged'
+  onMembershipChanged:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeMembershipChanged'
+    summary: Consumed from profile-service (quorum queue contribution.profile, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeMembershipChanged/messages/MembershipChanged'
+  onRewardCommitted:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeRewardCommitted'
+    summary: Consumed from reward-service (quorum queue contribution.reward, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeRewardCommitted/messages/RewardCommitted'
+  onRewardCommitmentWithdrawn:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeRewardCommitmentWithdrawn'
+    summary: Consumed from reward-service (quorum queue contribution.reward, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeRewardCommitmentWithdrawn/messages/RewardCommitmentWithdrawn'
+  onRewardDelivered:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeRewardDelivered'
+    summary: Consumed from reward-service (quorum queue contribution.reward, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeRewardDelivered/messages/RewardDelivered'
+  onSanctionLifted:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeSanctionLifted'
+    summary: Consumed from trust-safety-service (quorum queue contribution.trust-safety, idempotent through the
+      inbox)
+    messages:
+    - $ref: '#/channels/consumeSanctionLifted/messages/SanctionLifted'
 components:
   messages:
     ContributionSubmitted:
@@ -577,6 +746,54 @@ components:
         $ref: '#/components/schemas/PersonErasedEvent'
       x-event-type: platform.profile.person-erased.v1
       x-owner: profile-service
+    OrganisationChanged:
+      name: OrganisationChanged
+      title: OrganisationChanged
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/OrganisationChangedEvent'
+      x-event-type: platform.profile.organisation-changed.v1
+      x-owner: profile-service
+    MembershipChanged:
+      name: MembershipChanged
+      title: MembershipChanged
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/MembershipChangedEvent'
+      x-event-type: platform.profile.membership-changed.v1
+      x-owner: profile-service
+    RewardCommitted:
+      name: RewardCommitted
+      title: RewardCommitted
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/RewardCommittedEvent'
+      x-event-type: platform.reward.committed.v1
+      x-owner: reward-service
+    RewardCommitmentWithdrawn:
+      name: RewardCommitmentWithdrawn
+      title: RewardCommitmentWithdrawn
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/RewardCommitmentWithdrawnEvent'
+      x-event-type: platform.reward.commitment-withdrawn.v1
+      x-owner: reward-service
+    RewardDelivered:
+      name: RewardDelivered
+      title: RewardDelivered
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/RewardDeliveredEvent'
+      x-event-type: platform.reward.delivered.v1
+      x-owner: reward-service
+    SanctionLifted:
+      name: SanctionLifted
+      title: SanctionLifted
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/SanctionLiftedEvent'
+      x-event-type: platform.trust-safety.sanction-lifted.v1
+      x-owner: trust-safety-service
   schemas:
     CloudEventEnvelope:
       type: object
@@ -1338,3 +1555,236 @@ components:
             const: /platform/profile-service
           data:
             $ref: '#/components/schemas/PersonErasedData'
+    OrganisationChangedData:
+      type: object
+      properties:
+        organisationId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 200
+        type:
+          type: string
+          enum:
+          - STARTUP
+          - RECRUITER_COMPANY
+          - OPEN_SOURCE_PROJECT
+        status:
+          type: string
+          enum:
+          - PENDING_VETTING
+          - VETTED
+          - REJECTED
+          - SUSPENDED
+      required:
+      - organisationId
+      - name
+      - type
+      - status
+      additionalProperties: false
+    OrganisationChangedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.profile.organisation-changed.v1
+          source:
+            const: /platform/profile-service
+          data:
+            $ref: '#/components/schemas/OrganisationChangedData'
+    MembershipChangedData:
+      type: object
+      properties:
+        organisationId:
+          type: string
+          format: uuid
+        personId:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum:
+          - OWNER
+          - MEMBER
+          - RECRUITER
+          - MAINTAINER
+        status:
+          type: string
+          enum:
+          - INVITED
+          - ACTIVE
+          - REMOVED
+      required:
+      - organisationId
+      - personId
+      - role
+      - status
+      additionalProperties: false
+    MembershipChangedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.profile.membership-changed.v1
+          source:
+            const: /platform/profile-service
+          data:
+            $ref: '#/components/schemas/MembershipChangedData'
+    RewardCommittedData:
+      type: object
+      properties:
+        commitmentId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        rewardOfferId:
+          type: string
+          format: uuid
+        funderOrganisationId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          format: int32
+      required:
+      - commitmentId
+      - projectId
+      - rewardOfferId
+      - funderOrganisationId
+      - quantity
+      additionalProperties: false
+    RewardCommittedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.reward.committed.v1
+          source:
+            const: /platform/reward-service
+          data:
+            $ref: '#/components/schemas/RewardCommittedData'
+    RewardCommitmentWithdrawnData:
+      type: object
+      properties:
+        commitmentId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        rewardOfferId:
+          type: string
+          format: uuid
+      required:
+      - commitmentId
+      - projectId
+      - rewardOfferId
+      additionalProperties: false
+    RewardCommitmentWithdrawnEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.reward.commitment-withdrawn.v1
+          source:
+            const: /platform/reward-service
+          data:
+            $ref: '#/components/schemas/RewardCommitmentWithdrawnData'
+    RewardDeliveredData:
+      type: object
+      properties:
+        rewardId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        contributionId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - VOUCHER
+          - TRAINING
+          - EVENT
+          - CASH
+          - OTHER
+        method:
+          type: string
+          enum:
+          - CODE_POOL
+          - FUNDER_DELIVERS
+      required:
+      - rewardId
+      - contributorId
+      - contributionId
+      - type
+      - method
+      additionalProperties: false
+    RewardDeliveredEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.reward.delivered.v1
+          source:
+            const: /platform/reward-service
+          data:
+            $ref: '#/components/schemas/RewardDeliveredData'
+    SanctionLiftedData:
+      type: object
+      properties:
+        sanctionId:
+          type: string
+          format: uuid
+        subjectType:
+          type: string
+          enum:
+          - PERSON
+          - ORGANISATION
+          - PROJECT
+        subjectId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - WARNING
+          - LEVEL_CAP
+          - PROJECT_SUSPENSION
+          - REMOVAL
+        reason:
+          type: string
+          maxLength: 200
+        liftedAt:
+          type: string
+          format: date-time
+      required:
+      - sanctionId
+      - subjectType
+      - subjectId
+      - type
+      - liftedAt
+      additionalProperties: false
+      description: 'The sanction ended: it expired, was withdrawn, or an appeal was upheld. Published once per sanction,
+        and only when no other sanction of the same type is active on the subject'
+    SanctionLiftedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.trust-safety.sanction-lifted.v1
+          source:
+            const: /platform/trust-safety-service
+          data:
+            $ref: '#/components/schemas/SanctionLiftedData'

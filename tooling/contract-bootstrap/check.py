@@ -2,6 +2,13 @@
 import glob, os, sys, yaml
 root = sys.argv[1]
 fail = 0
+schemas = {}  # (event, service) -> data schema with its references resolved; x-owner names the source
+def resolve(node, all_schemas):
+    if isinstance(node, dict):
+        if "$ref" in node:
+            return resolve(all_schemas[node["$ref"].split("/")[-1]], all_schemas)
+        return {k: resolve(v, all_schemas) for k, v in node.items()}
+    return [resolve(v, all_schemas) for v in node] if isinstance(node, list) else node
 shared = {c["code"] for c in yaml.safe_load(open(f"{root}/contracts/common/errors.yaml"))["codes"]}
 published = {}
 for d in sorted(glob.glob(f"{root}/services/*/contracts")):
@@ -47,12 +54,24 @@ for d in sorted(glob.glob(f"{root}/services/*/contracts")):
     pubs = [c["address"] for c in aa["channels"].values() if c["bindings"]["amqp"]["is"] == "routingKey"]
     subs = [c["address"] for c in aa["channels"].values() if c["bindings"]["amqp"]["is"] == "queue"]
     for a in pubs: published[a] = svc
+    all_schemas = aa["components"]["schemas"]
+    for name, m in aa["components"]["messages"].items():
+        schemas[(name, svc)] = (m["x-owner"], resolve(all_schemas[name + "Data"], all_schemas))
     print(f"ok   {svc}: {nops} operations, {len(own)} service error codes, publishes {len(pubs)}, consumes {len(subs)}")
     globals().setdefault("SUBS", []).extend((svc, a) for a in subs)
 foreign = ("platform.trust-safety.", "platform.achievement.", "platform.lab.")
 for svc, a in SUBS:
     if a not in published and not a.startswith(foreign):
         fail = 1; print(f"FAIL {svc} consumes {a}, which no wave 1 contract publishes")
+# Consumers carry a copy of each event's schema. It must equal the publisher's, or, while the publisher has no
+# contract, the other consumers' copies.
+for name in sorted({n for n, _ in schemas}):
+    copies = {svc: v for (n, svc), v in schemas.items() if n == name}
+    owner = next(iter(copies.values()))[0]
+    source = owner if owner in copies else sorted(copies)[0]
+    for svc, (_, data) in sorted(copies.items()):
+        if data != copies[source][1]:
+            fail = 1; print(f"FAIL {svc}: copy of {name}Data differs from {source}'s")
 ext = sorted({a for _, a in SUBS if a.startswith(foreign)})
 print("events from services without contracts yet:", len(ext)); [print("   ", a) for a in ext]
 sys.exit(fail)
