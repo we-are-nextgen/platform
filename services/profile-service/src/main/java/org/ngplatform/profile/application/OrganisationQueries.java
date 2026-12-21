@@ -25,8 +25,10 @@ public class OrganisationQueries {
         this.organisations = organisations;
     }
 
+    // Its own transaction: on a cache miss Quarkus may run this on another thread, and joining the caller's
+    // transaction from there makes the caller's commit fail now and then.
     @CacheResult(cacheName = CACHE)
-    @Transactional
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
     public OrganisationSummary summary(UUID organisationId) {
         return organisations.findById(organisationId).map(OrganisationSummary::of)
                 .orElseThrow(() -> Errors.notFound(ProfileErrors.ORGANISATION_NOT_FOUND, "No organisation " + organisationId));

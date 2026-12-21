@@ -59,8 +59,10 @@ public class ProjectQueries {
     }
 
     /** The cached part; the key holds every argument after normalising. */
+    // Its own transaction: on a cache miss Quarkus may run this on another thread, and joining the caller's
+    // transaction from there makes the caller's commit fail now and then.
     @CacheResult(cacheName = PUBLIC_LISTING)
-    @Transactional
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
     public SummaryPage listing(@CacheKey String key, String text, UUID domainId, List<UUID> skills,
                                ProjectStatus status, UUID after, int max) {
         List<Project> rows = projects.search(text, domainId, skills, Set.of(status), after, max + 1);

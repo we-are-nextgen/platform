@@ -26,7 +26,7 @@ Instructions for Claude Code and every developer working in this repository. The
 - **Events:** publish only through `Outbox.publish(...)` inside the use case's transaction. Inject both with the module's qualifier, `@PlatformModule("project") Outbox outbox`. Consumers read with `Inbox.read(...)` and handle inside `Inbox.handleOnce(...)` so redeliveries are skipped (LLD 6).
 - **Configuration:** every service sets `platform.context` (for example `project`); limits and periods are configuration with the defaults of LLD section 23 (D40), never constants in code.
 - **Grouped deployment (D37):** service modules share a process, so everything a module owns carries its context: datasource, persistence unit, Flyway location `db/migration/<context>`, channels `<context>-...-events`, message bundle, configuration keys and cache names. `deploy/*` modules add configuration only, never code, and modules never call each other in-process.
-- **Caches:** every cache has an expiry and a maximum size in configuration; start-up fails otherwise (LLD 13).
+- **Caches:** every cache has an expiry and a maximum size in configuration; start-up fails otherwise (LLD 13). A `@CacheResult` method that reads the database uses `@Transactional(REQUIRES_NEW)`, because it may run on another thread than its caller.
 - **Languages:** English only at launch (D38). All user-facing text goes through message bundles; layouts stay right-to-left ready.
 - **Tests:** every use case has unit tests, every endpoint a contract test, every consumer a replay test.
 
