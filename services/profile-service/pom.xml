@@ -30,6 +30,11 @@
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-redis-cache</artifactId>
     </dependency>
+    <!-- per-service extra: linked repository accounts from the Keycloak admin API (LLD 11, 23.3) -->
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-keycloak-admin-rest-client</artifactId>
+    </dependency>
 
     <!-- tests (test scope is not inherited from the starter, so it is listed here) -->
     <dependency>
