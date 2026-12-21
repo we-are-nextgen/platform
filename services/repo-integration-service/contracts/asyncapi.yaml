@@ -137,6 +137,27 @@ channels:
     - repo.profile.retry.1m
     - repo.profile.retry.10m
     x-dead-letter-queue: repo.profile.dlq
+  consumePersonErased:
+    address: platform.profile.person-erased.v1
+    messages:
+      PersonErased:
+        $ref: '#/components/messages/PersonErased'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: repo.profile
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.profile
+    x-retry-queues:
+    - repo.profile.retry.10s
+    - repo.profile.retry.1m
+    - repo.profile.retry.10m
+    x-dead-letter-queue: repo.profile.dlq
 operations:
   publishInstallationChanged:
     action: send
@@ -187,6 +208,13 @@ operations:
     summary: Consumed from profile-service (quorum queue repo.profile, idempotent through the inbox)
     messages:
     - $ref: '#/channels/consumeOrganisationChanged/messages/OrganisationChanged'
+  onPersonErased:
+    action: receive
+    channel:
+      $ref: '#/channels/consumePersonErased'
+    summary: Consumed from profile-service (quorum queue repo.profile, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumePersonErased/messages/PersonErased'
 components:
   messages:
     InstallationChanged:
@@ -244,6 +272,14 @@ components:
       payload:
         $ref: '#/components/schemas/OrganisationChangedEvent'
       x-event-type: platform.profile.organisation-changed.v1
+      x-owner: profile-service
+    PersonErased:
+      name: PersonErased
+      title: PersonErased
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/PersonErasedEvent'
+      x-event-type: platform.profile.person-erased.v1
       x-owner: profile-service
   schemas:
     CloudEventEnvelope:
@@ -621,3 +657,27 @@ components:
             const: /platform/profile-service
           data:
             $ref: '#/components/schemas/OrganisationChangedData'
+    PersonErasedData:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        erasedAt:
+          type: string
+          format: date-time
+      required:
+      - personId
+      - erasedAt
+      additionalProperties: false
+    PersonErasedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.profile.person-erased.v1
+          source:
+            const: /platform/profile-service
+          data:
+            $ref: '#/components/schemas/PersonErasedData'

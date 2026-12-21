@@ -1676,6 +1676,8 @@ components:
         comment:
           type: string
           maxLength: 10000
+        verifierBasis:
+          $ref: '#/components/schemas/VerifierBasis'
         createdAt:
           type: string
           format: date-time
@@ -1685,6 +1687,7 @@ components:
       - verifierId
       - decision
       - confirmedSkillIds
+      - verifierBasis
       - createdAt
       additionalProperties: false
     DisputeCreate:
@@ -1950,3 +1953,11 @@ components:
           - string
           - 'null'
           description: Absent or null on the last page
+    VerifierBasis:
+      type: string
+      enum:
+      - SKILL_LEVEL
+      - VETTED_PROJECT_OWNER
+      description: 'Why the verifier was eligible. SKILL_LEVEL: holds Demonstrated or higher in a claimed skill.
+        VETTED_PROJECT_OWNER: the launch exception, the owner of a project of a VETTED organisation without that
+        skill level. All other eligibility and integrity rules apply to both'

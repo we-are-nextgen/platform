@@ -22,11 +22,11 @@ Contract-first sources for the six core-loop services, written from LLD section 
 
 | Service | Operations | Service error codes | Publishes | Consumes |
 | --- | --- | --- | --- | --- |
-| profile-service | 26 | 15 | 11 | 4 |
-| project-service | 26 | 13 | 7 | 7 |
-| contribution-service | 15 | 14 | 9 | 8 |
+| profile-service | 28 | 15 | 11 | 4 |
+| project-service | 26 | 13 | 7 | 9 |
+| contribution-service | 15 | 14 | 9 | 14 |
 | skill-service | 17 | 6 | 4 | 6 |
-| repo-integration-service | 9 | 8 | 4 | 3 |
+| repo-integration-service | 9 | 8 | 4 | 4 |
 | reward-service | 14 | 9 | 10 | 10 |
 
 ## Conventions in the files
@@ -62,7 +62,7 @@ Contract-first sources for the six core-loop services, written from LLD section 
 
 These are consumed by wave 1 services. Their payloads are defined in the consumers' files and move to the owner's `asyncapi.yaml` when that contract is written:
 
-- trust-safety-service: OrganisationVetted, SanctionApplied, DisputeResolved, CaseResolved, IdentityCheckPassed, IdentityCheckFailed
+- trust-safety-service: OrganisationVetted, SanctionApplied, SanctionLifted, DisputeResolved, CaseResolved, IdentityCheckPassed, IdentityCheckFailed
 - achievement-service: StageCompleted, BadgeAwarded
 - learning-lab-service: DomainPublished (new; to be added to LLD section 19)
 
@@ -76,7 +76,7 @@ CI runs the lint, AsyncAPI, cross-check and oasdiff steps on every pull request 
 | AsyncAPI 3.0 validity | @asyncapi/parser | 6 of 6 valid, no warnings |
 | Lint | Spectral with `common/.spectral.yaml` | no errors, no warnings |
 | Error codes | `check.py` | every code returned is registered, every registered code is returned, statuses match |
-| Event wiring | `check.py` | every consumed event is published by a wave 1 contract or listed above |
+| Event wiring | `check.py` | every consumed event is published by a wave 1 contract or listed above; every copy of an event's schema equals its source |
 | Front-end generation | Orval (fetch client) + `tsc --strict` | 6 of 6 generated and compiled |
 
 Not yet run: the Quarkiverse server and client generators. They run when profile-service, the reference service, is added.

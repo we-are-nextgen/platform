@@ -1933,6 +1933,82 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /internal/v1/people/{personId}/linked-accounts:
+    get:
+      tags:
+      - Internal
+      operationId: getLinkedAccounts
+      summary: Repository accounts linked to a person, read from Keycloak; for evidence matching (contribution-service)
+        and the identity check (trust-safety-service)
+      x-protection:
+        level: service
+      security:
+      - keycloak: []
+      parameters:
+      - name: personId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkedAccounts'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: PROFILE_NOT_FOUND'
+          x-error-codes:
+          - PROFILE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: 'Service unavailable. Codes: DEPENDENCY_UNAVAILABLE'
+          x-error-codes:
+          - DEPENDENCY_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
   /internal/v1/people/by-subject/{subject}/context:
     get:
       tags:
@@ -2844,3 +2920,41 @@ components:
           - string
           - 'null'
           description: Absent or null on the last page
+    LinkedAccountProvider:
+      type: string
+      enum:
+      - GITHUB
+      - GITLAB
+    LinkedAccount:
+      type: object
+      properties:
+        provider:
+          $ref: '#/components/schemas/LinkedAccountProvider'
+        externalAccountId:
+          type: integer
+          format: int64
+          description: The provider's numeric account ID; it does not change when the login is renamed. Match on
+            this, never on login
+        login:
+          type: string
+          maxLength: 200
+      required:
+      - provider
+      - externalAccountId
+      additionalProperties: false
+    LinkedAccounts:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/LinkedAccount'
+      required:
+      - personId
+      - accounts
+      additionalProperties: false
+      description: Empty when nothing is linked. When Keycloak cannot be read the answer is 503, never an empty
+        list, so callers do not mistake an outage for a missing account

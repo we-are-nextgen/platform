@@ -887,6 +887,9 @@ components:
         contributorId:
           type: string
           format: uuid
+        contributionId:
+          type: string
+          format: uuid
         type:
           type: string
           enum:
@@ -903,6 +906,7 @@ components:
       required:
       - rewardId
       - contributorId
+      - contributionId
       - type
       - method
       additionalProperties: false
