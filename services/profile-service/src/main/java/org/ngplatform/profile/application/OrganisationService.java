@@ -4,6 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import org.ngplatform.platform.events.Outbox;
+import org.ngplatform.platform.events.PlatformModule;
 import org.ngplatform.platform.ids.Ids;
 import org.ngplatform.platform.rest.ETags;
 import org.ngplatform.profile.application.Views.MembershipSummaryView;
@@ -47,7 +48,8 @@ public class OrganisationService {
     @Inject
     public OrganisationService(OrganisationRepository organisations, MembershipRepository memberships,
                                AccessLevelRepository accessLevels, IdempotencyStore idempotency,
-                               ProfileAccess access, OrganisationQueries queries, Outbox outbox, Clock clock) {
+                               ProfileAccess access, OrganisationQueries queries,
+                               @PlatformModule("profile") Outbox outbox, Clock clock) {
         this.organisations = organisations;
         this.memberships = memberships;
         this.accessLevels = accessLevels;

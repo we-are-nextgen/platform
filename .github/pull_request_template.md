@@ -13,7 +13,7 @@
 
 - [ ] `./mvnw verify` passes locally
 - [ ] Contract changes are backwards compatible, or the architect approved the breaking change
-- [ ] New error codes are in errors.yaml and in messages/errors_en.properties
+- [ ] New error codes are in errors.yaml and in messages/<context>-errors_en.properties
 - [ ] Events are published through the outbox only; consumers are idempotent (inbox)
 - [ ] No secrets, production values, Terraform or Argo CD changes
 

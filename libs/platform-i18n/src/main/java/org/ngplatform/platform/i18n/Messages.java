@@ -7,7 +7,7 @@ import java.util.Optional;
 import java.util.ResourceBundle;
 
 /**
- * Message lookup in resource bundles on the classpath, for example {@code messages/errors_en.properties}.
+ * Message lookup in resource bundles on the classpath, for example {@code messages/project-errors_en.properties}.
  * Keys follow the message keys in each service's errors.yaml ({@code errors.<context>.<code>}).
  */
 public final class Messages {

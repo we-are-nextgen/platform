@@ -11,7 +11,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ProblemFactoryTest {
 
-    private final ProblemFactory factory = new ProblemFactory("https://errors.example.org", "project");
+    private final ProblemFactory factory = new ProblemFactory("https://errors.example.org",
+            List.of("project", "reward"));
 
     @Test
     void serviceCodeUsesServiceTitleWithArguments() {
@@ -25,6 +26,11 @@ class ProblemFactoryTest {
         assertEquals("PROJECT_NOT_FOUND", p.code());
         assertEquals("abc", p.traceId());
         assertEquals("/api/v1/projects/42", p.instance());
+    }
+
+    @Test
+    void everyModuleOfTheDeploymentHasItsTitles() {
+        assertEquals("The reward was not found", factory.title("REWARD_NOT_FOUND", Locale.ENGLISH));
     }
 
     @Test

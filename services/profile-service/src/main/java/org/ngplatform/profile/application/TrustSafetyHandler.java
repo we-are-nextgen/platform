@@ -4,6 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.jboss.logging.Logger;
 import org.ngplatform.platform.events.Outbox;
+import org.ngplatform.platform.events.PlatformModule;
 import org.ngplatform.profile.application.events.ProfileEvents;
 import org.ngplatform.profile.application.port.IdentityAdmin;
 import org.ngplatform.profile.application.port.OrganisationRepository;
@@ -31,7 +32,8 @@ public class TrustSafetyHandler {
 
     @Inject
     public TrustSafetyHandler(OrganisationRepository organisations, PersonRepository people,
-                              OrganisationQueries queries, IdentityAdmin identity, Outbox outbox, Clock clock) {
+                              OrganisationQueries queries, IdentityAdmin identity,
+                              @PlatformModule("profile") Outbox outbox, Clock clock) {
         this.organisations = organisations;
         this.people = people;
         this.queries = queries;

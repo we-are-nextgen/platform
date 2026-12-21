@@ -12,6 +12,7 @@ import org.jboss.logging.Logger;
 import org.ngplatform.platform.events.CloudEvent;
 import org.ngplatform.platform.events.EventTypes;
 import org.ngplatform.platform.events.Inbox;
+import org.ngplatform.platform.events.PlatformModule;
 import org.ngplatform.project.application.EventHandlers;
 
 import java.nio.charset.StandardCharsets;
@@ -26,10 +27,10 @@ import java.util.UUID;
 @ApplicationScoped
 public class ProjectEventConsumer {
 
-    public static final String REWARD = "reward-events";
-    public static final String PROFILE = "profile-events";
-    public static final String TRUST_SAFETY = "trust-safety-events";
-    public static final String CONTRIBUTION = "contribution-events";
+    public static final String REWARD = "project-reward-events";
+    public static final String PROFILE = "project-profile-events";
+    public static final String TRUST_SAFETY = "project-trust-safety-events";
+    public static final String CONTRIBUTION = "project-contribution-events";
 
     static final String REWARD_COMMITTED = EventTypes.type("reward", "RewardCommitted");
     static final String REWARD_WITHDRAWN = EventTypes.type("reward", "RewardCommitmentWithdrawn");
@@ -48,7 +49,7 @@ public class ProjectEventConsumer {
     private final EventHandlers handlers;
 
     @Inject
-    public ProjectEventConsumer(Inbox inbox, ObjectMapper mapper, EventHandlers handlers) {
+    public ProjectEventConsumer(@PlatformModule("project") Inbox inbox, ObjectMapper mapper, EventHandlers handlers) {
         this.inbox = inbox;
         this.mapper = mapper;
         this.handlers = handlers;

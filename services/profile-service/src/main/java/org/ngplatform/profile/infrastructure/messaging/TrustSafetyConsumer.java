@@ -12,6 +12,7 @@ import org.jboss.logging.Logger;
 import org.ngplatform.platform.events.CloudEvent;
 import org.ngplatform.platform.events.EventTypes;
 import org.ngplatform.platform.events.Inbox;
+import org.ngplatform.platform.events.PlatformModule;
 import org.ngplatform.profile.application.TrustSafetyHandler;
 
 import java.nio.charset.StandardCharsets;
@@ -24,7 +25,7 @@ import java.util.UUID;
 @ApplicationScoped
 public class TrustSafetyConsumer {
 
-    public static final String CHANNEL = "trust-safety-events";
+    public static final String CHANNEL = "profile-trust-safety-events";
     public static final String CONSUMER = "profile.trust-safety";
     static final String ORGANISATION_VETTED = EventTypes.type("trust-safety", "OrganisationVetted");
     static final String SANCTION_APPLIED = EventTypes.type("trust-safety", "SanctionApplied");
@@ -36,7 +37,9 @@ public class TrustSafetyConsumer {
     private final TrustSafetyHandler handler;
 
     @Inject
-    public TrustSafetyConsumer(Inbox inbox, ObjectMapper mapper, TrustSafetyHandler handler) {
+    public TrustSafetyConsumer(
+                               @PlatformModule("profile") Inbox inbox,
+                               ObjectMapper mapper, TrustSafetyHandler handler) {
         this.inbox = inbox;
         this.mapper = mapper;
         this.handler = handler;

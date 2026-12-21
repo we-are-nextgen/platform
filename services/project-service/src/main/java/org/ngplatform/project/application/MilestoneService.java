@@ -5,6 +5,7 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import org.ngplatform.platform.errors.Errors;
 import org.ngplatform.platform.events.Outbox;
+import org.ngplatform.platform.events.PlatformModule;
 import org.ngplatform.platform.ids.Ids;
 import org.ngplatform.project.application.events.ProjectEvents;
 import org.ngplatform.project.application.port.Caller;
@@ -33,7 +34,7 @@ public class MilestoneService {
 
     @Inject
     public MilestoneService(MilestoneRepository milestones, ProjectRepository projects, ProjectAccess access,
-                            Outbox outbox, Clock clock) {
+                            @PlatformModule("project") Outbox outbox, Clock clock) {
         this.milestones = milestones;
         this.projects = projects;
         this.access = access;

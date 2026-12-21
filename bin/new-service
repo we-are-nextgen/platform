@@ -60,7 +60,7 @@ echo "new-service: generating $artifact (package $package, redis $redis)"
 done
 
 # English error titles from contracts/errors.yaml
-messages="$target/src/main/resources/messages/errors_en.properties"
+messages="$target/src/main/resources/messages/$context-errors_en.properties"
 if command -v python3 >/dev/null 2>&1; then
   python3 - "$target/contracts/errors.yaml" "$messages" "$artifact" <<'PY'
 import sys

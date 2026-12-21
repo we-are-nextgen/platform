@@ -4,6 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import org.ngplatform.platform.events.Outbox;
+import org.ngplatform.platform.events.PlatformModule;
 import org.ngplatform.platform.ids.Ids;
 import org.ngplatform.project.application.Views.ProjectView;
 import org.ngplatform.project.application.events.ProjectEvents;
@@ -48,7 +49,7 @@ public class LifecycleService {
     public LifecycleService(ProjectRepository projects, MilestoneRepository milestones,
                             RewardOfferRepository offers, MemberRepository members, ReviewNoteRepository notes,
                             OrganisationDirectory organisations, ProjectAccess access, ProjectService service,
-                            ProjectQueries queries, Outbox outbox, Clock clock) {
+                            ProjectQueries queries, @PlatformModule("project") Outbox outbox, Clock clock) {
         this.projects = projects;
         this.milestones = milestones;
         this.offers = offers;

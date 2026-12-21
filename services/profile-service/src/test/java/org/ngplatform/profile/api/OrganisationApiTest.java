@@ -1,5 +1,6 @@
 package org.ngplatform.profile.api;
 
+import io.quarkus.hibernate.orm.PersistenceUnit;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.quarkus.test.security.oidc.Claim;
@@ -39,7 +40,7 @@ class OrganisationApiTest {
     static String ownerId;
     static String invitationId;
 
-    @Inject
+    @PersistenceUnit("profile")
     EntityManager em;
 
     @Inject
@@ -128,8 +129,8 @@ class OrganisationApiTest {
     void vettingEventIsHandledOnce() {
         String event = TestSupport.trustSafetyEvent("organisation-vetted",
                 "{\"organisationId\":\"" + orgId + "\",\"decision\":\"VETTED\",\"caseId\":\"" + UUID.randomUUID() + "\"}");
-        connector.source("trust-safety-events").send(event);
-        connector.source("trust-safety-events").send(event);
+        connector.source("profile-trust-safety-events").send(event);
+        connector.source("profile-trust-safety-events").send(event);
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
                 given().when().get("/api/v1/organisations/" + orgId).then().body("status", is("VETTED")));
         assertEquals(1, TestSupport.outboxCount(em, "platform.profile.organisation-changed.v1", UUID.fromString(orgId)));
@@ -187,6 +188,6 @@ class OrganisationApiTest {
     @Order(12)
     void outboxRelayPublishesEvents() {
         await().atMost(Duration.ofSeconds(10)).until(() ->
-                !connector.sink("platform-events-out").received().isEmpty());
+                !connector.sink("profile-events-out").received().isEmpty());
     }
 }

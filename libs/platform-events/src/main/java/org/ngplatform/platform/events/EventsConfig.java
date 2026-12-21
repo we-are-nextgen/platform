@@ -5,13 +5,9 @@ import io.smallrye.config.WithDefault;
 
 import java.time.Duration;
 
-/** platform.events.* settings (LLD 6, 8). The service context itself is platform.context. */
+/** platform.events.* settings (LLD 6, 8). They apply to every module in the deployment. */
 @ConfigMapping(prefix = "platform.events")
 public interface EventsConfig {
-
-    /** CloudEvents source; defaults to /platform/&lt;quarkus.application.name&gt;. */
-    @WithDefault("/platform/${quarkus.application.name}")
-    String source();
 
     /** How often the relay runs; read by OutboxRelay's schedule. */
     @WithDefault("0.5s")
