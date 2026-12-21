@@ -13,7 +13,7 @@ public class Application {
     private final UUID id;
     private final UUID projectId;
     private final UUID personId;
-    private final String motivation;
+    private String motivation;
     private final List<UUID> skillIds;
     private ApplicationStatus status;
     private UUID decidedBy;
@@ -81,6 +81,15 @@ public class Application {
     public void withdraw(OffsetDateTime now) {
         requireOpen();
         decide(ApplicationStatus.WITHDRAWN, personId, null, now);
+    }
+
+    /** PersonErased: an open application is withdrawn, and what the person or the owner wrote is removed. */
+    public void erase(OffsetDateTime now) {
+        if (isOpen()) {
+            withdraw(now);
+        }
+        motivation = "";
+        reason = null;
     }
 
     public boolean isOpen() {

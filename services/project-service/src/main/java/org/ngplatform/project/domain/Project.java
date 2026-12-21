@@ -28,6 +28,7 @@ public class Project {
             ProjectStatus.PAUSED);
     /** States in which applications are taken (proposed in LLD 23.2, accepted with D40). */
     public static final Set<ProjectStatus> RECRUITING = EnumSet.of(ProjectStatus.OPEN, ProjectStatus.IN_PROGRESS);
+    private static final String SUSPENDED_PREFIX = "Suspended: ";
     /** Fields the owner may still change once the project is live. */
     private static final Set<ProjectStatus> LIVE = EnumSet.of(ProjectStatus.OPEN, ProjectStatus.IN_PROGRESS,
             ProjectStatus.PAUSED);
@@ -189,8 +190,23 @@ public class Project {
             return null;
         }
         pausedFrom = status;
-        pauseReason = shorten("Suspended: " + (reason == null ? "trust and safety" : reason));
+        pauseReason = shorten(SUSPENDED_PREFIX + (reason == null ? "trust and safety" : reason));
         return moveTo(ProjectStatus.PAUSED, pauseReason);
+    }
+
+    /**
+     * SanctionLifted PROJECT_SUSPENSION: the project may continue. It stays PAUSED until its owner resumes it, since
+     * the team may need to regroup first. Returns false when the project was not suspended.
+     */
+    public boolean liftSuspension() {
+        if (!suspended) {
+            return false;
+        }
+        suspended = false;
+        if (status == ProjectStatus.PAUSED && pauseReason != null && pauseReason.startsWith(SUSPENDED_PREFIX)) {
+            pauseReason = "Suspension lifted";
+        }
+        return true;
     }
 
     /** IN_PROGRESS -> COMPLETED: every milestone SIGNED_OFF. */

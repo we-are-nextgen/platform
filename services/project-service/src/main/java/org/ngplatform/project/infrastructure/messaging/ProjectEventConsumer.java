@@ -36,6 +36,8 @@ public class ProjectEventConsumer {
     static final String ORGANISATION_CHANGED = EventTypes.type("profile", "OrganisationChanged");
     static final String MEMBERSHIP_CHANGED = EventTypes.type("profile", "MembershipChanged");
     static final String SANCTION_APPLIED = EventTypes.type("trust-safety", "SanctionApplied");
+    static final String SANCTION_LIFTED = EventTypes.type("trust-safety", "SanctionLifted");
+    static final String PERSON_ERASED = EventTypes.type("profile", "PersonErased");
     static final String CONTRIBUTION_SUBMITTED = EventTypes.type("contribution", "ContributionSubmitted");
     static final String CONTRIBUTION_ATTESTED = EventTypes.type("contribution", "ContributionAttested");
 
@@ -97,6 +99,10 @@ public class ProjectEventConsumer {
         } else if (SANCTION_APPLIED.equals(type)) {
             handlers.sanctionApplied(d.path("subjectType").asText(), id(d, "subjectId"), d.path("type").asText(),
                     d.path("reason").asText(null));
+        } else if (SANCTION_LIFTED.equals(type)) {
+            handlers.sanctionLifted(d.path("subjectType").asText(), id(d, "subjectId"), d.path("type").asText());
+        } else if (PERSON_ERASED.equals(type)) {
+            handlers.personErased(id(d, "personId"));
         } else if (CONTRIBUTION_SUBMITTED.equals(type) || CONTRIBUTION_ATTESTED.equals(type)) {
             handlers.activity(id(d, "projectId"), e.time() == null ? OffsetDateTime.now() : e.time());
         } else {

@@ -46,6 +46,11 @@ public class JpaApplicationRepository implements ApplicationRepository {
         return list("personId = :owner", Parameters.with("owner", personId), status, after, max);
     }
 
+    @Override
+    public List<Application> allByPerson(UUID personId) {
+        return store.list("personId", personId).stream().map(JpaApplicationRepository::toDomain).toList();
+    }
+
     private List<Application> list(String where, Parameters params, ApplicationStatus status, UUID after, int max) {
         String q = where + " and id > :after" + (status == null ? "" : " and status = :status") + " order by id";
         params.and("after", after == null ? JpaProjectRepository.MIN : after);
@@ -63,7 +68,6 @@ public class JpaApplicationRepository implements ApplicationRepository {
             e.id = a.id();
             e.projectId = a.projectId();
             e.personId = a.personId();
-            e.motivation = a.motivation();
             e.skillIds.addAll(a.skillIds());
             e.createdAt = a.createdAt();
             copy(a, e);
@@ -80,6 +84,7 @@ public class JpaApplicationRepository implements ApplicationRepository {
     }
 
     private static void copy(Application a, ApplicationEntity e) {
+        e.motivation = a.motivation();
         e.status = a.status();
         e.decidedBy = a.decidedBy();
         e.reason = a.reason();
