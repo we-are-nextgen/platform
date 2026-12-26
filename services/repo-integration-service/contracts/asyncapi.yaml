@@ -95,6 +95,27 @@ channels:
     - repo.contribution.retry.1m
     - repo.contribution.retry.10m
     x-dead-letter-queue: repo.contribution.dlq
+  consumeContributionEvidenceAdded:
+    address: platform.contribution.evidence-added.v1
+    messages:
+      ContributionEvidenceAdded:
+        $ref: '#/components/messages/ContributionEvidenceAdded'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: repo.contribution
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.contribution
+    x-retry-queues:
+    - repo.contribution.retry.10s
+    - repo.contribution.retry.1m
+    - repo.contribution.retry.10m
+    x-dead-letter-queue: repo.contribution.dlq
   consumeProjectStateChanged:
     address: platform.project.state-changed.v1
     messages:
@@ -194,6 +215,13 @@ operations:
     summary: Consumed from contribution-service (quorum queue repo.contribution, idempotent through the inbox)
     messages:
     - $ref: '#/channels/consumeContributionSubmitted/messages/ContributionSubmitted'
+  onContributionEvidenceAdded:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeContributionEvidenceAdded'
+    summary: Consumed from contribution-service (quorum queue repo.contribution, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeContributionEvidenceAdded/messages/ContributionEvidenceAdded'
   onProjectStateChanged:
     action: receive
     channel:
@@ -256,6 +284,14 @@ components:
       payload:
         $ref: '#/components/schemas/ContributionSubmittedEvent'
       x-event-type: platform.contribution.submitted.v1
+      x-owner: contribution-service
+    ContributionEvidenceAdded:
+      name: ContributionEvidenceAdded
+      title: ContributionEvidenceAdded
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ContributionEvidenceAddedEvent'
+      x-event-type: platform.contribution.evidence-added.v1
       x-owner: contribution-service
     ProjectStateChanged:
       name: ProjectStateChanged
@@ -566,6 +602,43 @@ components:
             const: /platform/contribution-service
           data:
             $ref: '#/components/schemas/ContributionSubmittedData'
+    ContributionEvidenceAddedData:
+      type: object
+      properties:
+        contributionId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        versionNumber:
+          type: integer
+          format: int32
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/EvidenceRef'
+      required:
+      - contributionId
+      - contributorId
+      - projectId
+      - versionNumber
+      - evidence
+      additionalProperties: false
+    ContributionEvidenceAddedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.contribution.evidence-added.v1
+          source:
+            const: /platform/contribution-service
+          data:
+            $ref: '#/components/schemas/ContributionEvidenceAddedData'
     ProjectStateChangedData:
       type: object
       properties:
