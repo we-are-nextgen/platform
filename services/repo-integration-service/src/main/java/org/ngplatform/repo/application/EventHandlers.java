@@ -30,8 +30,8 @@ public class EventHandlers {
     }
 
     @Transactional
-    public void memberAdded(UUID projectId, UUID personId, ProjectRole role) {
-        readModels.memberAdded(projectId, personId, role);
+    public void memberAdded(UUID projectId, UUID organisationId, UUID personId, ProjectRole role) {
+        readModels.memberAdded(projectId, organisationId, personId, role);
     }
 
     @Transactional

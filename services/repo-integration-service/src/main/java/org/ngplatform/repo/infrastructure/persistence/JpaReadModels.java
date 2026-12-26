@@ -50,16 +50,28 @@ public class JpaReadModels implements ReadModels {
     }
 
     @Override
-    public void memberAdded(UUID projectId, UUID personId, ProjectRole role) {
-        Sql.query(em, "insert into repo.project_member (project_id, person_id, role) values (?1, ?2, ?3) "
-                        + "on conflict (project_id, person_id) do update set role = excluded.role")
-                .setParameter(1, projectId).setParameter(2, personId).setParameter(3, role.name()).executeUpdate();
+    public void memberAdded(UUID projectId, UUID organisationId, UUID personId, ProjectRole role) {
+        Sql.query(em, "insert into repo.project_member (project_id, person_id, role, organisation_id) "
+                        + "values (?1, ?2, ?3, ?4) on conflict (project_id, person_id) do update set "
+                        + "role = excluded.role, organisation_id = coalesce(excluded.organisation_id, "
+                        + "repo.project_member.organisation_id)")
+                .setParameter(1, projectId).setParameter(2, personId).setParameter(3, role.name())
+                .setParameter(4, organisationId, UUID.class).executeUpdate();
     }
 
     @Override
     public void memberRemoved(UUID projectId, UUID personId) {
         Sql.query(em, "delete from repo.project_member where project_id = ?1 and person_id = ?2")
                 .setParameter(1, projectId).setParameter(2, personId).executeUpdate();
+    }
+
+    @Override
+    public Optional<UUID> projectOrganisation(UUID projectId) {
+        return Sql.query(em, "select organisation_id from ("
+                        + "select organisation_id, 0 as source from repo.project_ref where project_id = ?1 "
+                        + "union all select organisation_id, 1 from repo.project_member where project_id = ?1) o "
+                        + "where organisation_id is not null order by source limit 1")
+                .setParameter(1, projectId).getResultList().stream().findFirst().map(Sql::uuid);
     }
 
     @Override

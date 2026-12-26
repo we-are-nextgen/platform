@@ -13,10 +13,48 @@ public interface RepoConfig {
 
     Webhooks webhooks();
 
+    Linking linking();
+
+    Cache cache();
+
     interface Github {
         /** The secret GitHub signs webhooks with; from Vault in production, never in the repository. */
         @WithName("webhook-secret")
         String webhookSecret();
+
+        /** The GitHub App's ID: the issuer of the App's JWTs. */
+        String appId();
+
+        /** The App's private key (PEM, PKCS#1 or PKCS#8); from Vault in production, never in the repository. */
+        String privateKey();
+
+        /** Requests an installation may make per hour (GitHub's limit for installations: 5000). */
+        int requestsPerHour();
+
+        /** The wait announced when GitHub cannot be reached. */
+        java.time.Duration unavailableRetryAfter();
+    }
+
+    interface Linking {
+        /** How long after a project is COMPLETED or ABANDONED its repositories are unlinked (LLD 23.5: 30 days). */
+        java.time.Duration closedProjectUnlinkAfter();
+
+        /** When the closed-project job runs (a cron expression, read by LinkingJobs). */
+        String closedProjectCron();
+
+        /** Repositories unlinked per transaction. */
+        int batchSize();
+    }
+
+    interface Cache {
+        /** repo.installation-token (LLD 23.5: Caffeine, 50 minutes). */
+        Local installationToken();
+
+        interface Local {
+            java.time.Duration expireAfterWrite();
+
+            long maximumSize();
+        }
     }
 
     interface Webhooks {

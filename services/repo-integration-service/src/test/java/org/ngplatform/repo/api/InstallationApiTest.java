@@ -188,8 +188,6 @@ class InstallationApiTest {
     @Order(11)
     @TestSecurity(user = "i-owner", roles = "contributor", augmentors = PlatformIdentityAugmentor.class)
     void operationsOfLaterStepsAreProtectedAndNotBuilt() {
-        given().when().get("/api/v1/projects/" + UUID.randomUUID() + "/repositories").then().statusCode(500)
-                .body("code", is("INTERNAL_ERROR")).body("detail", nullValue());
         given().contentType("application/json").body("{\"contributionId\":\"%s\",\"items\":[]}"
                         .formatted(UUID.randomUUID()))
                 .when().post("/internal/v1/evidence/fetch").then().statusCode(403);

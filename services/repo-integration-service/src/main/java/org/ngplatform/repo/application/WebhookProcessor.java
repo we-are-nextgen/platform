@@ -27,15 +27,17 @@ public class WebhookProcessor {
 
     private final WebhookDeliveries deliveries;
     private final InstallationService installations;
+    private final LinkingService linking;
     private final ObjectMapper mapper;
     private final RepoConfig config;
     private final Clock clock = Clock.systemUTC();
 
     @Inject
-    public WebhookProcessor(WebhookDeliveries deliveries, InstallationService installations, ObjectMapper mapper,
-                            RepoConfig config) {
+    public WebhookProcessor(WebhookDeliveries deliveries, InstallationService installations, LinkingService linking,
+                            ObjectMapper mapper, RepoConfig config) {
         this.deliveries = deliveries;
         this.installations = installations;
+        this.linking = linking;
         this.mapper = mapper;
         this.config = config;
     }
@@ -83,8 +85,9 @@ public class WebhookProcessor {
         JsonNode payload = parse(d.payload());
         return switch (d.event()) {
             case "installation" -> installation(d.action(), payload);
-            // installation_repositories, pull_request, pull_request_review and push come with linking and
-            // evidence fetching; ping and anything else needs no action
+            case "installation_repositories" -> installationRepositories(d.action(), payload);
+            // pull_request, pull_request_review and push come with evidence fetching; ping and anything else
+            // needs no action
             default -> WebhookOutcome.IGNORED;
         };
     }
@@ -93,9 +96,28 @@ public class WebhookProcessor {
         JsonNode installation = required(payload, "installation");
         JsonNode account = required(installation, "account");
         JsonNode sender = payload.path("sender");
-        return installations.fromWebhook(action, required(installation, "id").asLong(),
-                required(account, "login").asText(), required(account, "type").asText(),
-                sender.hasNonNull("id") ? sender.get("id").asLong() : null);
+        long id = required(installation, "id").asLong();
+        WebhookOutcome outcome = installations.fromWebhook(action, id, required(account, "login").asText(),
+                required(account, "type").asText(), sender.hasNonNull("id") ? sender.get("id").asLong() : null);
+        if ("deleted".equals(action)) {
+            // the App is gone from the account: every repository it gave access to is lost
+            linking.accessLost(id, null);
+        }
+        return outcome;
+    }
+
+    private WebhookOutcome installationRepositories(String action, JsonNode payload) {
+        if (!"removed".equals(action)) {
+            // added repositories become available to link; nothing to keep
+            return WebhookOutcome.IGNORED;
+        }
+        long id = required(required(payload, "installation"), "id").asLong();
+        List<Long> removed = new java.util.ArrayList<>();
+        payload.path("repositories_removed").forEach(r -> removed.add(required(r, "id").asLong()));
+        if (!removed.isEmpty()) {
+            linking.accessLost(id, removed);
+        }
+        return WebhookOutcome.PROCESSED;
     }
 
     private JsonNode parse(String payload) {
