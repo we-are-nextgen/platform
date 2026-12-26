@@ -1,32 +1,39 @@
 #!/bin/sh
 # Creates a new service from the platform service archetype (LLD 11).
 #
-#   bin/new-service <context> [--redis]
+#   bin/new-service <name> [--context <context>] [--redis]
 #
-#   context   the service's context, for example "project" -> services/project-service,
-#             package org.ngplatform.project, events platform.project.*.v1
+#   name      the service, for example "project" -> services/project-service
+#   --context the context, when it differs from the name: "repo-integration --context repo" gives
+#             services/repo-integration-service, package org.ngplatform.repo, events platform.repo.*.v1
+#             and everything the module owns named repo (D37). Defaults to the name.
 #   --redis   add Redis for shared caches (D32)
 #
-# Contract first: services/<context>-service/contracts/openapi.yaml must exist. Existing files are never
+# Contract first: services/<name>-service/contracts/openapi.yaml must exist. Existing files are never
 # overwritten, so the real contracts stay as they are.
 set -eu
 
-usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+usage() { sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 [ $# -ge 1 ] || usage
-context=$1; shift
+name=$1; shift
+context=$name
 redis=false
-for arg in "$@"; do
-  case $arg in
+while [ $# -gt 0 ]; do
+  case $1 in
     --redis) redis=true ;;
+    --context) [ $# -ge 2 ] || usage; context=$2; shift ;;
     *) usage ;;
   esac
+  shift
 done
-case $context in
-  *[!a-z0-9-]* | -* | *- | "") echo "new-service: context must be lower case letters, digits and hyphens" >&2; exit 1 ;;
-esac
+for word in "$name" "$context"; do
+  case $word in
+    *[!a-z0-9-]* | -* | *- | "") echo "new-service: names must be lower case letters, digits and hyphens" >&2; exit 1 ;;
+  esac
+done
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-artifact="$context-service"
+artifact="$name-service"
 package="org.ngplatform.$(echo "$context" | tr -d '-')"
 target="$root/services/$artifact"
 
@@ -45,7 +52,7 @@ echo "new-service: installing the archetype $version"
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-echo "new-service: generating $artifact (package $package, redis $redis)"
+echo "new-service: generating $artifact (context $context, package $package, redis $redis)"
 (cd "$tmp" && "$root/mvnw" -B -q archetype:generate \
   -DarchetypeGroupId=org.ngplatform -DarchetypeArtifactId=platform-service-archetype -DarchetypeVersion="$version" \
   -DgroupId=org.ngplatform -DartifactId="$artifact" -Dversion="$version" -Dpackage="$package" \

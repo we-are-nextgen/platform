@@ -25,6 +25,7 @@
     <module>services/profile-service</module>
     <module>services/project-service</module>
     <module>services/contribution-service</module>
+    <module>services/repo-integration-service</module>
     <!-- deployments: group service modules, configuration only (LLD 22, D37) -->
     <module>deploy/core-app</module>
   </modules>
