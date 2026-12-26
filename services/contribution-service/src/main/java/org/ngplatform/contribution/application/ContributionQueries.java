@@ -17,6 +17,8 @@ import org.ngplatform.contribution.domain.ProjectMembership;
 import org.ngplatform.platform.errors.Errors;
 import org.ngplatform.platform.errors.SharedErrorCodes;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -28,14 +30,19 @@ public class ContributionQueries {
     private final ProjectDirectory projects;
     private final ContributionAccess access;
     private final ContributionViews views;
+    private final AttestationService attestations;
+    private final ContributionConfig config;
 
     @Inject
     public ContributionQueries(ContributionRepository contributions, ProjectDirectory projects,
-                               ContributionAccess access, ContributionViews views) {
+                               ContributionAccess access, ContributionViews views,
+                               AttestationService attestations, ContributionConfig config) {
         this.contributions = contributions;
         this.projects = projects;
         this.access = access;
         this.views = views;
+        this.attestations = attestations;
+        this.config = config;
     }
 
     /** x-protection signed-in: the caller's own records. */
@@ -78,17 +85,33 @@ public class ContributionQueries {
     }
 
     /**
-     * x-protection signed-in, eligible verifiers: SUBMITTED records of projects the caller owns or maintains,
-     * other than the caller's own. Whether the caller is eligible for a particular record (skill level, shared
-     * organisations, funders, quota) is checked when deciding.
+     * x-protection signed-in, eligible verifiers: SUBMITTED records of projects the caller owns or maintains, other
+     * than the caller's own, that the caller may decide on (see {@link AttestationService#mayDecide}). Candidates
+     * are read in batches until the page is full; the scan stops after a few batches and hands out a cursor, so a
+     * long run of records the caller may not decide on cannot make one request slow.
      */
     @Transactional
     public Page<QueueItem> attestationQueue(Caller caller, String cursor, Integer limit) {
         UUID person = caller.personId();
         int max = Cursors.limit(limit);
-        Page<Contribution> page = Cursors.page(contributions.awaitingDecision(person, Cursors.decode(cursor),
-                max + 1), max, Contribution::id);
-        Map<UUID, ContributionVersion> versions = contributions.currentVersions(page.items());
-        return page.map(c -> new QueueItem(c, versions.get(c.id())));
+        UUID after = Cursors.decode(cursor);
+        List<QueueItem> found = new ArrayList<>();
+        for (int round = 0; round < config.attestation().queueScanBatches(); round++) {
+            List<Contribution> batch = contributions.awaitingDecision(person, after, max + 1);
+            Map<UUID, ContributionVersion> versions = contributions.currentVersions(batch);
+            for (Contribution c : batch) {
+                after = c.id();
+                if (attestations.mayDecide(c, versions.get(c.id()), person)) {
+                    found.add(new QueueItem(c, versions.get(c.id())));
+                    if (found.size() > max) {
+                        return Cursors.page(found, max, i -> i.contribution().id());
+                    }
+                }
+            }
+            if (batch.size() <= max) {
+                return new Page<>(found, null);
+            }
+        }
+        return new Page<>(found, Cursors.encode(after));
     }
 }

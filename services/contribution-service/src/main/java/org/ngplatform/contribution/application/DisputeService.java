@@ -10,6 +10,7 @@ import org.ngplatform.contribution.application.port.Caller;
 import org.ngplatform.contribution.application.port.ContributionRepository;
 import org.ngplatform.contribution.application.port.DisputeRepository;
 import org.ngplatform.contribution.application.port.ProjectDirectory;
+import org.ngplatform.contribution.application.port.SummaryCache;
 import org.ngplatform.contribution.domain.Contribution;
 import org.ngplatform.contribution.domain.ContributionErrors;
 import org.ngplatform.contribution.domain.Dispute;
@@ -38,18 +39,21 @@ public class DisputeService {
     private final AttestationRepository attestations;
     private final ProjectDirectory projects;
     private final ContributionAccess access;
+    private final SummaryCache summaries;
     private final Outbox outbox;
     private final Clock clock;
 
     @Inject
     public DisputeService(ContributionRepository contributions, DisputeRepository disputes,
                           AttestationRepository attestations, ProjectDirectory projects, ContributionAccess access,
+                          SummaryCache summaries,
                           @PlatformModule("contribution") Outbox outbox, Clock clock) {
         this.contributions = contributions;
         this.disputes = disputes;
         this.attestations = attestations;
         this.projects = projects;
         this.access = access;
+        this.summaries = summaries;
         this.outbox = outbox;
         this.clock = clock;
     }
@@ -75,6 +79,7 @@ public class DisputeService {
         Dispute d = Dispute.open(Ids.newId(), c.id(), person, reason.strip(), OffsetDateTime.now(clock));
         disputes.add(d);
         contributions.save(c);
+        summaries.evictAfterCommit(c.contributorId());
         outbox.publish(ContributionEvents.DISPUTED, c.id(), new ContributionEvents.ContributionDisputed(c.id(),
                 c.contributorId(), c.projectId(), d.id(), person));
         return d;
@@ -92,6 +97,7 @@ public class DisputeService {
         Contribution c = contributions.findById(d.contributionId()).orElseThrow();
         if (c.disputeResolved(upheld, contributions.evidence(c.id()))) {
             contributions.save(c);
+            summaries.evictAfterCommit(c.contributorId());
         }
         outbox.publish(ContributionEvents.DISPUTE_RESOLVED, c.id(), new ContributionEvents.ContributionDisputeResolved(
                 c.id(), c.contributorId(), d.id(), outcome.status(), c.status()));

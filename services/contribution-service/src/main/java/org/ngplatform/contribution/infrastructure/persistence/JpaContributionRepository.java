@@ -3,6 +3,7 @@ package org.ngplatform.contribution.infrastructure.persistence;
 import io.quarkus.panache.common.Parameters;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import org.ngplatform.contribution.application.Views;
 import org.ngplatform.contribution.application.port.ContributionRepository;
 import org.ngplatform.contribution.domain.Contribution;
 import org.ngplatform.contribution.domain.ContributionStatus;
@@ -242,6 +243,17 @@ public class JpaContributionRepository implements ContributionRepository {
                 .and("after", after == null ? MIN : after)
                 .and("roles", List.of(ProjectRole.OWNER, ProjectRole.MAINTAINER));
         return page(q, p, max);
+    }
+
+    @Override
+    public Views.PersonSummary summary(UUID personId) {
+        Object[] r = (Object[]) store.getEntityManager().createNativeQuery("""
+                        select count(*), count(*) filter (where level = 2), count(*) filter (where level = 3),
+                          count(distinct project_id), max(verified_at)
+                        from contribution.contribution where contributor_id = ?1 and status = 'VERIFIED'""")
+                .setParameter(1, personId).getSingleResult();
+        return new Views.PersonSummary(personId, ((Number) r[0]).intValue(), ((Number) r[1]).intValue(),
+                ((Number) r[2]).intValue(), ((Number) r[3]).intValue(), JpaAttestations.time(r[4]));
     }
 
     @Override

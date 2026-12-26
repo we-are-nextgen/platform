@@ -1,5 +1,6 @@
 package org.ngplatform.contribution.application.port;
 
+import org.ngplatform.contribution.application.Views;
 import org.ngplatform.contribution.domain.Contribution;
 import org.ngplatform.contribution.domain.ContributionStatus;
 import org.ngplatform.contribution.domain.ContributionVersion;
@@ -67,6 +68,9 @@ public interface ContributionRepository {
      * own, ordered by ID.
      */
     List<Contribution> awaitingDecision(UUID verifierId, UUID after, int max);
+
+    /** Counts of the person's VERIFIED records, for the internal summary. */
+    Views.PersonSummary summary(UUID personId);
 
     /** A person's records in the status with one of the visibilities, ordered by ID. */
     List<Contribution> listVisible(UUID contributorId, ContributionStatus status, Set<Visibility> visibilities,

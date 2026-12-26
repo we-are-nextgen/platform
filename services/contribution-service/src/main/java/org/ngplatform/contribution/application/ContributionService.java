@@ -10,6 +10,7 @@ import org.ngplatform.contribution.application.port.Caller;
 import org.ngplatform.contribution.application.port.ContributionRepository;
 import org.ngplatform.contribution.application.port.IdempotencyStore;
 import org.ngplatform.contribution.application.port.ProjectDirectory;
+import org.ngplatform.contribution.application.port.SummaryCache;
 import org.ngplatform.contribution.domain.Contribution;
 import org.ngplatform.contribution.domain.ContributionErrors;
 import org.ngplatform.contribution.domain.ContributionType;
@@ -43,6 +44,7 @@ public class ContributionService {
     private final IdempotencyStore idempotency;
     private final ContributionAccess access;
     private final ContributionViews views;
+    private final SummaryCache summaries;
     private final ContributionConfig config;
     private final Outbox outbox;
     private final Clock clock;
@@ -50,13 +52,14 @@ public class ContributionService {
     @Inject
     public ContributionService(ContributionRepository contributions, ProjectDirectory projects,
                                IdempotencyStore idempotency, ContributionAccess access, ContributionViews views,
-                               ContributionConfig config,
+                               SummaryCache summaries, ContributionConfig config,
                                @PlatformModule("contribution") Outbox outbox, Clock clock) {
         this.contributions = contributions;
         this.projects = projects;
         this.idempotency = idempotency;
         this.access = access;
         this.views = views;
+        this.summaries = summaries;
         this.config = config;
         this.outbox = outbox;
         this.clock = clock;
@@ -146,6 +149,7 @@ public class ContributionService {
         Contribution c = access.own(id, caller);
         c.withdraw();
         contributions.save(c);
+        summaries.evictAfterCommit(c.contributorId());
         outbox.publish(ContributionEvents.WITHDRAWN, c.id(),
                 new ContributionEvents.ContributionWithdrawn(c.id(), c.contributorId(), c.projectId()));
         return views.of(c, caller);
