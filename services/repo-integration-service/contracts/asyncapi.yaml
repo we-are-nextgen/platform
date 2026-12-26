@@ -553,6 +553,7 @@ components:
           - REVIEW
           - COMMIT
           - COMMIT_RANGE
+          - ISSUE
         externalId:
           description: 'The item in the linked repository, by kind: PULL_REQUEST the pull request number (42); REVIEW the pull request number and the review ID (42/1849302211); COMMIT the full commit SHA; COMMIT_RANGE two full SHAs in GitHub compare notation (base...head); ISSUE the issue number. Webhook facts are matched to evidence on the linked repository and this value (externalRef), so both services use exactly these forms'
           type: string
@@ -572,10 +573,23 @@ components:
           - CLOSED
           - APPROVED
           - COMMITTED
+          - UNAVAILABLE
+          description: 'UNAVAILABLE: the item could not be read; unavailableReason says why, and there is no author'
+        unavailableReason:
+          type: string
+          enum:
+          - NOT_FOUND
+          - ACCESS_LOST
+          - NOT_LINKED
+          - INVALID_REFERENCE
+          description: 'Only with state UNAVAILABLE. NOT_FOUND: no such item in the repository; ACCESS_LOST: the
+            installation no longer reaches the repository; NOT_LINKED: the repository ID names no linked repository;
+            INVALID_REFERENCE: the reference does not have the form of its kind'
         url:
           type: string
           format: uri
           maxLength: 2000
+          description: Always set, except with state UNAVAILABLE when the repository is not known (NOT_LINKED)
         fetchedAt:
           type: string
           format: date-time
@@ -585,7 +599,6 @@ components:
       - kind
       - externalId
       - state
-      - url
       - fetchedAt
       additionalProperties: false
     RepositoryEvidenceFetchedEvent:
@@ -879,6 +892,13 @@ components:
         erasedAt:
           type: string
           format: date-time
+        linkedAccountIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'The numeric IDs of the GitHub accounts the person had linked, read before the account was
+            deleted, so repo-integration-service can erase the GitHub data it holds about them. Empty when none'
       required:
       - personId
       - erasedAt
