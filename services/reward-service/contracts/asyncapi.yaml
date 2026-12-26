@@ -1458,6 +1458,13 @@ components:
         erasedAt:
           type: string
           format: date-time
+        linkedAccountIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'The numeric IDs of the GitHub accounts the person had linked, read before the account was
+            deleted, so repo-integration-service can erase the GitHub data it holds about them. Empty when none'
       required:
       - personId
       - erasedAt
