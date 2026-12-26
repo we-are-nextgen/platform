@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Against a real RabbitMQ: each module publishes to its own exchange, and one event from another service reaches the
- * queues of both modules. A message nobody can read ends in the dead letter queue of each.
+ * queues of every module. A message nobody can read ends in the dead letter queue of each.
  */
 @QuarkusTest
 @TestProfile(CoreAppBrokerTest.RealBroker.class)
@@ -44,10 +44,12 @@ class CoreAppBrokerTest {
             Map<String, String> config = new HashMap<>();
             config.put("quarkus.rabbitmq.devservices.enabled", "true");
             for (String in : List.of("profile-trust-safety", "project-reward", "project-profile",
-                    "project-trust-safety", "project-contribution")) {
+                    "project-trust-safety", "project-contribution", "contribution-project", "contribution-repo",
+                    "contribution-profile", "contribution-skill", "contribution-trust-safety",
+                    "contribution-reward")) {
                 config.put("mp.messaging.incoming." + in + "-events.connector", "smallrye-rabbitmq");
             }
-            for (String out : List.of("profile", "project")) {
+            for (String out : List.of("profile", "project", "contribution")) {
                 config.put("mp.messaging.outgoing." + out + "-events-out.connector", "smallrye-rabbitmq");
             }
             return config;
@@ -72,6 +74,9 @@ class CoreAppBrokerTest {
 
     @PersistenceUnit("project")
     EntityManager project;
+
+    @PersistenceUnit("contribution")
+    EntityManager contribution;
 
     @Test
     void ownExchangesOutAndOwnQueuesIn() throws Exception {
@@ -112,12 +117,13 @@ class CoreAppBrokerTest {
                                      "reason":"Check"}}
                             """.formatted(eventId, type, OffsetDateTime.now(), UUID.randomUUID(), UUID.randomUUID())
                             .getBytes(StandardCharsets.UTF_8));
-            for (EntityManager em : List.of(profile, project)) {
+            for (EntityManager em : List.of(profile, project, contribution)) {
                 await().atMost(Duration.ofSeconds(15)).until(() -> handled(em, eventId) == 1);
             }
 
             channel.basicPublish("platform.trust-safety", type, null, "not an event".getBytes(StandardCharsets.UTF_8));
-            for (String queue : List.of("profile.trust-safety.dlq", "project.trust-safety.dlq")) {
+            for (String queue : List.of("profile.trust-safety.dlq", "project.trust-safety.dlq",
+                    "contribution.trust-safety.dlq")) {
                 await().atMost(Duration.ofSeconds(15)).until(() -> channel.basicGet(queue, true) != null);
             }
         }
