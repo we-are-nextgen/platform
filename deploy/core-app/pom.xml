@@ -26,6 +26,11 @@
       <artifactId>project-service</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <dependency>
+      <groupId>org.ngplatform</groupId>
+      <artifactId>contribution-service</artifactId>
+      <version>${project.version}</version>
+    </dependency>
 
     <!-- tests (test scope is not inherited from the starter, so it is listed here) -->
     <dependency>
