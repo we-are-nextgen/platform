@@ -50,6 +50,9 @@ class CoreAppTest {
     @PersistenceUnit("project")
     EntityManager project;
 
+    @PersistenceUnit("contribution")
+    EntityManager contribution;
+
     @Inject
     @Any
     InMemoryConnector connector;
@@ -63,9 +66,10 @@ class CoreAppTest {
 
     @Test
     @Order(1)
-    void startsWithBothModules() {
+    void startsWithAllModules() {
         given().when().get("/q/health/ready").then().statusCode(200).body("status", is("UP"));
-        assertEquals(List.of("profile", "project"), outboxes.stream().map(Outbox::context).sorted().toList());
+        assertEquals(List.of("contribution", "profile", "project"),
+                outboxes.stream().map(Outbox::context).sorted().toList());
     }
 
     @Test
@@ -104,17 +108,20 @@ class CoreAppTest {
     @Test
     @Order(5)
     @TestSecurity(user = "core-owner", roles = "contributor", augmentors = PlatformIdentityAugmentor.class)
-    void errorTitlesOfBothModules() {
+    void errorTitlesOfEachModule() {
         given().when().get("/api/v1/projects/" + UUID.randomUUID()).then().statusCode(404)
                 .body("code", is("PROJECT_NOT_FOUND"))
                 .body("title", is("No project with this ID, or it is not visible to the caller"));
         given().when().get("/api/v1/people/" + UUID.randomUUID()).then().statusCode(404)
                 .body("code", is("PROFILE_NOT_FOUND"))
                 .body("title", is("No person with this ID, or the profile is not public"));
+        given().when().get("/api/v1/contributions/" + UUID.randomUUID()).then().statusCode(404)
+                .body("code", is("CONTRIBUTION_NOT_FOUND"))
+                .body("title", is("No contribution with this ID, or it is not visible to the caller"));
     }
 
     /**
-     * The same SanctionApplied reaches both modules' queues: each records it in its own inbox, and
+     * The same SanctionApplied reaches each module's queue: each records it in its own inbox, and
      * neither blocks the other. Everything published so far left through its own module's channel.
      */
     @Test
@@ -129,20 +136,52 @@ class CoreAppTest {
                 """.formatted(eventId, OffsetDateTime.now(), UUID.randomUUID(), projectId);
         connector.source("profile-trust-safety-events").send(sanction);
         connector.source("project-trust-safety-events").send(sanction);
+        connector.source("contribution-trust-safety-events").send(sanction);
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
             assertEquals(List.of("profile.trust-safety"), consumers(profile, eventId));
             assertEquals(List.of("project.trust-safety"), consumers(project, eventId));
+            assertEquals(List.of("contribution.trust-safety"), consumers(contribution, eventId));
         });
 
         outboxes.forEach(o -> QuarkusTransaction.requiringNew().run(() ->
                 o.publish("ModuleChecked", projectId, Map.of("module", o.context()))));
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
-            assertEquals(0, unsent(profile) + unsent(project));
+            assertEquals(0, unsent(profile) + unsent(project) + unsent(contribution));
             assertOnly("profile");
             assertOnly("project");
+            assertOnly("contribution");
         });
         assertEquals(0, foreign(profile, "profile"));
         assertEquals(0, foreign(project, "project"));
+        assertEquals(0, foreign(contribution, "contribution"));
+    }
+
+    /**
+     * Modules meet only through events: what project published reaches contribution's queue (forwarded here, as
+     * the broker would), and contribution then knows the owner as a member of the project. The project is still a
+     * draft, so contribution answers PROJECT_NOT_ACTIVE, not NOT_PROJECT_MEMBER.
+     */
+    @Test
+    @Order(7)
+    void projectEventsReachContribution() {
+        connector.sink("project-events-out").received()
+                .forEach(m -> connector.source("contribution-project-events").send(m.getPayload()));
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertEquals(1L, ((Number) tx(() -> contribution
+                .createNativeQuery("select count(*) from contribution.project_member_ref where project_id = ?1 "
+                        + "and role = 'OWNER' and active").setParameter(1, UUID.fromString(projectId))
+                .getSingleResult())).longValue()));
+    }
+
+    @Test
+    @Order(8)
+    @TestSecurity(user = "core-owner", roles = "contributor", augmentors = PlatformIdentityAugmentor.class)
+    void contributionKnowsTheProjectTeamFromEvents() {
+        given().contentType(ContentType.JSON).header("Idempotency-Key", UUID.randomUUID())
+                .body(Map.of("projectId", projectId, "type", "CODE", "title", "Grouped work",
+                        "scope", "Joined the contribution module to the grouped deployment",
+                        "skillIds", List.of(UUID.randomUUID().toString())))
+                .when().post("/api/v1/contributions").then().statusCode(409).body("code", is("PROJECT_NOT_ACTIVE"));
+        given().when().get("/api/v1/me/contributions").then().statusCode(200).body("items", hasSize(0));
     }
 
     private void assertOnly(String context) {
