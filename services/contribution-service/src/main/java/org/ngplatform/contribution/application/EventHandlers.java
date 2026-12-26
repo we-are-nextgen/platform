@@ -6,6 +6,7 @@ import org.ngplatform.contribution.application.port.ContributionRepository;
 import org.ngplatform.contribution.application.port.OrganisationDirectory;
 import org.ngplatform.contribution.application.port.PeopleDirectory;
 import org.ngplatform.contribution.application.port.ProjectDirectory;
+import org.ngplatform.contribution.application.port.SummaryCache;
 import org.ngplatform.contribution.domain.ProjectMembership;
 import org.ngplatform.contribution.domain.ProjectRole;
 import org.ngplatform.contribution.domain.ProjectSnapshot;
@@ -27,14 +28,16 @@ public class EventHandlers {
     private final PeopleDirectory people;
     private final OrganisationDirectory organisations;
     private final ContributionRepository contributions;
+    private final SummaryCache summaries;
 
     @Inject
     public EventHandlers(ProjectDirectory projects, PeopleDirectory people, OrganisationDirectory organisations,
-                         ContributionRepository contributions) {
+                         ContributionRepository contributions, SummaryCache summaries) {
         this.projects = projects;
         this.people = people;
         this.organisations = organisations;
         this.contributions = contributions;
+        this.summaries = summaries;
     }
 
     /** ProjectStateChanged: the project's current state and organisation. */
@@ -74,6 +77,7 @@ public class EventHandlers {
     public void personErased(UUID personId) {
         contributions.anonymise(personId, Ids.newId());
         people.forget(personId);
+        summaries.evictAfterCommit(personId);
     }
 
     // ---------- skill-service

@@ -21,6 +21,8 @@ public interface ContributionConfig {
 
     Integrity integrity();
 
+    Cache cache();
+
     interface Submission {
 
         /** Submissions per contributor in one period (LLD 23.3 rate limit: 20 a day). */
@@ -51,6 +53,26 @@ public interface ContributionConfig {
         /** Characters of scope a level 2 attestation needs (LLD 23.3 quality rule: 50). */
         @WithDefault("50")
         int minScopeLength();
+
+        /**
+         * Batches of candidates (a page and one more each) the attestation queue reads per request before it hands
+         * out a cursor, so records the caller may not decide on cannot make one request slow.
+         */
+        @WithDefault("5")
+        int queueScanBatches();
+    }
+
+    /** In-process caches; no defaults, so start-up fails when a setting is missing (LLD 13). */
+    interface Cache {
+
+        Local verifierEligibility();
+
+        interface Local {
+
+            Duration expireAfterWrite();
+
+            long maximumSize();
+        }
     }
 
     interface Integrity {

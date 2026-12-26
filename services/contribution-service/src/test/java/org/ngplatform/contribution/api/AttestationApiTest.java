@@ -209,10 +209,11 @@ class AttestationApiTest {
     @Test
     @Order(7)
     @TestSecurity(user = "a-owner", roles = "contributor", augmentors = PlatformIdentityAugmentor.class)
-    void theQueueHoldsSubmittedRecordsOfTheProjectsTheCallerVerifies() {
+    void theQueueHoldsTheRecordsTheCallerMayDecideOn() {
+        // the owner may decide in the vetted project (launch exception), not yet in the unvetted one
         given().when().get("/api/v1/me/attestation-queue?limit=100").then().statusCode(200)
                 .body("items.contributionId", hasItem(ids.get("first")))
-                .body("items.contributionId", hasItem(ids.get("capped")))
+                .body("items.contributionId", not(hasItem(ids.get("capped"))))
                 .body("items.find { it.contributionId == '%s' }.title".formatted(ids.get("first")), is("First"));
     }
 
@@ -345,6 +346,8 @@ class AttestationApiTest {
     @TestSecurity(user = "a-owner", roles = "contributor", augmentors = PlatformIdentityAugmentor.class)
     @OidcSecurity(claims = @Claim(key = "acr", value = "step-up"))
     void contributionsToAnUnvettedOrganisationsProjectStayAtLevelOne() {
+        // with a skill level the owner may decide there (a new version would be needed to see it before the
+        // eligibility cache expires; deciding always checks afresh)
         decide(ids.get("capped"), attest()).statusCode(403).body("code", is("VERIFIER_NOT_ELIGIBLE"))
                 .body("detail", containsString("not vetted"));
     }

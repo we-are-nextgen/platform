@@ -8,11 +8,13 @@ import org.ngplatform.contribution.application.port.AttestationRepository;
 import org.ngplatform.contribution.application.port.AttestationRepository.Reciprocity;
 import org.ngplatform.contribution.application.port.Caller;
 import org.ngplatform.contribution.application.port.ContributionRepository;
+import org.ngplatform.contribution.application.port.EligibilityCache;
 import org.ngplatform.contribution.application.port.IdempotencyStore;
 import org.ngplatform.contribution.application.port.IntegrityFlagRepository;
 import org.ngplatform.contribution.application.port.OrganisationDirectory;
 import org.ngplatform.contribution.application.port.PeopleDirectory;
 import org.ngplatform.contribution.application.port.ProjectDirectory;
+import org.ngplatform.contribution.application.port.SummaryCache;
 import org.ngplatform.contribution.domain.Attestation;
 import org.ngplatform.contribution.domain.AttestationDecision;
 import org.ngplatform.contribution.domain.AttestationRules;
@@ -26,6 +28,7 @@ import org.ngplatform.contribution.domain.IntegrityFlagKind;
 import org.ngplatform.contribution.domain.ProjectSnapshot;
 import org.ngplatform.contribution.domain.VerifierBasis;
 import org.ngplatform.platform.errors.Errors;
+import org.ngplatform.platform.errors.PlatformException;
 import org.ngplatform.platform.events.Outbox;
 import org.ngplatform.platform.events.PlatformModule;
 import org.ngplatform.platform.ids.Ids;
@@ -65,6 +68,8 @@ public class AttestationService {
     private final OrganisationDirectory organisations;
     private final IdempotencyStore idempotency;
     private final ContributionAccess access;
+    private final EligibilityCache eligibility;
+    private final SummaryCache summaries;
     private final ContributionConfig config;
     private final Outbox outbox;
     private final Clock clock;
@@ -73,7 +78,8 @@ public class AttestationService {
     public AttestationService(ContributionRepository contributions, AttestationRepository attestations,
                               IntegrityFlagRepository flags, ProjectDirectory projects, PeopleDirectory people,
                               OrganisationDirectory organisations, IdempotencyStore idempotency,
-                              ContributionAccess access, ContributionConfig config,
+                              ContributionAccess access, EligibilityCache eligibility, SummaryCache summaries,
+                              ContributionConfig config,
                               @PlatformModule("contribution") Outbox outbox, Clock clock) {
         this.contributions = contributions;
         this.attestations = attestations;
@@ -83,6 +89,8 @@ public class AttestationService {
         this.organisations = organisations;
         this.idempotency = idempotency;
         this.access = access;
+        this.eligibility = eligibility;
+        this.summaries = summaries;
         this.config = config;
         this.outbox = outbox;
         this.clock = clock;
@@ -145,6 +153,7 @@ public class AttestationService {
         contributions.save(c);
 
         if (decision == AttestationDecision.ATTEST) {
+            summaries.evictAfterCommit(c.contributorId());
             if (reciprocal) {
                 raise(c, a, IntegrityFlagKind.RECIPROCITY, Map.of("attestations", reciprocity.total() + 1,
                         "windowDays", config.integrity().reciprocity().window().toDays()), now);
@@ -162,6 +171,25 @@ public class AttestationService {
         }
         idempotency.remember(idempotencyKey, ATTEST_OPERATION, caller.subject(), a.id());
         return a;
+    }
+
+    /**
+     * For the attestation queue: whether the person may decide on the record at all (eligibility for
+     * REQUEST_CHANGES, which leaves out the quota and sponsor independence, as a rejection is still possible).
+     * Cached per verifier, record and version; deciding checks everything again.
+     */
+    public boolean mayDecide(Contribution c, ContributionVersion version, UUID verifier) {
+        return eligibility.eligible(verifier, c.id(), version.number(), () -> {
+            try {
+                UUID organisationId = projects.project(c.projectId()).map(ProjectSnapshot::organisationId)
+                        .orElse(null);
+                AttestationRules.eligibility(facts(c, version, verifier, organisationId,
+                        OffsetDateTime.now(clock)), AttestationDecision.REQUEST_CHANGES);
+                return true;
+            } catch (PlatformException notEligible) {
+                return false;
+            }
+        });
     }
 
     private VerifierFacts facts(Contribution c, ContributionVersion version, UUID verifier, UUID organisationId,
