@@ -75,6 +75,8 @@ class ProjectLifecycleApiTest {
                 .extract().path("id");
         given().contentType(ContentType.JSON).header("Idempotency-Key", KEY).body(body)
                 .when().post("/api/v1/projects").then().body("id", is(projectId));
+        // the owner is announced once, also when the create is retried
+        assertEquals(1, TestSupport.outboxCount(em, "platform.project.member-added.v1", UUID.fromString(projectId)));
         given().when().get("/api/v1/me/projects").then().statusCode(200).body("items.id", hasItem(projectId));
     }
 
@@ -193,7 +195,8 @@ class ProjectLifecycleApiTest {
                 .body("status", is("ACCEPTED"));
         given().when().get(base() + "/members").then().statusCode(200)
                 .body("items.personId", hasItem(APPLICANT.personId().toString()));
-        assertEquals(1, TestSupport.outboxCount(em, "platform.project.member-added.v1", UUID.fromString(projectId)));
+        // the owner at creation, then the applicant
+        assertEquals(2, TestSupport.outboxCount(em, "platform.project.member-added.v1", UUID.fromString(projectId)));
 
         given().when().post(base() + "/milestones/" + milestoneId + "/sign-off").then().statusCode(409);
         given().when().post(base() + "/start").then().statusCode(200).body("status", is("IN_PROGRESS"));
