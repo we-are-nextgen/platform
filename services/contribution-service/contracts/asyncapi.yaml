@@ -149,6 +149,21 @@ channels:
           durable: true
           autoDelete: false
           vhost: /
+  contributionEvidenceAdded:
+    address: platform.contribution.evidence-added.v1
+    messages:
+      ContributionEvidenceAdded:
+        $ref: '#/components/messages/ContributionEvidenceAdded'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.contribution
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
   consumeRepositoryEvidenceFetched:
     address: platform.repo.evidence-fetched.v1
     messages:
@@ -443,12 +458,34 @@ channels:
     - contribution.trust-safety.retry.1m
     - contribution.trust-safety.retry.10m
     x-dead-letter-queue: contribution.trust-safety.dlq
+  consumeConsentChanged:
+    address: platform.profile.consent-changed.v1
+    messages:
+      ConsentChanged:
+        $ref: '#/components/messages/ConsentChanged'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: contribution.profile
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.profile
+    x-retry-queues:
+    - contribution.profile.retry.10s
+    - contribution.profile.retry.1m
+    - contribution.profile.retry.10m
+    x-dead-letter-queue: contribution.profile.dlq
 operations:
   publishContributionSubmitted:
     action: send
     channel:
       $ref: '#/channels/contributionSubmitted'
-    summary: Published through the outbox on exchange platform.contribution
+    summary: Published through the outbox on exchange platform.contribution when a contribution is created and again
+      for each new version, with that version's number and evidence
     messages:
     - $ref: '#/channels/contributionSubmitted/messages/ContributionSubmitted'
   publishContributionMachineVerified:
@@ -507,6 +544,14 @@ operations:
     summary: Published through the outbox on exchange platform.contribution
     messages:
     - $ref: '#/channels/integrityFlagCleared/messages/IntegrityFlagCleared'
+  publishContributionEvidenceAdded:
+    action: send
+    channel:
+      $ref: '#/channels/contributionEvidenceAdded'
+    summary: Published through the outbox on exchange platform.contribution when evidence is added to the current
+      version, with only the new items, so repository evidence is fetched
+    messages:
+    - $ref: '#/channels/contributionEvidenceAdded/messages/ContributionEvidenceAdded'
   onRepositoryEvidenceFetched:
     action: receive
     channel:
@@ -608,6 +653,13 @@ operations:
       inbox)
     messages:
     - $ref: '#/channels/consumeSanctionLifted/messages/SanctionLifted'
+  onConsentChanged:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeConsentChanged'
+    summary: Consumed from profile-service (quorum queue contribution.profile, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeConsentChanged/messages/ConsentChanged'
 components:
   messages:
     ContributionSubmitted:
@@ -681,6 +733,14 @@ components:
       payload:
         $ref: '#/components/schemas/IntegrityFlagClearedEvent'
       x-event-type: platform.contribution.integrity-flag-cleared.v1
+      x-owner: contribution-service
+    ContributionEvidenceAdded:
+      name: ContributionEvidenceAdded
+      title: ContributionEvidenceAdded
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ContributionEvidenceAddedEvent'
+      x-event-type: platform.contribution.evidence-added.v1
       x-owner: contribution-service
     RepositoryEvidenceFetched:
       name: RepositoryEvidenceFetched
@@ -794,6 +854,14 @@ components:
         $ref: '#/components/schemas/SanctionLiftedEvent'
       x-event-type: platform.trust-safety.sanction-lifted.v1
       x-owner: trust-safety-service
+    ConsentChanged:
+      name: ConsentChanged
+      title: ConsentChanged
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ConsentChangedEvent'
+      x-event-type: platform.profile.consent-changed.v1
+      x-owner: profile-service
   schemas:
     CloudEventEnvelope:
       type: object
@@ -1218,6 +1286,43 @@ components:
             const: /platform/contribution-service
           data:
             $ref: '#/components/schemas/IntegrityFlagClearedData'
+    ContributionEvidenceAddedData:
+      type: object
+      properties:
+        contributionId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        versionNumber:
+          type: integer
+          format: int32
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/EvidenceRef'
+      required:
+      - contributionId
+      - contributorId
+      - projectId
+      - versionNumber
+      - evidence
+      additionalProperties: false
+    ContributionEvidenceAddedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.contribution.evidence-added.v1
+          source:
+            const: /platform/contribution-service
+          data:
+            $ref: '#/components/schemas/ContributionEvidenceAddedData'
     RepositoryEvidenceFetchedData:
       type: object
       properties:
@@ -1788,3 +1893,38 @@ components:
             const: /platform/trust-safety-service
           data:
             $ref: '#/components/schemas/SanctionLiftedData'
+    ConsentChangedData:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - RECRUITER_VISIBILITY
+          - PUBLIC_PROFILE
+          - PUBLIC_BADGES
+          - PRODUCT_EMAIL
+        granted:
+          type: boolean
+        changedAt:
+          type: string
+          format: date-time
+      required:
+      - personId
+      - type
+      - granted
+      - changedAt
+      additionalProperties: false
+    ConsentChangedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.profile.consent-changed.v1
+          source:
+            const: /platform/profile-service
+          data:
+            $ref: '#/components/schemas/ConsentChangedData'
