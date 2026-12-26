@@ -5,6 +5,7 @@ import jakarta.inject.Inject;
 import org.jboss.logging.Logger;
 import org.ngplatform.contribution.application.events.ContributionEvents;
 import org.ngplatform.contribution.application.port.ContributionRepository;
+import org.ngplatform.contribution.application.port.IntegrityFlagRepository;
 import org.ngplatform.contribution.application.port.LinkedAccounts;
 import org.ngplatform.contribution.domain.Contribution;
 import org.ngplatform.contribution.domain.Evidence;
@@ -34,14 +35,17 @@ public class EvidenceVerification {
     private static final Logger LOG = Logger.getLogger(EvidenceVerification.class);
 
     private final ContributionRepository contributions;
+    private final IntegrityFlagRepository flags;
     private final LinkedAccounts linkedAccounts;
     private final Outbox outbox;
     private final Clock clock;
 
     @Inject
-    public EvidenceVerification(ContributionRepository contributions, LinkedAccounts linkedAccounts,
+    public EvidenceVerification(ContributionRepository contributions, IntegrityFlagRepository flags,
+                                LinkedAccounts linkedAccounts,
                                 @PlatformModule("contribution") Outbox outbox, Clock clock) {
         this.contributions = contributions;
+        this.flags = flags;
         this.linkedAccounts = linkedAccounts;
         this.outbox = outbox;
         this.clock = clock;
@@ -80,7 +84,7 @@ public class EvidenceVerification {
     private void raiseMismatch(Contribution c, Evidence item) {
         IntegrityFlag flag = IntegrityFlag.raise(Ids.newId(), c.id(), IntegrityFlagKind.ACCOUNT_MISMATCH,
                 Map.of("evidenceId", item.id().toString()), OffsetDateTime.now(clock));
-        contributions.addFlag(flag);
+        flags.add(flag);
         outbox.publish(ContributionEvents.INTEGRITY_FLAG_RAISED, c.id(), new ContributionEvents.IntegrityFlagRaised(
                 flag.id(), c.id(), c.contributorId(), flag.kind(), null));
     }

@@ -42,18 +42,21 @@ public class ContributionService {
     private final ProjectDirectory projects;
     private final IdempotencyStore idempotency;
     private final ContributionAccess access;
+    private final ContributionViews views;
     private final ContributionConfig config;
     private final Outbox outbox;
     private final Clock clock;
 
     @Inject
     public ContributionService(ContributionRepository contributions, ProjectDirectory projects,
-                               IdempotencyStore idempotency, ContributionAccess access, ContributionConfig config,
+                               IdempotencyStore idempotency, ContributionAccess access, ContributionViews views,
+                               ContributionConfig config,
                                @PlatformModule("contribution") Outbox outbox, Clock clock) {
         this.contributions = contributions;
         this.projects = projects;
         this.idempotency = idempotency;
         this.access = access;
+        this.views = views;
         this.config = config;
         this.outbox = outbox;
         this.clock = clock;
@@ -72,7 +75,7 @@ public class ContributionService {
         EvidenceDraft.check(evidence, "/evidence");
         Optional<UUID> earlier = idempotency.find(idempotencyKey, SUBMIT_OPERATION, caller.subject());
         if (earlier.isPresent()) {
-            return view(access.load(earlier.get()));
+            return views.of(access.load(earlier.get()), caller);
         }
         projects.membership(projectId, person).filter(ProjectMembership::active).orElseThrow(() ->
                 Errors.forbidden(ContributionErrors.NOT_PROJECT_MEMBER, "Only project members can submit"));
@@ -96,7 +99,7 @@ public class ContributionService {
     /** x-protection signed-in; see {@link ContributionAccess} for who sees what. */
     @Transactional
     public ContributionView get(UUID id, Caller caller) {
-        return view(access.visible(id, caller));
+        return views.of(access.visible(id, caller), caller);
     }
 
     /** x-protection contributor, own record, If-Match; SUBMITTED again with the new version. */
@@ -110,9 +113,8 @@ public class ContributionService {
         ContributionVersion v = ContributionVersion.of(c.id(), number, draft, caller.personId(),
                 OffsetDateTime.now(clock));
         contributions.addVersion(v);
-        List<Evidence> items = contributions.evidence(c.id());
-        publishSubmitted(c, v, items);
-        return new ContributionView(c, v, items);
+        publishSubmitted(c, v, contributions.evidence(c.id()));
+        return views.of(c, caller);
     }
 
     /** x-protection contributor, own record; the item joins the current version. */
@@ -135,7 +137,7 @@ public class ContributionService {
         Contribution c = access.own(id, caller);
         c.changeVisibility(visibility);
         contributions.save(c);
-        return view(c);
+        return views.of(c, caller);
     }
 
     /** x-protection contributor, own record. */
@@ -146,12 +148,7 @@ public class ContributionService {
         contributions.save(c);
         outbox.publish(ContributionEvents.WITHDRAWN, c.id(),
                 new ContributionEvents.ContributionWithdrawn(c.id(), c.contributorId(), c.projectId()));
-        return view(c);
-    }
-
-    ContributionView view(Contribution c) {
-        ContributionVersion current = contributions.findVersion(c.id(), c.currentVersion()).orElseThrow();
-        return new ContributionView(c, current, contributions.evidence(c.id()));
+        return views.of(c, caller);
     }
 
     private void checkRate(UUID person, OffsetDateTime now) {

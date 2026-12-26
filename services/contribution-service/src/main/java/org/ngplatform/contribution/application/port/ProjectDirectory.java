@@ -17,4 +17,7 @@ public interface ProjectDirectory {
     Optional<ProjectMembership> membership(UUID projectId, UUID personId);
 
     void saveMembership(ProjectMembership membership);
+
+    /** Active members of the project, of any role. */
+    int activeMembers(UUID projectId);
 }

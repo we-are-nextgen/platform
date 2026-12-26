@@ -69,4 +69,9 @@ public class JpaProjectDirectory implements ProjectDirectory {
             members.persist(e);
         }
     }
+
+    @Override
+    public int activeMembers(UUID projectId) {
+        return (int) members.count("key.projectId = ?1 and active = true", projectId);
+    }
 }

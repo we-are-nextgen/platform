@@ -27,10 +27,10 @@ public class MeResourceImpl implements MeResource {
         return mapper.page(queries.mine(callers.required(), mapper.status(status), projectId, cursor, limit));
     }
 
-    /** x-protection: signed-in, eligible verifiers. Step 3c. */
+    /** x-protection: signed-in; the queue holds records of projects the caller owns or maintains. */
     @Override
     @Authenticated
     public AttestationQueueItemPage getAttestationQueue(String cursor, Integer limit, String acceptLanguage) {
-        throw NotBuiltYet.operation("getAttestationQueue");
+        return mapper.queue(queries.attestationQueue(callers.required(), cursor, limit));
     }
 }

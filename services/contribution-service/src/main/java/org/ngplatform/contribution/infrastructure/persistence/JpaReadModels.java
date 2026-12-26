@@ -9,6 +9,12 @@ import org.ngplatform.contribution.application.port.PeopleDirectory;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -84,6 +90,37 @@ public class JpaReadModels implements PeopleDirectory, OrganisationDirectory {
     }
 
     @Override
+    public Map<UUID, String> skillLevels(UUID personId, Collection<UUID> skillIds) {
+        Map<UUID, String> out = new LinkedHashMap<>();
+        if (skillIds.isEmpty()) {
+            return out;
+        }
+        for (Object row : em.createNativeQuery("""
+                        select skill_id, level from contribution.skill_level_ref
+                        where person_id = ?1 and skill_id in (?2)""")
+                .setParameter(1, personId).setParameter(2, skillIds).getResultList()) {
+            Object[] r = (Object[]) row;
+            out.put(uuid(r[0]), (String) r[1]);
+        }
+        return out;
+    }
+
+    @Override
+    public Set<UUID> activeOrganisations(UUID personId) {
+        return uuids(em.createNativeQuery("""
+                        select organisation_id from contribution.organisation_member_ref
+                        where person_id = ?1 and status = 'ACTIVE'""").setParameter(1, personId).getResultList());
+    }
+
+    @Override
+    public boolean sanctioned(UUID subjectId, Set<String> types, OffsetDateTime now) {
+        return !em.createNativeQuery("""
+                        select 1 from contribution.sanction_ref
+                        where subject_id = ?1 and active and type in (?2) and (until is null or until > ?3)""")
+                .setParameter(1, subjectId).setParameter(2, types).setParameter(3, now).getResultList().isEmpty();
+    }
+
+    @Override
     public void forget(UUID personId) {
         for (String table : new String[] {"consent_ref", "skill_level_ref", "organisation_member_ref",
                 "project_member_ref"}) {
@@ -95,6 +132,20 @@ public class JpaReadModels implements PeopleDirectory, OrganisationDirectory {
     }
 
     // ---------- organisations and funding
+
+    @Override
+    public boolean vetted(UUID organisationId) {
+        return !em.createNativeQuery("""
+                        select 1 from contribution.organisation_ref where organisation_id = ?1 and status = 'VETTED'""")
+                .setParameter(1, organisationId).getResultList().isEmpty();
+    }
+
+    @Override
+    public Set<UUID> funders(UUID projectId) {
+        return uuids(em.createNativeQuery("""
+                        select distinct funder_organisation_id from contribution.funding_ref
+                        where project_id = ?1 and active""").setParameter(1, projectId).getResultList());
+    }
 
     @Override
     public void saveOrganisation(UUID organisationId, String type, String status) {
@@ -125,6 +176,16 @@ public class JpaReadModels implements PeopleDirectory, OrganisationDirectory {
         em.createNativeQuery("""
                         update contribution.funding_ref set active = false, updated_at = ?2 where commitment_id = ?1""")
                 .setParameter(1, commitmentId).setParameter(2, now()).executeUpdate();
+    }
+
+    private static Set<UUID> uuids(List<?> rows) {
+        Set<UUID> out = new LinkedHashSet<>();
+        rows.forEach(r -> out.add(uuid(r)));
+        return out;
+    }
+
+    private static UUID uuid(Object v) {
+        return v instanceof UUID u ? u : UUID.fromString(v.toString());
     }
 
     private OffsetDateTime now() {

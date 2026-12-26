@@ -9,6 +9,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.reactive.messaging.Incoming;
 import org.jboss.logging.Logger;
+import org.ngplatform.contribution.application.DisputeService;
 import org.ngplatform.contribution.application.EventHandlers;
 import org.ngplatform.contribution.application.EvidenceVerification;
 import org.ngplatform.contribution.domain.ProjectRole;
@@ -49,6 +50,7 @@ public class ContributionEventConsumer {
     static final String SKILL_LEVEL_CHANGED = EventTypes.type("skill", "SkillLevelChanged");
     static final String SANCTION_APPLIED = EventTypes.type("trust-safety", "SanctionApplied");
     static final String SANCTION_LIFTED = EventTypes.type("trust-safety", "SanctionLifted");
+    static final String DISPUTE_RESOLVED = EventTypes.type("trust-safety", "DisputeResolved");
     static final String REWARD_COMMITTED = EventTypes.type("reward", "RewardCommitted");
     static final String REWARD_WITHDRAWN = EventTypes.type("reward", "RewardCommitmentWithdrawn");
     static final String REWARD_DELIVERED = EventTypes.type("reward", "RewardDelivered");
@@ -59,14 +61,17 @@ public class ContributionEventConsumer {
     private final ObjectMapper mapper;
     private final EventHandlers handlers;
     private final EvidenceVerification evidence;
+    private final DisputeService disputes;
 
     @Inject
     public ContributionEventConsumer(@PlatformModule("contribution") Inbox inbox, ObjectMapper mapper,
-                                     EventHandlers handlers, EvidenceVerification evidence) {
+                                     EventHandlers handlers, EvidenceVerification evidence,
+                                     DisputeService disputes) {
         this.inbox = inbox;
         this.mapper = mapper;
         this.handlers = handlers;
         this.evidence = evidence;
+        this.disputes = disputes;
     }
 
     @Incoming(PROJECT)
@@ -142,6 +147,8 @@ public class ContributionEventConsumer {
         } else if (SANCTION_LIFTED.equals(type)) {
             handlers.sanctionLifted(id(d, "sanctionId"), d.path("subjectType").asText(), id(d, "subjectId"),
                     d.path("type").asText());
+        } else if (DISPUTE_RESOLVED.equals(type)) {
+            disputes.resolved(id(d, "disputeId"), id(d, "caseId"), "UPHELD".equals(d.path("outcome").asText()));
         } else if (REWARD_COMMITTED.equals(type)) {
             handlers.rewardCommitted(id(d, "commitmentId"), id(d, "projectId"), optionalId(d, "rewardOfferId"),
                     id(d, "funderOrganisationId"));

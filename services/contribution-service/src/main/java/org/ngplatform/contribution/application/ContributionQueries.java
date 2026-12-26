@@ -4,6 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import org.ngplatform.contribution.application.Views.ContributionView;
+import org.ngplatform.contribution.application.Views.QueueItem;
 import org.ngplatform.contribution.application.port.Caller;
 import org.ngplatform.contribution.application.port.ContributionRepository;
 import org.ngplatform.contribution.application.port.Cursors;
@@ -12,12 +13,10 @@ import org.ngplatform.contribution.application.port.ProjectDirectory;
 import org.ngplatform.contribution.domain.Contribution;
 import org.ngplatform.contribution.domain.ContributionStatus;
 import org.ngplatform.contribution.domain.ContributionVersion;
-import org.ngplatform.contribution.domain.Evidence;
 import org.ngplatform.contribution.domain.ProjectMembership;
 import org.ngplatform.platform.errors.Errors;
 import org.ngplatform.platform.errors.SharedErrorCodes;
 
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -28,13 +27,15 @@ public class ContributionQueries {
     private final ContributionRepository contributions;
     private final ProjectDirectory projects;
     private final ContributionAccess access;
+    private final ContributionViews views;
 
     @Inject
     public ContributionQueries(ContributionRepository contributions, ProjectDirectory projects,
-                               ContributionAccess access) {
+                               ContributionAccess access, ContributionViews views) {
         this.contributions = contributions;
         this.projects = projects;
         this.access = access;
+        this.views = views;
     }
 
     /** x-protection signed-in: the caller's own records. */
@@ -43,8 +44,8 @@ public class ContributionQueries {
                                        Integer limit) {
         UUID person = caller.personId();
         int max = Cursors.limit(limit);
-        return views(Cursors.page(contributions.listByContributor(person, status, projectId, Cursors.decode(cursor),
-                max + 1), max, Contribution::id));
+        return views.of(Cursors.page(contributions.listByContributor(person, status, projectId,
+                Cursors.decode(cursor), max + 1), max, Contribution::id), caller);
     }
 
     /**
@@ -60,8 +61,8 @@ public class ContributionQueries {
                 .orElseThrow(() -> Errors.forbidden(SharedErrorCodes.FORBIDDEN, "Project role required"));
         int max = Cursors.limit(limit);
         UUID viewer = member.verifies() ? null : person;
-        return views(Cursors.page(contributions.listByProject(projectId, status, viewer, Cursors.decode(cursor),
-                max + 1), max, Contribution::id));
+        return views.of(Cursors.page(contributions.listByProject(projectId, status, viewer, Cursors.decode(cursor),
+                max + 1), max, Contribution::id), caller);
     }
 
     /**
@@ -71,14 +72,23 @@ public class ContributionQueries {
     @Transactional
     public Page<ContributionView> publicFor(UUID personId, Caller caller, String cursor, Integer limit) {
         int max = Cursors.limit(limit);
-        return views(Cursors.page(contributions.listVisible(personId, ContributionStatus.VERIFIED,
+        return views.of(Cursors.page(contributions.listVisible(personId, ContributionStatus.VERIFIED,
                 access.publicVisibilities(personId, caller), Cursors.decode(cursor), max + 1), max,
-                Contribution::id));
+                Contribution::id), null);
     }
 
-    private Page<ContributionView> views(Page<Contribution> page) {
+    /**
+     * x-protection signed-in, eligible verifiers: SUBMITTED records of projects the caller owns or maintains,
+     * other than the caller's own. Whether the caller is eligible for a particular record (skill level, shared
+     * organisations, funders, quota) is checked when deciding.
+     */
+    @Transactional
+    public Page<QueueItem> attestationQueue(Caller caller, String cursor, Integer limit) {
+        UUID person = caller.personId();
+        int max = Cursors.limit(limit);
+        Page<Contribution> page = Cursors.page(contributions.awaitingDecision(person, Cursors.decode(cursor),
+                max + 1), max, Contribution::id);
         Map<UUID, ContributionVersion> versions = contributions.currentVersions(page.items());
-        Map<UUID, List<Evidence>> evidence = contributions.evidence(page.items().stream().map(Contribution::id).toList());
-        return page.map(c -> new ContributionView(c, versions.get(c.id()), evidence.getOrDefault(c.id(), List.of())));
+        return page.map(c -> new QueueItem(c, versions.get(c.id())));
     }
 }
