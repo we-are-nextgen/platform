@@ -17,6 +17,10 @@ public interface ContributionConfig {
 
     Submission submission();
 
+    Attestation attestation();
+
+    Integrity integrity();
+
     interface Submission {
 
         /** Submissions per contributor in one period (LLD 23.3 rate limit: 20 a day). */
@@ -29,5 +33,38 @@ public interface ContributionConfig {
         /** Project states in which contributions are taken; any other state answers PROJECT_NOT_ACTIVE. */
         @WithDefault("OPEN,IN_PROGRESS")
         Set<ProjectState> projectStates();
+    }
+
+    interface Attestation {
+
+        /**
+         * The launch exception (LLD 23.3): the owner of a project of a VETTED organisation may attest without
+         * Demonstrated in a claimed skill. Switch off once enough verifiers hold a level.
+         */
+        @WithDefault("true")
+        boolean vettedOwnerException();
+
+        /** ATTEST decisions per verifier and calendar quarter (LLD 23.3: under 30). */
+        @WithDefault("30")
+        int quota();
+
+        /** Characters of scope a level 2 attestation needs (LLD 23.3 quality rule: 50). */
+        @WithDefault("50")
+        int minScopeLength();
+    }
+
+    interface Integrity {
+
+        Reciprocity reciprocity();
+
+        interface Reciprocity {
+
+            /** More than this many attestations between two people who attested each other are flagged (3). */
+            @WithDefault("3")
+            int limit();
+
+            @WithDefault("P90D")
+            Duration window();
+        }
     }
 }

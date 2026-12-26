@@ -88,8 +88,8 @@ class ContributionApiTest {
         send(TestSupport.stateChanged(PAUSED_PROJECT, ORG, "IN_PROGRESS", "PAUSED"));
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
             assertEquals(1L, TestSupport.inboxCount(em, OWNER_ADDED));
-            assertEquals(5L, count("select count(*) from contribution.project_member_ref where active"));
-            assertEquals(2L, count("select count(*) from contribution.project_ref"));
+            assertEquals(5L, count("select count(*) from contribution.project_member_ref" + ours() + " and active"));
+            assertEquals(2L, count("select count(*) from contribution.project_ref" + ours()));
         });
     }
 
@@ -261,7 +261,7 @@ class ContributionApiTest {
     void removedMembersLoseAccess() {
         send(TestSupport.memberRemoved(PROJECT, PEER.personId()));
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
-                assertEquals(4L, count("select count(*) from contribution.project_member_ref where active")));
+                assertEquals(4L, count("select count(*) from contribution.project_member_ref" + ours() + " and active")));
     }
 
     @Test
@@ -273,6 +273,11 @@ class ContributionApiTest {
 
     private UUID id() {
         return UUID.fromString(contributionId);
+    }
+
+    /** This class's projects only: other test classes share the database. */
+    private static String ours() {
+        return " where project_id in ('" + PROJECT + "', '" + PAUSED_PROJECT + "')";
     }
 
     private long count(String sql) {

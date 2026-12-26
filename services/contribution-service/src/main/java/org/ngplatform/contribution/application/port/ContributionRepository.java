@@ -4,7 +4,6 @@ import org.ngplatform.contribution.domain.Contribution;
 import org.ngplatform.contribution.domain.ContributionStatus;
 import org.ngplatform.contribution.domain.ContributionVersion;
 import org.ngplatform.contribution.domain.Evidence;
-import org.ngplatform.contribution.domain.IntegrityFlag;
 import org.ngplatform.contribution.domain.Visibility;
 
 import java.time.OffsetDateTime;
@@ -44,9 +43,10 @@ public interface ContributionRepository {
     /** Stores what was fetched: matched account, machine-verified, fetched at. */
     void updateEvidence(Evidence evidence);
 
-    void addFlag(IntegrityFlag flag);
-
-    /** PersonErased: the person's records stay, under the pseudonym and without what the person wrote. */
+    /**
+     * PersonErased: the person's records stay, under the pseudonym and without what the person wrote; so do their
+     * attestations, disputes and flag decisions as verifier, raiser or moderator.
+     */
     void anonymise(UUID personId, UUID pseudonym);
 
     /** Submissions by the contributor since the time, oldest first (the daily rate limit). */
@@ -61,6 +61,12 @@ public interface ContributionRepository {
      * (plain project members); without, everything (verifiers).
      */
     List<Contribution> listByProject(UUID projectId, ContributionStatus status, UUID viewer, UUID after, int max);
+
+    /**
+     * The attestation queue: SUBMITTED records of projects the person owns or maintains, other than the person's
+     * own, ordered by ID.
+     */
+    List<Contribution> awaitingDecision(UUID verifierId, UUID after, int max);
 
     /** A person's records in the status with one of the visibilities, ordered by ID. */
     List<Contribution> listVisible(UUID contributorId, ContributionStatus status, Set<Visibility> visibilities,

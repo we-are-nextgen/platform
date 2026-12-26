@@ -121,6 +121,60 @@ public class Contribution {
         return true;
     }
 
+    /** A verifier decides on the current version; only a SUBMITTED record waits for a decision. */
+    public void requireAwaitingDecision() {
+        if (status != ContributionStatus.SUBMITTED) {
+            throw invalidState("Only a submitted contribution can be decided on; it is " + status);
+        }
+    }
+
+    /** ATTEST: VERIFIED at the granted level (2 or 3). */
+    public void attest(int grantedLevel, OffsetDateTime now) {
+        requireAwaitingDecision();
+        level = grantedLevel;
+        status = ContributionStatus.VERIFIED;
+        verifiedAt = now;
+    }
+
+    /** REJECT: final, except that the contributor still sees it. */
+    public void reject() {
+        requireAwaitingDecision();
+        status = ContributionStatus.REJECTED;
+    }
+
+    /** REQUEST_CHANGES: the contributor submits a new version, which makes it SUBMITTED again. */
+    public void requestChanges() {
+        requireAwaitingDecision();
+        status = ContributionStatus.CHANGES_REQUESTED;
+    }
+
+    /** A dispute is raised against a VERIFIED record. */
+    public void dispute() {
+        if (status != ContributionStatus.VERIFIED) {
+            throw invalidState("Only a verified contribution can be disputed; it is " + status);
+        }
+        status = ContributionStatus.DISPUTED;
+    }
+
+    /**
+     * DisputeResolved: DISMISSED makes the record VERIFIED again; UPHELD rejects it, and the level falls back to
+     * what the machine checks give (1 when every repository item is verified, else 0). A record withdrawn while
+     * disputed stays withdrawn. Returns false when nothing changed.
+     */
+    public boolean disputeResolved(boolean upheld, List<Evidence> evidence) {
+        if (status != ContributionStatus.DISPUTED) {
+            return false;
+        }
+        if (!upheld) {
+            status = ContributionStatus.VERIFIED;
+            return true;
+        }
+        status = ContributionStatus.REJECTED;
+        var fromRepository = evidence.stream().filter(e -> e.kind().fromRepository()).toList();
+        level = !fromRepository.isEmpty() && fromRepository.stream().allMatch(Evidence::machineVerified) ? 1 : 0;
+        return true;
+    }
+
     public boolean isContributor(UUID personId) {
         return contributorId.equals(personId);
     }

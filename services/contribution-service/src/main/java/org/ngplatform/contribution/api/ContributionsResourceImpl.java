@@ -14,9 +14,12 @@ import org.ngplatform.contribution.api.generated.model.EvidenceCreate;
 import org.ngplatform.contribution.api.generated.model.VersionCreate;
 import org.ngplatform.contribution.api.generated.model.VisibilityUpdate;
 import org.ngplatform.contribution.api.generated.resources.ContributionsResource;
+import org.ngplatform.contribution.application.AttestationService;
 import org.ngplatform.contribution.application.ContributionService;
+import org.ngplatform.contribution.application.DisputeService;
 import org.ngplatform.contribution.application.Views.ContributionView;
 import org.ngplatform.platform.rest.ResponseMeta;
+import org.ngplatform.platform.security.RequiresAuthLevel;
 
 import java.net.URI;
 import java.util.UUID;
@@ -29,6 +32,10 @@ public class ContributionsResourceImpl implements ContributionsResource {
 
     @Inject
     ContributionService contributions;
+    @Inject
+    AttestationService attestations;
+    @Inject
+    DisputeService disputes;
     @Inject
     Callers callers;
     @Inject
@@ -86,19 +93,28 @@ public class ContributionsResourceImpl implements ContributionsResource {
         return withEtag(contributions.withdraw(contributionId, callers.required()));
     }
 
-    /** x-protection: project-role OWNER or MAINTAINER, step-up. Step 3c. */
+    /**
+     * x-protection: project-role OWNER or MAINTAINER, step-up. The step-up is checked first; project role and
+     * eligibility in the use case.
+     */
     @Override
     @Authenticated
+    @RequiresAuthLevel
     public Attestation attestContribution(UUID contributionId, UUID idempotencyKey, AttestationCreate a,
                                           String acceptLanguage) {
-        throw NotBuiltYet.operation("attestContribution");
+        var attestation = attestations.decide(contributionId, callers.required(), idempotencyKey,
+                mapper.decision(a.getDecision()), a.getConfirmedSkillIds(), a.getLevel(), a.getComment());
+        meta.created(URI.create("/api/v1/contributions/" + contributionId + "/attestations/" + attestation.id()));
+        return mapper.attestation(attestation);
     }
 
-    /** x-protection: project members, the verifier, staff moderator. Step 3c. */
+    /** x-protection: project members, the verifier, staff moderator (checked in the use case). */
     @Override
     @Authenticated
     public Dispute raiseDispute(UUID contributionId, DisputeCreate d, String acceptLanguage) {
-        throw NotBuiltYet.operation("raiseDispute");
+        var dispute = disputes.raise(contributionId, callers.required(), d.getReason());
+        meta.created(URI.create("/api/v1/contributions/" + contributionId + "/disputes/" + dispute.id()));
+        return mapper.dispute(dispute);
     }
 
     private Contribution withEtag(ContributionView view) {

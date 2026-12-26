@@ -1,16 +1,14 @@
 package org.ngplatform.contribution.infrastructure.persistence;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.panache.common.Parameters;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.ngplatform.contribution.application.port.ContributionRepository;
 import org.ngplatform.contribution.domain.Contribution;
 import org.ngplatform.contribution.domain.ContributionStatus;
+import org.ngplatform.contribution.domain.ProjectRole;
 import org.ngplatform.contribution.domain.ContributionVersion;
 import org.ngplatform.contribution.domain.Evidence;
-import org.ngplatform.contribution.domain.IntegrityFlag;
 import org.ngplatform.contribution.domain.Visibility;
 import org.ngplatform.platform.errors.PlatformException;
 import org.ngplatform.platform.errors.SharedErrorCodes;
@@ -35,16 +33,14 @@ public class JpaContributionRepository implements ContributionRepository {
     private final ContributionEntities store;
     private final ContributionVersionEntities versions;
     private final EvidenceEntities evidence;
-    private final ObjectMapper json;
     private final Clock clock;
 
     @Inject
     public JpaContributionRepository(ContributionEntities store, ContributionVersionEntities versions,
-                                     EvidenceEntities evidence, ObjectMapper json, Clock clock) {
+                                     EvidenceEntities evidence, Clock clock) {
         this.store = store;
         this.versions = versions;
         this.evidence = evidence;
-        this.json = json;
         this.clock = clock;
     }
 
@@ -166,21 +162,6 @@ public class JpaContributionRepository implements ContributionRepository {
     }
 
     @Override
-    public void addFlag(IntegrityFlag flag) {
-        try {
-            store.getEntityManager().createNativeQuery("""
-                            insert into contribution.integrity_flag (id, contribution_id, kind, detail, status, created_at)
-                            values (?1, ?2, ?3, cast(?4 as jsonb), ?5, ?6)""")
-                    .setParameter(1, flag.id()).setParameter(2, flag.contributionId())
-                    .setParameter(3, flag.kind().name()).setParameter(4, json.writeValueAsString(flag.detail()))
-                    .setParameter(5, flag.status().name()).setParameter(6, flag.createdAt())
-                    .executeUpdate();
-        } catch (JsonProcessingException e) {
-            throw new IllegalArgumentException("Flag detail is not JSON", e);
-        }
-    }
-
-    @Override
     public void anonymise(UUID personId, UUID pseudonym) {
         var em = store.getEntityManager();
         em.flush();
@@ -197,6 +178,15 @@ public class JpaContributionRepository implements ContributionRepository {
                         update contribution.contribution set contributor_id = ?2, visibility = 'PRIVATE',
                           updated_at = now(), version = version + 1
                         where contributor_id = ?1""")
+                .setParameter(1, personId).setParameter(2, pseudonym).executeUpdate();
+        // the person as verifier, as raiser of disputes and as moderator
+        em.createNativeQuery("update contribution.attestation set verifier_id = ?2, comment = null where verifier_id = ?1")
+                .setParameter(1, personId).setParameter(2, pseudonym).executeUpdate();
+        em.createNativeQuery("update contribution.dispute set raised_by = ?2, reason = 'Erased' where raised_by = ?1")
+                .setParameter(1, personId).setParameter(2, pseudonym).executeUpdate();
+        em.createNativeQuery("""
+                        update contribution.integrity_flag set resolved_by = ?2, resolution_comment = null
+                        where resolved_by = ?1""")
                 .setParameter(1, personId).setParameter(2, pseudonym).executeUpdate();
         em.clear();
     }
@@ -239,6 +229,18 @@ public class JpaContributionRepository implements ContributionRepository {
             q.append(" and (visibility <> :private or contributorId = :viewer)");
             p.and("private", Visibility.PRIVATE).and("viewer", viewer);
         }
+        return page(q, p, max);
+    }
+
+    @Override
+    public List<Contribution> awaitingDecision(UUID verifierId, UUID after, int max) {
+        StringBuilder q = new StringBuilder("""
+                status = :submitted and contributorId <> :verifier and id > :after and projectId in (
+                  select m.key.projectId from ProjectMemberRefEntity m
+                  where m.key.personId = :verifier and m.active = true and m.role in :roles)""");
+        Parameters p = Parameters.with("submitted", ContributionStatus.SUBMITTED).and("verifier", verifierId)
+                .and("after", after == null ? MIN : after)
+                .and("roles", List.of(ProjectRole.OWNER, ProjectRole.MAINTAINER));
         return page(q, p, max);
     }
 

@@ -1,5 +1,6 @@
 package org.ngplatform.contribution.application.port;
 
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -7,6 +8,12 @@ import java.util.UUID;
  * (LLD 23.3). Every write is idempotent.
  */
 public interface OrganisationDirectory {
+
+    /** True when the organisation's last known status is VETTED. */
+    boolean vetted(UUID organisationId);
+
+    /** Organisations with an active funding commitment for the project. */
+    Set<UUID> funders(UUID projectId);
 
     /** OrganisationChanged: type and vetting status. */
     void saveOrganisation(UUID organisationId, String type, String status);
