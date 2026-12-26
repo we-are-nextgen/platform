@@ -5,9 +5,12 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import org.ngplatform.platform.errors.Errors;
 import org.ngplatform.platform.errors.SharedErrorCodes;
+import org.ngplatform.platform.events.Outbox;
+import org.ngplatform.platform.events.PlatformModule;
 import org.ngplatform.platform.ids.Ids;
 import org.ngplatform.platform.rest.ETags;
 import org.ngplatform.project.application.Views.ProjectView;
+import org.ngplatform.project.application.events.ProjectEvents;
 import org.ngplatform.project.application.port.Caller;
 import org.ngplatform.project.application.port.IdempotencyStore;
 import org.ngplatform.project.application.port.MemberRepository;
@@ -36,24 +39,26 @@ public class ProjectService {
     private final MemberRepository members;
     private final IdempotencyStore idempotency;
     private final ProjectAccess access;
+    private final Outbox outbox;
     private final Clock clock;
 
     @Inject
     public ProjectService(ProjectRepository projects, MilestoneRepository milestones, RewardOfferRepository offers,
                           MemberRepository members, IdempotencyStore idempotency, ProjectAccess access,
-                          Clock clock) {
+                          @PlatformModule("project") Outbox outbox, Clock clock) {
         this.projects = projects;
         this.milestones = milestones;
         this.offers = offers;
         this.members = members;
         this.idempotency = idempotency;
         this.access = access;
+        this.outbox = outbox;
         this.clock = clock;
     }
 
     /**
      * x-protection org-role OWNER or MEMBER of the project's organisation. The caller owns the new DRAFT
-     * project and is its first member. Vetting is checked at submit (LLD 23.2), so an organisation can prepare
+     * project and is its first member (ProjectMemberAdded with role OWNER). Vetting is checked at submit (LLD 23.2), so an organisation can prepare
      * projects while it is being vetted.
      */
     @Transactional
@@ -69,7 +74,11 @@ public class ProjectService {
         OffsetDateTime now = OffsetDateTime.now(clock);
         Project project = Project.create(Ids.newId(), organisationId, personId, draft, now);
         projects.save(project);
-        members.save(ProjectMember.owner(Ids.newId(), project, now));
+        ProjectMember owner = ProjectMember.owner(Ids.newId(), project, now);
+        members.save(owner);
+        // contribution-service learns project roles only from these events, the owner's included (LLD 23.3)
+        outbox.publish(ProjectEvents.MEMBER_ADDED, project.id(), new ProjectEvents.ProjectMemberAdded(project.id(),
+                organisationId, owner.personId(), owner.role()));
         idempotency.remember(idempotencyKey, CREATE_OPERATION, caller.subject(), project.id());
         return view(project);
     }
