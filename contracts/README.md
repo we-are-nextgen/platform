@@ -26,7 +26,7 @@ Contract-first sources for the six core-loop services, written from LLD section 
 | project-service | 26 | 13 | 7 | 9 |
 | contribution-service | 15 | 14 | 10 | 15 |
 | skill-service | 17 | 6 | 4 | 6 |
-| repo-integration-service | 9 | 8 | 4 | 5 |
+| repo-integration-service | 9 | 8 | 4 | 7 |
 | reward-service | 14 | 9 | 10 | 10 |
 
 ## Conventions in the files

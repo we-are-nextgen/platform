@@ -1577,12 +1577,14 @@ components:
         kind:
           $ref: '#/components/schemas/EvidenceKind'
         externalRef:
+          description: 'The item in the linked repository, by kind: PULL_REQUEST the pull request number (42); REVIEW the pull request number and the review ID (42/1849302211); COMMIT the full commit SHA; COMMIT_RANGE two full SHAs in GitHub compare notation (base...head); ISSUE the issue number. Webhook facts are matched to evidence on the linked repository and this value, so both services use exactly these forms'
           type: string
           maxLength: 200
         url:
           type: string
           format: uri
         repositoryId:
+          description: 'The linked repository''s ID in repo-integration-service (LinkedRepository.id), not GitHub''s repository ID'
           type: string
           format: uuid
         matchedAccount:
@@ -1605,12 +1607,14 @@ components:
         kind:
           $ref: '#/components/schemas/EvidenceKind'
         externalRef:
+          description: 'The item in the linked repository, by kind: PULL_REQUEST the pull request number (42); REVIEW the pull request number and the review ID (42/1849302211); COMMIT the full commit SHA; COMMIT_RANGE two full SHAs in GitHub compare notation (base...head); ISSUE the issue number. Webhook facts are matched to evidence on the linked repository and this value, so both services use exactly these forms'
           type: string
           maxLength: 200
         url:
           type: string
           format: uri
         repositoryId:
+          description: 'The linked repository''s ID in repo-integration-service (LinkedRepository.id), not GitHub''s repository ID'
           type: string
           format: uuid
       required:
