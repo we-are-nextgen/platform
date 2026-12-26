@@ -14,13 +14,11 @@ import org.ngplatform.contribution.domain.ContributionStatus;
 import org.ngplatform.contribution.domain.ContributionVersion;
 import org.ngplatform.contribution.domain.Evidence;
 import org.ngplatform.contribution.domain.ProjectMembership;
-import org.ngplatform.contribution.domain.Visibility;
 import org.ngplatform.platform.errors.Errors;
 import org.ngplatform.platform.errors.SharedErrorCodes;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 /** Lists of contributions: the contributor's own, a project's, and a person's public record (LLD 23.3). */
@@ -29,11 +27,14 @@ public class ContributionQueries {
 
     private final ContributionRepository contributions;
     private final ProjectDirectory projects;
+    private final ContributionAccess access;
 
     @Inject
-    public ContributionQueries(ContributionRepository contributions, ProjectDirectory projects) {
+    public ContributionQueries(ContributionRepository contributions, ProjectDirectory projects,
+                               ContributionAccess access) {
         this.contributions = contributions;
         this.projects = projects;
+        this.access = access;
     }
 
     /** x-protection signed-in: the caller's own records. */
@@ -63,12 +64,16 @@ public class ContributionQueries {
                 max + 1), max, Contribution::id));
     }
 
-    /** x-protection public: VERIFIED records with visibility PUBLIC. RECRUITERS comes with the consent model. */
+    /**
+     * x-protection public: VERIFIED records with visibility PUBLIC; recruiters also see RECRUITERS when the person
+     * consented. The caller is null for anonymous visitors.
+     */
     @Transactional
-    public Page<ContributionView> publicFor(UUID personId, String cursor, Integer limit) {
+    public Page<ContributionView> publicFor(UUID personId, Caller caller, String cursor, Integer limit) {
         int max = Cursors.limit(limit);
         return views(Cursors.page(contributions.listVisible(personId, ContributionStatus.VERIFIED,
-                Set.of(Visibility.PUBLIC), Cursors.decode(cursor), max + 1), max, Contribution::id));
+                access.publicVisibilities(personId, caller), Cursors.decode(cursor), max + 1), max,
+                Contribution::id));
     }
 
     private Page<ContributionView> views(Page<Contribution> page) {

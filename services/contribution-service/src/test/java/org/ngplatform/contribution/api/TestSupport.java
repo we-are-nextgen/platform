@@ -68,4 +68,23 @@ final class TestSupport {
             q.executeUpdate();
         });
     }
+
+    static String evidenceFetched(UUID evidenceId, UUID repository, UUID project, String externalId, long author) {
+        String evidence = evidenceId == null ? "" : "\"evidenceId\":\"" + evidenceId + "\",";
+        return event(UUID.randomUUID().toString(), "repo-integration-service", "platform.repo.evidence-fetched.v1",
+                ("{" + evidence + "\"linkedRepositoryId\":\"%s\",\"projectId\":\"%s\",\"kind\":\"PULL_REQUEST\","
+                        + "\"externalId\":\"%s\",\"authorAccountId\":%d,\"authorLogin\":\"login-%d\","
+                        + "\"state\":\"MERGED\",\"url\":\"https://github.com/o/r/pull/%s\",\"fetchedAt\":\"%s\"}")
+                        .formatted(repository, project, externalId, author, author, externalId, OffsetDateTime.now()));
+    }
+
+    static String profileEvent(String type, String dataJson) {
+        return event(UUID.randomUUID().toString(), "profile-service", "platform.profile." + type + ".v1", dataJson);
+    }
+
+    static String consent(UUID person, boolean granted, OffsetDateTime at) {
+        return profileEvent("consent-changed", """
+                {"personId":"%s","type":"RECRUITER_VISIBILITY","granted":%s,"changedAt":"%s"}"""
+                .formatted(person, granted, at));
+    }
 }

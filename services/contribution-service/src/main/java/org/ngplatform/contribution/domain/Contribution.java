@@ -4,6 +4,7 @@ import org.ngplatform.platform.errors.Errors;
 
 import java.time.OffsetDateTime;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -36,11 +37,13 @@ public class Contribution {
     private Visibility visibility;
     private final OffsetDateTime submittedAt;
     private OffsetDateTime verifiedAt;
+    private boolean rewardDelivered;
     private long version;
 
     public Contribution(UUID id, UUID contributorId, UUID projectId, UUID milestoneId, ContributionType type,
                         int currentVersion, int level, ContributionStatus status, Visibility visibility,
-                        OffsetDateTime submittedAt, OffsetDateTime verifiedAt, long version) {
+                        OffsetDateTime submittedAt, OffsetDateTime verifiedAt, boolean rewardDelivered,
+                        long version) {
         this.id = Objects.requireNonNull(id);
         this.contributorId = Objects.requireNonNull(contributorId);
         this.projectId = Objects.requireNonNull(projectId);
@@ -52,6 +55,7 @@ public class Contribution {
         this.visibility = Objects.requireNonNull(visibility);
         this.submittedAt = submittedAt;
         this.verifiedAt = verifiedAt;
+        this.rewardDelivered = rewardDelivered;
         this.version = version;
     }
 
@@ -59,7 +63,7 @@ public class Contribution {
     public static Contribution submit(UUID id, UUID contributorId, UUID projectId, UUID milestoneId,
                                       ContributionType type, Visibility visibility, OffsetDateTime now) {
         return new Contribution(id, contributorId, projectId, milestoneId, type, 1, 0, ContributionStatus.SUBMITTED,
-                visibility == null ? Visibility.PROJECT : visibility, now, null, 0);
+                visibility == null ? Visibility.PROJECT : visibility, now, null, false, 0);
     }
 
     /** A new version while SUBMITTED or CHANGES_REQUESTED; the contribution is SUBMITTED again. */
@@ -83,15 +87,38 @@ public class Contribution {
         visibility = Objects.requireNonNull(to);
     }
 
-    /**
-     * Any state but REJECTED (and WITHDRAWN itself). Whether a reward was delivered is known from RewardDelivered;
-     * that check is added with the reward read model.
-     */
+    /** Any state but REJECTED (and WITHDRAWN itself), while no reward for it is delivered (RewardDelivered). */
     public void withdraw() {
         if (status == ContributionStatus.REJECTED || status == ContributionStatus.WITHDRAWN) {
             throw invalidState("A " + status + " contribution cannot be withdrawn");
         }
+        if (rewardDelivered) {
+            throw Errors.conflict(ContributionErrors.REWARD_ALREADY_DELIVERED,
+                    "The reward for this contribution was delivered");
+        }
         status = ContributionStatus.WITHDRAWN;
+    }
+
+    /** RewardDelivered: from now on the record can no longer be withdrawn. */
+    public void rewardDelivered() {
+        rewardDelivered = true;
+    }
+
+    /**
+     * Level 1 (LLD 23.3): while the record can still change and holds no higher level, when it has repository
+     * evidence and every repository item is machine-verified. The level is not lowered when unverified evidence
+     * is added later; attestation looks at the evidence itself. Returns true when the level changed.
+     */
+    public boolean checkMachineVerified(List<Evidence> evidence) {
+        if (!EDITABLE.contains(status) || level > 0) {
+            return false;
+        }
+        var fromRepository = evidence.stream().filter(e -> e.kind().fromRepository()).toList();
+        if (fromRepository.isEmpty() || !fromRepository.stream().allMatch(Evidence::machineVerified)) {
+            return false;
+        }
+        level = 1;
+        return true;
     }
 
     public boolean isContributor(UUID personId) {
@@ -124,5 +151,6 @@ public class Contribution {
     public Visibility visibility() { return visibility; }
     public OffsetDateTime submittedAt() { return submittedAt; }
     public OffsetDateTime verifiedAt() { return verifiedAt; }
+    public boolean isRewardDelivered() { return rewardDelivered; }
     public long version() { return version; }
 }

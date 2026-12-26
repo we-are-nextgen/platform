@@ -8,11 +8,13 @@ import org.ngplatform.contribution.application.ContributionQueries;
 
 import java.util.UUID;
 
-/** /api/v1/people/{personId}/contributions: x-protection public. */
+/** /api/v1/people/{personId}/contributions: x-protection public; a token lets recruiters see more. */
 public class PeopleResourceImpl implements PeopleResource {
 
     @Inject
     ContributionQueries queries;
+    @Inject
+    Callers callers;
     @Inject
     ApiMapper mapper;
 
@@ -20,6 +22,6 @@ public class PeopleResourceImpl implements PeopleResource {
     @PermitAll
     public PublicContributionPage listPublicContributions(UUID personId, String cursor, Integer limit,
                                                           String acceptLanguage) {
-        return mapper.publicPage(queries.publicFor(personId, cursor, limit));
+        return mapper.publicPage(queries.publicFor(personId, callers.optional(), cursor, limit));
     }
 }

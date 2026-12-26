@@ -4,6 +4,7 @@ import org.ngplatform.contribution.domain.Contribution;
 import org.ngplatform.contribution.domain.ContributionStatus;
 import org.ngplatform.contribution.domain.ContributionVersion;
 import org.ngplatform.contribution.domain.Evidence;
+import org.ngplatform.contribution.domain.IntegrityFlag;
 import org.ngplatform.contribution.domain.Visibility;
 
 import java.time.OffsetDateTime;
@@ -34,6 +35,19 @@ public interface ContributionRepository {
     List<Evidence> evidence(UUID contributionId);
 
     Map<UUID, List<Evidence>> evidence(Collection<UUID> contributionIds);
+
+    Optional<Evidence> findEvidence(UUID evidenceId);
+
+    /** Evidence naming the item in the linked repository (facts from webhooks carry no evidence ID). */
+    List<Evidence> evidenceFor(UUID repositoryId, String externalRef);
+
+    /** Stores what was fetched: matched account, machine-verified, fetched at. */
+    void updateEvidence(Evidence evidence);
+
+    void addFlag(IntegrityFlag flag);
+
+    /** PersonErased: the person's records stay, under the pseudonym and without what the person wrote. */
+    void anonymise(UUID personId, UUID pseudonym);
 
     /** Submissions by the contributor since the time, oldest first (the daily rate limit). */
     List<OffsetDateTime> submittedSince(UUID contributorId, OffsetDateTime since);

@@ -1,5 +1,7 @@
 package org.ngplatform.contribution.infrastructure.persistence;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.panache.common.Parameters;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -8,6 +10,7 @@ import org.ngplatform.contribution.domain.Contribution;
 import org.ngplatform.contribution.domain.ContributionStatus;
 import org.ngplatform.contribution.domain.ContributionVersion;
 import org.ngplatform.contribution.domain.Evidence;
+import org.ngplatform.contribution.domain.IntegrityFlag;
 import org.ngplatform.contribution.domain.Visibility;
 import org.ngplatform.platform.errors.PlatformException;
 import org.ngplatform.platform.errors.SharedErrorCodes;
@@ -32,14 +35,16 @@ public class JpaContributionRepository implements ContributionRepository {
     private final ContributionEntities store;
     private final ContributionVersionEntities versions;
     private final EvidenceEntities evidence;
+    private final ObjectMapper json;
     private final Clock clock;
 
     @Inject
     public JpaContributionRepository(ContributionEntities store, ContributionVersionEntities versions,
-                                     EvidenceEntities evidence, Clock clock) {
+                                     EvidenceEntities evidence, ObjectMapper json, Clock clock) {
         this.store = store;
         this.versions = versions;
         this.evidence = evidence;
+        this.json = json;
         this.clock = clock;
     }
 
@@ -141,6 +146,62 @@ public class JpaContributionRepository implements ContributionRepository {
     }
 
     @Override
+    public Optional<Evidence> findEvidence(UUID evidenceId) {
+        return evidence.findByIdOptional(evidenceId).map(JpaContributionRepository::toDomain);
+    }
+
+    @Override
+    public List<Evidence> evidenceFor(UUID repositoryId, String externalRef) {
+        return evidence.list("repositoryId = ?1 and externalRef = ?2 order by id", repositoryId, externalRef).stream()
+                .map(JpaContributionRepository::toDomain).toList();
+    }
+
+    @Override
+    public void updateEvidence(Evidence item) {
+        EvidenceEntity e = evidence.findById(item.id());
+        e.matchedAccount = item.matchedAccount();
+        e.machineVerified = item.machineVerified();
+        e.fetchedAt = item.fetchedAt();
+        evidence.flush();
+    }
+
+    @Override
+    public void addFlag(IntegrityFlag flag) {
+        try {
+            store.getEntityManager().createNativeQuery("""
+                            insert into contribution.integrity_flag (id, contribution_id, kind, detail, status, created_at)
+                            values (?1, ?2, ?3, cast(?4 as jsonb), ?5, ?6)""")
+                    .setParameter(1, flag.id()).setParameter(2, flag.contributionId())
+                    .setParameter(3, flag.kind().name()).setParameter(4, json.writeValueAsString(flag.detail()))
+                    .setParameter(5, flag.status().name()).setParameter(6, flag.createdAt())
+                    .executeUpdate();
+        } catch (JsonProcessingException e) {
+            throw new IllegalArgumentException("Flag detail is not JSON", e);
+        }
+    }
+
+    @Override
+    public void anonymise(UUID personId, UUID pseudonym) {
+        var em = store.getEntityManager();
+        em.flush();
+        em.createNativeQuery("""
+                        update contribution.contribution_version set title = 'Erased', scope = 'Erased',
+                          outcome = null, created_by = ?2
+                        where contribution_id in (select id from contribution.contribution where contributor_id = ?1)""")
+                .setParameter(1, personId).setParameter(2, pseudonym).executeUpdate();
+        em.createNativeQuery("""
+                        update contribution.evidence set external_ref = null, url = null, matched_account = null
+                        where contribution_id in (select id from contribution.contribution where contributor_id = ?1)""")
+                .setParameter(1, personId).executeUpdate();
+        em.createNativeQuery("""
+                        update contribution.contribution set contributor_id = ?2, visibility = 'PRIVATE',
+                          updated_at = now(), version = version + 1
+                        where contributor_id = ?1""")
+                .setParameter(1, personId).setParameter(2, pseudonym).executeUpdate();
+        em.clear();
+    }
+
+    @Override
     public List<OffsetDateTime> submittedSince(UUID contributorId, OffsetDateTime since) {
         return store.getEntityManager().createQuery("""
                         select c.submittedAt from ContributionEntity c
@@ -202,12 +263,13 @@ public class JpaContributionRepository implements ContributionRepository {
         e.status = c.status();
         e.visibility = c.visibility();
         e.verifiedAt = c.verifiedAt();
+        e.rewardDelivered = c.isRewardDelivered();
         e.updatedAt = now;
     }
 
     static Contribution toDomain(ContributionEntity e) {
         return new Contribution(e.id, e.contributorId, e.projectId, e.milestoneId, e.type, e.currentVersion, e.level,
-                e.status, e.visibility, e.submittedAt, e.verifiedAt, e.version);
+                e.status, e.visibility, e.submittedAt, e.verifiedAt, e.rewardDelivered, e.version);
     }
 
     static ContributionVersion toDomain(ContributionVersionEntity e) {
