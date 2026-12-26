@@ -45,6 +45,12 @@ public record Caller(String subject, Set<String> roles, Optional<PersonContext> 
         return person.map(p -> p.hasOrgRole(organisationId, orgRoles)).orElse(false);
     }
 
+    /** A recruiter of a vetted organisation (organisation role RECRUITER, LLD 15). */
+    public boolean isRecruiter() {
+        return person.map(p -> p.organisations().stream()
+                .anyMatch(o -> "RECRUITER".equals(o.role()) && o.vetted())).orElse(false);
+    }
+
     /** Vetted status of the organisation as the person context reports it, if the caller belongs to it. */
     public Optional<Boolean> organisationVetted(UUID organisationId) {
         return person.flatMap(p -> p.organisation(organisationId)).map(PersonContext.OrganisationAccess::vetted);

@@ -24,7 +24,7 @@ class ContributionTest {
     private static Contribution in(ContributionStatus status) {
         Contribution c = submitted();
         return new Contribution(c.id(), c.contributorId(), c.projectId(), null, c.type(), 1, 0, status,
-                Visibility.PROJECT, NOW, null, 0);
+                Visibility.PROJECT, NOW, null, false, 0);
     }
 
     private static PlatformException error(Runnable r) {
@@ -98,5 +98,42 @@ class ContributionTest {
 
     private static VersionDraft draft(List<UUID> skills) {
         return new VersionDraft("Title", "Scope of the work", null, null, null, skills);
+    }
+
+    @Test
+    void levelOneWhenEveryRepositoryItemIsMachineVerified() {
+        Contribution c = submitted();
+        UUID repo = UUID.randomUUID();
+        Evidence pr = Evidence.added(UUID.randomUUID(), c.id(), 1,
+                new EvidenceDraft(EvidenceKind.PULL_REQUEST, "1", null, repo));
+        Evidence review = Evidence.added(UUID.randomUUID(), c.id(), 1,
+                new EvidenceDraft(EvidenceKind.REVIEW, "1#r", null, repo));
+        Evidence link = Evidence.added(UUID.randomUUID(), c.id(), 1,
+                new EvidenceDraft(EvidenceKind.LINK, null, "https://example.org", null));
+        RepositoryFact mine = new RepositoryFact(7L, "me", "MERGED", "https://x", NOW);
+        assertEquals(false, c.checkMachineVerified(List.of(link)), "links alone never make level 1");
+        assertEquals(false, c.checkMachineVerified(List.of(pr.fetched(mine, true), review, link)));
+        assertEquals(true, c.checkMachineVerified(List.of(pr.fetched(mine, true), review.fetched(mine, true), link)));
+        assertEquals(1, c.level());
+        assertEquals(false, c.checkMachineVerified(List.of(pr.fetched(mine, true))), "only once");
+        Contribution verified = in(ContributionStatus.VERIFIED);
+        assertEquals(false, verified.checkMachineVerified(List.of(pr.fetched(mine, true))));
+    }
+
+    @Test
+    void matchingIsOnTheNumericAccountId() {
+        RepositoryFact fact = new RepositoryFact(7L, "renamed-login", "OPEN", null, NOW);
+        assertEquals(true, fact.matches(java.util.Set.of(7L, 8L)));
+        assertEquals(false, fact.matches(java.util.Set.of(8L)));
+        assertEquals(false, new RepositoryFact(null, "x", "OPEN", null, NOW).matches(java.util.Set.of(7L)));
+    }
+
+    @Test
+    void noWithdrawalOnceTheRewardIsDelivered() {
+        Contribution c = in(ContributionStatus.VERIFIED);
+        c.rewardDelivered();
+        PlatformException e = error(c::withdraw);
+        assertEquals(ContributionErrors.REWARD_ALREADY_DELIVERED, e.code());
+        assertEquals(409, e.status());
     }
 }

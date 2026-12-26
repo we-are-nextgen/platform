@@ -39,6 +39,8 @@ public class ContributionEntity {
     public OffsetDateTime submittedAt;
     @Column(name = "verified_at")
     public OffsetDateTime verifiedAt;
+    @Column(name = "reward_delivered", nullable = false)
+    public boolean rewardDelivered;
     @Column(name = "created_at", nullable = false)
     public OffsetDateTime createdAt;
     @Column(name = "updated_at", nullable = false)

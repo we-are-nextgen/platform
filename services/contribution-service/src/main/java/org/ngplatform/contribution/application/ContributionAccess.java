@@ -4,6 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.ngplatform.contribution.application.port.Caller;
 import org.ngplatform.contribution.application.port.ContributionRepository;
+import org.ngplatform.contribution.application.port.PeopleDirectory;
 import org.ngplatform.contribution.application.port.ProjectDirectory;
 import org.ngplatform.contribution.domain.Contribution;
 import org.ngplatform.contribution.domain.ContributionErrors;
@@ -13,7 +14,9 @@ import org.ngplatform.contribution.domain.Visibility;
 import org.ngplatform.platform.errors.Errors;
 import org.ngplatform.platform.errors.SharedErrorCodes;
 
+import java.util.EnumSet;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -23,20 +26,25 @@ import java.util.UUID;
  * <li>The contributor and staff (moderators, platform admins) see everything.</li>
  * <li>The project's owner and maintainers see every record of the project: they verify.</li>
  * <li>Other active project members see records that are not PRIVATE.</li>
- * <li>Everyone else sees VERIFIED records with visibility PUBLIC. RECRUITERS is added with the consent read
- * model.</li>
+ * <li>Everyone else sees VERIFIED records with visibility PUBLIC; recruiters of vetted organisations also those
+ * with visibility RECRUITERS, when the contributor consented to recruiter visibility (ConsentChanged).</li>
  * </ul>
  */
 @ApplicationScoped
 public class ContributionAccess {
 
+    public static final String RECRUITER_VISIBILITY = "RECRUITER_VISIBILITY";
+
     private final ContributionRepository contributions;
     private final ProjectDirectory projects;
+    private final PeopleDirectory people;
 
     @Inject
-    public ContributionAccess(ContributionRepository contributions, ProjectDirectory projects) {
+    public ContributionAccess(ContributionRepository contributions, ProjectDirectory projects,
+                              PeopleDirectory people) {
         this.contributions = contributions;
         this.projects = projects;
+        this.people = people;
     }
 
     public Contribution load(UUID id) {
@@ -62,7 +70,7 @@ public class ContributionAccess {
 
     boolean canSee(Contribution c, Caller caller) {
         if (caller == null) {
-            return publiclyVisible(c);
+            return publiclyVisible(c, false);
         }
         UUID person = caller.personIdOrNull();
         if (caller.isStaff() || c.isContributor(person)) {
@@ -73,11 +81,23 @@ public class ContributionAccess {
         if (member.isPresent()) {
             return member.get().verifies() || c.visibility() != Visibility.PRIVATE;
         }
-        return publiclyVisible(c);
+        return publiclyVisible(c, caller.isRecruiter());
     }
 
-    private static boolean publiclyVisible(Contribution c) {
-        return c.status() == ContributionStatus.VERIFIED && c.visibility() == Visibility.PUBLIC;
+    /** The visibilities of a person's VERIFIED records that this caller may see outside the project. */
+    public Set<Visibility> publicVisibilities(UUID personId, Caller caller) {
+        if (caller != null && caller.isRecruiter() && people.consented(personId, RECRUITER_VISIBILITY)) {
+            return EnumSet.of(Visibility.PUBLIC, Visibility.RECRUITERS);
+        }
+        return EnumSet.of(Visibility.PUBLIC);
+    }
+
+    private boolean publiclyVisible(Contribution c, boolean recruiter) {
+        if (c.status() != ContributionStatus.VERIFIED) {
+            return false;
+        }
+        return c.visibility() == Visibility.PUBLIC || (recruiter && c.visibility() == Visibility.RECRUITERS
+                && people.consented(c.contributorId(), RECRUITER_VISIBILITY));
     }
 
     private static RuntimeException notFound(UUID id) {

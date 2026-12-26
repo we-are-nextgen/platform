@@ -18,6 +18,12 @@ public record Evidence(UUID id, UUID contributionId, int versionNumber, Evidence
         Objects.requireNonNull(kind);
     }
 
+    /** The facts repo-integration-service read; machine-verified only when the author is the contributor. */
+    public Evidence fetched(RepositoryFact fact, boolean matched) {
+        return new Evidence(id, contributionId, versionNumber, kind, externalRef, url, repositoryId,
+                fact.authorLogin(), matched, fact.fetchedAt());
+    }
+
     public static Evidence added(UUID id, UUID contributionId, int versionNumber, EvidenceDraft d) {
         return new Evidence(id, contributionId, versionNumber, d.kind(), d.externalRef(), d.url(), d.repositoryId(),
                 null, false, null);
