@@ -52,6 +52,13 @@ public class JpaLinkedRepositories implements LinkedRepositories {
     }
 
     @Override
+    public Optional<LinkedRepository> findLinked(long externalRepoId) {
+        return one(Sql.query(em, "select " + COLUMNS + " from repo.linked_repository "
+                        + "where external_repo_id = ?1 and status = 'LINKED'")
+                .setParameter(1, externalRepoId).getResultList());
+    }
+
+    @Override
     public void insert(LinkedRepository r) {
         OffsetDateTime now = OffsetDateTime.now();
         Sql.query(em, "insert into repo.linked_repository (id, installation_id, project_id, external_repo_id, "

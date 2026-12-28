@@ -8,6 +8,7 @@ import jakarta.inject.Inject;
 import org.jboss.logging.Logger;
 import org.ngplatform.repo.application.port.WebhookDeliveries;
 import org.ngplatform.repo.application.port.WebhookDeliveries.Delivery;
+import org.ngplatform.repo.domain.EvidenceKind;
 import org.ngplatform.repo.domain.WebhookOutcome;
 
 import java.time.Clock;
@@ -28,16 +29,18 @@ public class WebhookProcessor {
     private final WebhookDeliveries deliveries;
     private final InstallationService installations;
     private final LinkingService linking;
+    private final EvidenceFetching evidence;
     private final ObjectMapper mapper;
     private final RepoConfig config;
     private final Clock clock = Clock.systemUTC();
 
     @Inject
     public WebhookProcessor(WebhookDeliveries deliveries, InstallationService installations, LinkingService linking,
-                            ObjectMapper mapper, RepoConfig config) {
+                            EvidenceFetching evidence, ObjectMapper mapper, RepoConfig config) {
         this.deliveries = deliveries;
         this.installations = installations;
         this.linking = linking;
+        this.evidence = evidence;
         this.mapper = mapper;
         this.config = config;
     }
@@ -86,8 +89,10 @@ public class WebhookProcessor {
         return switch (d.event()) {
             case "installation" -> installation(d.action(), payload);
             case "installation_repositories" -> installationRepositories(d.action(), payload);
-            // pull_request, pull_request_review and push come with evidence fetching; ping and anything else
-            // needs no action
+            case "pull_request" -> pullRequest(d.action(), payload);
+            case "pull_request_review" -> review(d.action(), payload);
+            case "push" -> push(payload);
+            // ping and anything else needs no action
             default -> WebhookOutcome.IGNORED;
         };
     }
@@ -118,6 +123,54 @@ public class WebhookProcessor {
             linking.accessLost(id, removed);
         }
         return WebhookOutcome.PROCESSED;
+    }
+
+    // ---- evidence (LLD 23.5): the webhook only says which item changed; the item is read from GitHub again
+
+    /** A merged pull request. */
+    private WebhookOutcome pullRequest(String action, JsonNode payload) {
+        JsonNode pr = required(payload, "pull_request");
+        if (!"closed".equals(action) || !pr.path("merged").asBoolean()) {
+            return WebhookOutcome.IGNORED;
+        }
+        return refetch(payload, EvidenceKind.PULL_REQUEST, List.of(required(pr, "number").asText()));
+    }
+
+    /** A submitted review, as {pull request number}/{review ID}. */
+    private WebhookOutcome review(String action, JsonNode payload) {
+        if (!"submitted".equals(action)) {
+            return WebhookOutcome.IGNORED;
+        }
+        String ref = required(required(payload, "pull_request"), "number").asText() + "/"
+                + required(required(payload, "review"), "id").asText();
+        return refetch(payload, EvidenceKind.REVIEW, List.of(ref));
+    }
+
+    /** Commits pushed to the default branch; pushes to other branches and deleted branches are ignored. */
+    private WebhookOutcome push(JsonNode payload) {
+        JsonNode repository = required(payload, "repository");
+        String defaultBranch = repository.path("default_branch").asText(null);
+        if (defaultBranch == null || !("refs/heads/" + defaultBranch).equals(payload.path("ref").asText())
+                || payload.path("deleted").asBoolean()) {
+            return WebhookOutcome.IGNORED;
+        }
+        List<String> shas = new java.util.ArrayList<>();
+        for (JsonNode commit : payload.path("commits")) {
+            if (shas.size() >= config.evidence().pushCommitLimit()) {
+                break;
+            }
+            if (commit.hasNonNull("id")) {
+                shas.add(commit.get("id").asText());
+            }
+        }
+        return shas.isEmpty() ? WebhookOutcome.IGNORED : refetch(payload, EvidenceKind.COMMIT, shas);
+    }
+
+    private WebhookOutcome refetch(JsonNode payload, EvidenceKind kind, List<String> refs) {
+        long installation = required(required(payload, "installation"), "id").asLong();
+        long repository = required(required(payload, "repository"), "id").asLong();
+        return evidence.fromWebhook(installation, repository, kind, refs)
+                ? WebhookOutcome.PROCESSED : WebhookOutcome.IGNORED;
     }
 
     private JsonNode parse(String payload) {

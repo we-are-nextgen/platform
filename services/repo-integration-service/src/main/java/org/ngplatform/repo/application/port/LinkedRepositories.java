@@ -19,6 +19,9 @@ public interface LinkedRepositories {
     /** The row that links this GitHub repository now, from any installation. */
     Optional<LinkedRepository> findLinkedForUpdate(long externalRepoId);
 
+    /** The row that links this GitHub repository now, without a lock. */
+    Optional<LinkedRepository> findLinked(long externalRepoId);
+
     void insert(LinkedRepository repository);
 
     void update(LinkedRepository repository);
