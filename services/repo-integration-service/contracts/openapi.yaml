@@ -358,8 +358,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '429':
-          description: 'Too many requests. Codes: RATE_LIMITED'
+          description: 'Too many requests. Codes: PROVIDER_RATE_LIMITED, RATE_LIMITED'
           x-error-codes:
+          - PROVIDER_RATE_LIMITED
           - RATE_LIMITED
           content:
             application/problem+json:
@@ -372,6 +373,14 @@ paths:
           description: 'Internal error. Codes: INTERNAL_ERROR'
           x-error-codes:
           - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: 'Service unavailable. Codes: PROVIDER_UNAVAILABLE'
+          x-error-codes:
+          - PROVIDER_UNAVAILABLE
           content:
             application/problem+json:
               schema:
