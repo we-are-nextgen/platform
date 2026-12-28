@@ -15,8 +15,11 @@ import org.ngplatform.platform.errors.Errors;
 import org.ngplatform.platform.errors.PlatformException;
 import org.ngplatform.repo.application.RepoConfig;
 import org.ngplatform.repo.application.port.GitHub;
+import org.ngplatform.repo.domain.EvidenceReference;
+import org.ngplatform.repo.domain.EvidenceState;
 import org.ngplatform.repo.domain.RepoErrors;
 import org.ngplatform.repo.domain.RepositoryInfo;
+import org.ngplatform.repo.domain.RepositoryItem;
 
 import java.io.IOException;
 import java.time.Clock;
@@ -90,6 +93,103 @@ public class RestGitHub implements GitHub {
             return Optional.empty();
         }
         return Optional.of(info(json(response, Response.Status.OK)));
+    }
+
+    @Override
+    public Optional<RepositoryItem> item(long installationId, long repositoryId, EvidenceReference ref) {
+        Optional<String> token = token(installationId);
+        if (token.isEmpty()) {
+            return Optional.empty();
+        }
+        Function<String, Response> call = switch (ref.kind()) {
+            case PULL_REQUEST -> t -> api.pullRequest(t, repositoryId, ref.number());
+            case REVIEW -> t -> api.review(t, repositoryId, ref.number(), ref.reviewId());
+            case COMMIT -> t -> api.commit(t, repositoryId, ref.sha());
+            case COMMIT_RANGE -> t -> api.compare(t, repositoryId, ref.externalId());
+            case ISSUE -> t -> api.issue(t, repositoryId, ref.number());
+        };
+        Optional<JsonNode> body = found(withToken(installationId, token.get(), call));
+        return body.flatMap(b -> switch (ref.kind()) {
+            case PULL_REQUEST -> Optional.of(pullRequest(b));
+            case REVIEW -> Optional.of(review(b));
+            case COMMIT -> Optional.of(new RepositoryItem(EvidenceState.COMMITTED, accountId(b.path("author")),
+                    login(b.path("author")), b.path("html_url").asText(), b.path("sha").asText()));
+            case COMMIT_RANGE -> range(b);
+            case ISSUE -> issue(b);
+        });
+    }
+
+    // ---- items: only state, author, page and revision are read; never titles or content
+
+    private static RepositoryItem pullRequest(JsonNode b) {
+        EvidenceState state = b.path("merged").asBoolean() || b.hasNonNull("merged_at") ? EvidenceState.MERGED
+                : "closed".equals(b.path("state").asText()) ? EvidenceState.CLOSED : EvidenceState.OPEN;
+        return new RepositoryItem(state, accountId(b.path("user")), login(b.path("user")), b.path("html_url").asText(),
+                b.path("head").path("sha").asText() + "/" + state);
+    }
+
+    /** APPROVED stays APPROVED; a dismissed review is CLOSED; commented or changes requested are OPEN. */
+    private static RepositoryItem review(JsonNode b) {
+        String reviewState = b.path("state").asText();
+        EvidenceState state = switch (reviewState) {
+            case "APPROVED" -> EvidenceState.APPROVED;
+            case "DISMISSED" -> EvidenceState.CLOSED;
+            default -> EvidenceState.OPEN;
+        };
+        return new RepositoryItem(state, accountId(b.path("user")), login(b.path("user")), b.path("html_url").asText(),
+                b.path("commit_id").asText() + "/" + reviewState);
+    }
+
+    /**
+     * A range is one fact. The author is named only when GitHub listed every commit of the range and all have the
+     * same account; a range with no commits is not found.
+     */
+    private static Optional<RepositoryItem> range(JsonNode b) {
+        JsonNode commits = b.path("commits");
+        if (!commits.isArray() || commits.isEmpty()) {
+            return Optional.empty();
+        }
+        Long author = accountId(commits.get(0).path("author"));
+        String login = login(commits.get(0).path("author"));
+        boolean complete = b.path("total_commits").asInt(commits.size()) == commits.size();
+        for (JsonNode c : commits) {
+            Long id = accountId(c.path("author"));
+            if (!complete || id == null || !id.equals(author)) {
+                author = null;
+                break;
+            }
+        }
+        String head = commits.get(commits.size() - 1).path("sha").asText();
+        return Optional.of(new RepositoryItem(EvidenceState.COMMITTED, author, author == null ? null : login,
+                b.path("html_url").asText(), head + "/" + b.path("total_commits").asInt()));
+    }
+
+    /** An issue number that belongs to a pull request is not an issue. */
+    private static Optional<RepositoryItem> issue(JsonNode b) {
+        if (b.has("pull_request")) {
+            return Optional.empty();
+        }
+        EvidenceState state = "closed".equals(b.path("state").asText()) ? EvidenceState.CLOSED : EvidenceState.OPEN;
+        return Optional.of(new RepositoryItem(state, accountId(b.path("user")), login(b.path("user")),
+                b.path("html_url").asText(), state + "/" + b.path("state_reason").asText("")));
+    }
+
+    private static Long accountId(JsonNode account) {
+        return account.hasNonNull("id") ? account.get("id").asLong() : null;
+    }
+
+    private static String login(JsonNode account) {
+        return account.hasNonNull("login") ? account.get("login").asText() : null;
+    }
+
+    /** The body of a 200; empty for the answers GitHub gives when it does not show the item to the installation. */
+    private Optional<JsonNode> found(Response response) {
+        int status = response.getStatus();
+        if (status == 403 || status == 404 || status == 410 || status == 422) {
+            response.close();
+            return Optional.empty();
+        }
+        return Optional.of(json(response, Response.Status.OK));
     }
 
     // ---- tokens

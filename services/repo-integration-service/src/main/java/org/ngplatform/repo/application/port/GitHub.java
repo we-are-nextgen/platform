@@ -1,6 +1,8 @@
 package org.ngplatform.repo.application.port;
 
+import org.ngplatform.repo.domain.EvidenceReference;
 import org.ngplatform.repo.domain.RepositoryInfo;
+import org.ngplatform.repo.domain.RepositoryItem;
 
 import java.util.List;
 import java.util.Optional;
@@ -20,6 +22,12 @@ public interface GitHub {
 
     /** The repository, or empty when the installation cannot reach it (or no longer exists on GitHub). */
     Optional<RepositoryInfo> repository(long externalInstallationId, long externalRepoId);
+
+    /**
+     * The item the reference names, or empty when GitHub does not show it to the installation: no such item, an
+     * issue number that is a pull request, an empty commit range, or a repository the installation cannot reach.
+     */
+    Optional<RepositoryItem> item(long externalInstallationId, long externalRepoId, EvidenceReference reference);
 
     record RepositoryPage(List<RepositoryInfo> items, boolean more) {
     }

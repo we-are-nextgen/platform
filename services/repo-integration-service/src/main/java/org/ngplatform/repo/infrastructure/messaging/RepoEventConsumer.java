@@ -14,39 +14,54 @@ import org.ngplatform.platform.events.EventTypes;
 import org.ngplatform.platform.events.Inbox;
 import org.ngplatform.platform.events.PlatformModule;
 import org.ngplatform.repo.application.EventHandlers;
+import org.ngplatform.repo.application.EvidenceFetching;
+import org.ngplatform.repo.domain.EvidenceKind;
 import org.ngplatform.repo.domain.ProjectRole;
 import org.ngplatform.repo.domain.ProjectState;
 
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
- * Events from project- and profile-service (contracts/asyncapi.yaml), each handled once through the inbox. The
- * contribution events and PersonErased are bound when evidence fetching and erasure are built.
+ * Events from project-, profile- and contribution-service (contracts/asyncapi.yaml), each handled once through the
+ * inbox. PersonErased is bound when erasure is built.
  */
 @ApplicationScoped
 public class RepoEventConsumer {
 
     public static final String PROJECT = "repo-project-events";
     public static final String PROFILE = "repo-profile-events";
+    public static final String CONTRIBUTION = "repo-contribution-events";
 
     static final String STATE_CHANGED = EventTypes.type("project", "ProjectStateChanged");
     static final String MEMBER_ADDED = EventTypes.type("project", "ProjectMemberAdded");
     static final String MEMBER_REMOVED = EventTypes.type("project", "ProjectMemberRemoved");
+    static final String SUBMITTED = EventTypes.type("contribution", "ContributionSubmitted");
+    static final String EVIDENCE_ADDED = EventTypes.type("contribution", "ContributionEvidenceAdded");
     static final String ORGANISATION_CHANGED = EventTypes.type("profile", "OrganisationChanged");
+
+    private static final Map<String, EvidenceKind> REPOSITORY_KINDS = Map.of(
+            "PULL_REQUEST", EvidenceKind.PULL_REQUEST, "REVIEW", EvidenceKind.REVIEW,
+            "COMMIT_RANGE", EvidenceKind.COMMIT_RANGE, "ISSUE", EvidenceKind.ISSUE);
 
     private static final Logger LOG = Logger.getLogger(RepoEventConsumer.class);
 
     private final Inbox inbox;
     private final ObjectMapper mapper;
     private final EventHandlers handlers;
+    private final EvidenceFetching evidence;
 
     @Inject
-    public RepoEventConsumer(@PlatformModule("repo") Inbox inbox, ObjectMapper mapper, EventHandlers handlers) {
+    public RepoEventConsumer(@PlatformModule("repo") Inbox inbox, ObjectMapper mapper, EventHandlers handlers,
+                             EvidenceFetching evidence) {
         this.inbox = inbox;
         this.mapper = mapper;
         this.handlers = handlers;
+        this.evidence = evidence;
     }
 
     @Incoming(PROJECT)
@@ -59,6 +74,12 @@ public class RepoEventConsumer {
     @Blocking
     public void onProfile(Object payload) {
         handle("repo.profile", payload);
+    }
+
+    @Incoming(CONTRIBUTION)
+    @Blocking
+    public void onContribution(Object payload) {
+        handle("repo.contribution", payload);
     }
 
     private void handle(String consumer, Object payload) {
@@ -78,11 +99,34 @@ public class RepoEventConsumer {
                     ProjectRole.valueOf(d.path("role").asText()));
         } else if (MEMBER_REMOVED.equals(type)) {
             handlers.memberRemoved(id(d, "projectId"), id(d, "personId"));
+        } else if (SUBMITTED.equals(type) || EVIDENCE_ADDED.equals(type)) {
+            evidence.request(id(d, "contributionId"), id(d, "projectId"), repositoryEvidence(d.path("evidence")));
         } else if (ORGANISATION_CHANGED.equals(type)) {
             handlers.organisationChanged(id(d, "organisationId"), d.path("status").asText());
         } else {
             LOG.debugf("Event type %s needs no action here", type);
         }
+    }
+
+    /**
+     * The repository items of an evidence list; links and files are not fetched. A repository kind without a
+     * repository names nothing to read and is skipped (contribution-service requires one).
+     */
+    private static List<EvidenceFetching.Requested> repositoryEvidence(JsonNode evidence) {
+        List<EvidenceFetching.Requested> items = new ArrayList<>();
+        for (JsonNode e : evidence) {
+            EvidenceKind kind = REPOSITORY_KINDS.get(e.path("kind").asText());
+            if (kind == null) {
+                continue;
+            }
+            if (!e.hasNonNull("repositoryId")) {
+                LOG.warnf("Evidence %s has no repository; not fetched", e.path("evidenceId").asText());
+                continue;
+            }
+            items.add(new EvidenceFetching.Requested(id(e, "evidenceId"), kind, e.path("externalRef").asText(""),
+                    id(e, "repositoryId")));
+        }
+        return items;
     }
 
     private static UUID id(JsonNode data, String field) {

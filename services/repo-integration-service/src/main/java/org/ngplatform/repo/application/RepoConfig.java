@@ -15,6 +15,8 @@ public interface RepoConfig {
 
     Linking linking();
 
+    Evidence evidence();
+
     Cache cache();
 
     interface Github {
@@ -33,6 +35,35 @@ public interface RepoConfig {
 
         /** The wait announced when GitHub cannot be reached. */
         java.time.Duration unavailableRetryAfter();
+
+        /** GitHub's web address, for the links of items that could not be read (https://github.com). */
+        String webUrl();
+    }
+
+    interface Evidence {
+        /** How often waiting fetches are processed (a scheduler expression, read by EvidenceJobs). */
+        String processInterval();
+
+        /** When finished fetches are deleted (a cron expression, read by EvidenceJobs). */
+        String cleanupCron();
+
+        /** Fetches processed per run. */
+        int batchSize();
+
+        /** How long a replica holds a fetch while it asks GitHub; another replica takes it over afterwards. */
+        Duration lease();
+
+        /** Failed attempts (GitHub down or answering oddly) before a fetch is given up. Rate limits do not count. */
+        int maxAttempts();
+
+        /** Wait before the next attempt, multiplied by the number of attempts so far. */
+        Duration retryDelay();
+
+        /** How long finished fetches are kept. */
+        Duration finishedRetention();
+
+        /** Commits of one push to the default branch that are read; GitHub's payload lists at most 20. */
+        int pushCommitLimit();
     }
 
     interface Linking {

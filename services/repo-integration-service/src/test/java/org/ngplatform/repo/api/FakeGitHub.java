@@ -41,6 +41,10 @@ public class FakeGitHub implements QuarkusTestResourceLifecycleManager {
     static final Set<Long> DOWN = ConcurrentHashMap.newKeySet();
     /** Installations whose next request with a token is refused with 401 (a revoked token). */
     static final Set<Long> REVOKE_NEXT = ConcurrentHashMap.newKeySet();
+    /** Items by repository and path, as GitHub's JSON: "{repoId}/pulls/42" for GET /repositories/{repoId}/pulls/42. */
+    static final Map<String, String> ITEMS = new ConcurrentHashMap<>();
+    /** Item requests, by repository and path. */
+    static final Map<String, AtomicInteger> ITEM_READS = new ConcurrentHashMap<>();
     /** App JWTs GitHub refused. */
     static final AtomicInteger REFUSED_JWTS = new AtomicInteger();
 
@@ -51,6 +55,46 @@ public class FakeGitHub implements QuarkusTestResourceLifecycleManager {
         return """
                 {"id":%d,"full_name":"%s","default_branch":"main","private":%s,"owner":{"login":"x"}}"""
                 .formatted(id, fullName, isPrivate);
+    }
+
+    static String user(long id, String login) {
+        return "{\"id\":%d,\"login\":\"%s\"}".formatted(id, login);
+    }
+
+    static String pullRequest(long repo, int number, long author, String state, boolean merged) {
+        return """
+                {"number":%d,"state":"%s","merged":%s,"merged_at":%s,"title":"secret title","body":"secret body",
+                 "user":%s,"head":{"sha":"%s"},"html_url":"https://github.com/acme/r%d/pull/%d"}"""
+                .formatted(number, state, merged, merged ? "\"2026-12-01T10:00:00Z\"" : "null", user(author, "dev"),
+                        "a".repeat(40), repo, number);
+    }
+
+    static String review(long repo, int number, long reviewId, long author, String state) {
+        return """
+                {"id":%d,"state":"%s","body":"secret","user":%s,"commit_id":"%s",
+                 "html_url":"https://github.com/acme/r%d/pull/%d#pullrequestreview-%d"}"""
+                .formatted(reviewId, state, user(author, "reviewer"), "b".repeat(40), repo, number, reviewId);
+    }
+
+    static String compare(long repo, String base, String head, long... authors) {
+        StringBuilder commits = new StringBuilder();
+        for (int i = 0; i < authors.length; i++) {
+            commits.append(i == 0 ? "" : ",").append("{\"sha\":\"%s\",\"author\":%s}"
+                    .formatted(i == authors.length - 1 ? head : "c".repeat(39) + i, user(authors[i], "dev" + i)));
+        }
+        return "{\"status\":\"ahead\",\"total_commits\":%d,\"commits\":[%s],\"html_url\":\"https://github.com/acme/r%d/compare/%s...%s\"}"
+                .formatted(authors.length, commits, repo, base, head);
+    }
+
+    static String commit(long repo, String sha, Long author) {
+        return "{\"sha\":\"%s\",\"author\":%s,\"html_url\":\"https://github.com/acme/r%d/commit/%s\"}"
+                .formatted(sha, author == null ? "null" : user(author, "dev"), repo, sha);
+    }
+
+    static String issue(long repo, int number, long author, String state, boolean isPullRequest) {
+        return "{\"number\":%d,\"state\":\"%s\",\"title\":\"secret\",\"user\":%s,%s\"html_url\":\"https://github.com/acme/r%d/issues/%d\"}"
+                .formatted(number, state, user(author, "dev"), isPullRequest ? "\"pull_request\":{}," : "", repo,
+                        number);
     }
 
     @Override
@@ -71,9 +115,15 @@ public class FakeGitHub implements QuarkusTestResourceLifecycleManager {
                         REPOSITORIES.getOrDefault(installation, List.of()).size(),
                         String.join(",", page(installation, x))))));
         server.createContext("/repositories/", x -> withToken(x, installation -> {
-            String id = x.getRequestURI().getPath().substring("/repositories/".length());
+            String path = x.getRequestURI().getPath().substring("/repositories/".length());
+            String id = path.contains("/") ? path.substring(0, path.indexOf('/')) : path;
             String found = REPOSITORIES.getOrDefault(installation, List.of()).stream()
                     .filter(r -> r.startsWith("{\"id\":" + id + ",")).findFirst().orElse(null);
+            if (found != null && !path.equals(id)) {
+                // an item: only from a repository the installation reaches
+                ITEM_READS.computeIfAbsent(path, p -> new AtomicInteger()).incrementAndGet();
+                found = ITEMS.get(path);
+            }
             if (found == null) {
                 respond(x, 404, "{\"message\":\"Not Found\"}");
             } else {
