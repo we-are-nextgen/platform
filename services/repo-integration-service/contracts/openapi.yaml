@@ -980,6 +980,12 @@ components:
         contributionId:
           type: string
           format: uuid
+        projectId:
+          description: "The contribution's project. Evidence counts only from a repository linked to it; a fact
+            from a repository linked to another project is UNAVAILABLE with NOT_LINKED. Optional for older callers;
+            contribution-service always sends it"
+          type: string
+          format: uuid
         items:
           type: array
           items:

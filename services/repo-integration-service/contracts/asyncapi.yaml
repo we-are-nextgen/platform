@@ -547,7 +547,7 @@ components:
           format: uuid
         kind:
           type: string
-          description: 'COMMIT_RANGE answers a requested range as one fact; COMMIT comes from push webhooks'
+          description: 'COMMIT_RANGE answers a requested range as one fact; COMMIT is reserved for push webhooks, which are not read at launch'
           enum:
           - PULL_REQUEST
           - REVIEW
@@ -582,9 +582,12 @@ components:
           - ACCESS_LOST
           - NOT_LINKED
           - INVALID_REFERENCE
+          - PROVIDER_UNAVAILABLE
           description: 'Only with state UNAVAILABLE. NOT_FOUND: no such item in the repository; ACCESS_LOST: the
-            installation no longer reaches the repository; NOT_LINKED: the repository ID names no linked repository;
-            INVALID_REFERENCE: the reference does not have the form of its kind'
+            installation no longer reaches the repository; NOT_LINKED: the repository ID names no linked repository,
+            or one linked to another project than the contribution''s; INVALID_REFERENCE: the reference does not
+            have the form of its kind; PROVIDER_UNAVAILABLE: GitHub could not be reached for the configured attempts,
+            so the item was not read and a later fetch may succeed'
         url:
           type: string
           format: uri
