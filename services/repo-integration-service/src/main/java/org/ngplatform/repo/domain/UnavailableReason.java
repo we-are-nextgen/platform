@@ -9,5 +9,7 @@ public enum UnavailableReason {
     /** The repository ID names no linked repository, or one linked to another project. */
     NOT_LINKED,
     /** The reference does not have the form of its kind. */
-    INVALID_REFERENCE
+    INVALID_REFERENCE,
+    /** GitHub could not be reached for the configured attempts; a later fetch may succeed (decided 2026-12-28). */
+    PROVIDER_UNAVAILABLE
 }
