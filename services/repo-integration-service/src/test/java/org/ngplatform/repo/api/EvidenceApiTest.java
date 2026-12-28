@@ -54,6 +54,7 @@ class EvidenceApiTest {
     static final long OTHER_PROJECTS_REPO = TestSupport.githubId();
     static final long LIMITED_REPO = TestSupport.githubId();
     static final long DOWN_REPO = TestSupport.githubId();
+    static final long VANISHED_REPO = TestSupport.githubId();
     static final UUID ORG = UUID.randomUUID();
     static final UUID PROJECT = UUID.randomUUID();
     static final UUID OTHER_PROJECT = UUID.randomUUID();
@@ -64,6 +65,7 @@ class EvidenceApiTest {
     static UUID otherProjectsRepo;
     static UUID limitedRepo;
     static UUID downRepo;
+    static UUID vanishedRepo;
 
     @PersistenceUnit("repo")
     EntityManager em;
@@ -99,6 +101,8 @@ class EvidenceApiTest {
         otherProjectsRepo = linked(installation, OTHER_PROJECT, OTHER_PROJECTS_REPO, "acme/other", "LINKED");
         limitedRepo = linked(TestSupport.installation(em, GH_LIMITED, ORG, null), PROJECT, LIMITED_REPO, "acme/l",
                 "LINKED");
+        // linked, but GitHub no longer shows it to the installation
+        vanishedRepo = linked(installation, PROJECT, VANISHED_REPO, "acme/vanished", "LINKED");
         downRepo = linked(TestSupport.installation(em, GH_DOWN, ORG, null), PROJECT, DOWN_REPO, "acme/d", "LINKED");
     }
 
@@ -200,12 +204,11 @@ class EvidenceApiTest {
         UUID item = UUID.randomUUID();
         FakeGitHub.ITEMS.put(REPO + "/pulls/43", FakeGitHub.pullRequest(REPO, 43, AUTHOR, "open", false));
         given().contentType("application/json").body("""
-                        {"contributionId":"%s","items":[{"evidenceId":"%s","kind":"PULL_REQUEST","externalRef":"43",
-                         "repositoryId":"%s"}]}""".formatted(CONTRIBUTION, item, repo))
+                        {"contributionId":"%s","projectId":"%s","items":[{"evidenceId":"%s","kind":"PULL_REQUEST",
+                         "externalRef":"43","repositoryId":"%s"}]}""".formatted(CONTRIBUTION, PROJECT, item, repo))
                 .when().post("/internal/v1/evidence/fetch").then().statusCode(202);
         JsonNode f = fact(item);
         assertEquals("OPEN", f.path("state").asText());
-        // the project comes from the contribution's earlier events
         assertEquals(PROJECT.toString(), f.path("projectId").asText());
 
         // the same item asked for again is read again and answered again
@@ -216,6 +219,43 @@ class EvidenceApiTest {
                 .when().post("/internal/v1/evidence/fetch").then().statusCode(202);
         await().atMost(Duration.ofSeconds(10)).until(() -> facts(item).size() == 2);
         assertEquals("MERGED", facts(item).get(1).path("state").asText());
+    }
+
+    @Test
+    @Order(4)
+    @TestSecurity(user = "contribution-service", roles = "service")
+    void theNamedProjectDecidesWhichRepositoriesCount() {
+        UUID other = UUID.randomUUID();
+        UUID older = UUID.randomUUID();
+        // the request names another project than the one the repository is linked to
+        given().contentType("application/json").body("""
+                        {"contributionId":"%s","projectId":"%s","items":[{"evidenceId":"%s","kind":"PULL_REQUEST",
+                         "externalRef":"42","repositoryId":"%s"}]}"""
+                        .formatted(UUID.randomUUID(), OTHER_PROJECT, other, repo))
+                .when().post("/internal/v1/evidence/fetch").then().statusCode(202);
+        unavailable(other, "NOT_LINKED");
+        assertEquals(OTHER_PROJECT.toString(), fact(other).path("projectId").asText());
+        // an older caller without projectId: the project of the contribution's earlier events
+        given().contentType("application/json").body("""
+                        {"contributionId":"%s","items":[{"evidenceId":"%s","kind":"PULL_REQUEST","externalRef":"42",
+                         "repositoryId":"%s"}]}""".formatted(CONTRIBUTION, older, repo))
+                .when().post("/internal/v1/evidence/fetch").then().statusCode(202);
+        assertEquals("MERGED", fact(older).path("state").asText());
+        assertEquals(PROJECT.toString(), fact(older).path("projectId").asText());
+    }
+
+    @Test
+    @Order(4)
+    void aRepositoryGitHubNoLongerShowsLosesItsLink() {
+        UUID item = UUID.randomUUID();
+        send(evidenceAdded(CONTRIBUTION, PROJECT, """
+                [{"evidenceId":"%s","kind":"PULL_REQUEST","externalRef":"1","repositoryId":"%s"}]"""
+                .formatted(item, vanishedRepo)));
+        unavailable(item, "ACCESS_LOST");
+        assertEquals("https://github.com/acme/vanished", fact(item).path("url").asText());
+        assertEquals("ACCESS_LOST", TestSupport.scalar(em, "select status from repo.linked_repository where id = ?1",
+                vanishedRepo));
+        assertEquals(1, TestSupport.unlinked(em, vanishedRepo, "ACCESS_LOST"));
     }
 
     @Test
@@ -256,24 +296,24 @@ class EvidenceApiTest {
 
     @Test
     @Order(6)
-    void submittedReviewsAndPushesToTheDefaultBranchAreRead() {
-        FakeGitHub.ITEMS.put(REPO + "/pulls/50/reviews/901", FakeGitHub.review(REPO, 50, 901, OTHER, "APPROVED"));
-        FakeGitHub.ITEMS.put(REPO + "/commits/" + SHA, FakeGitHub.commit(REPO, SHA, null));
+    void submittedReviewsAreReadAndPushesAreNot() {
+        FakeGitHub.ITEMS.put(REPO + "/pulls/50/reviews/901", FakeGitHub.review(REPO, 50, 901, OTHER, "COMMENTED"));
+        FakeGitHub.ITEMS.put(REPO + "/commits/" + SHA, FakeGitHub.commit(REPO, SHA, AUTHOR));
         TestSupport.webhook("pull_request_review", UUID.randomUUID().toString(), """
                 {"action":"submitted","installation":{"id":%d},"repository":{"id":%d,"default_branch":"main"},
                  "pull_request":{"number":50},"review":{"id":901}}""".formatted(GH_INSTALLATION, REPO));
-        TestSupport.webhook("push", UUID.randomUUID().toString(), push("refs/heads/feature", "2".repeat(40)));
-        TestSupport.webhook("push", UUID.randomUUID().toString(), push("refs/heads/main", SHA));
+        String push = UUID.randomUUID().toString();
+        TestSupport.webhook("push", push, push("refs/heads/main", SHA));
 
-        await().atMost(Duration.ofSeconds(10)).until(() -> webhookFacts("50/901").size() == 1
-                && webhookFacts(SHA).size() == 1);
+        await().atMost(Duration.ofSeconds(10)).until(() -> webhookFacts("50/901").size() == 1);
+        // any review counts, whatever its state (decided 2026-12-28); its state is reported as it is
         assertEquals(OTHER, webhookFacts("50/901").get(0).path("authorAccountId").asLong());
-        JsonNode commit = webhookFacts(SHA).get(0);
-        assertEquals("COMMIT", commit.path("kind").asText());
-        assertEquals("COMMITTED", commit.path("state").asText());
-        // GitHub knows no account for this commit's e-mail: no author
-        assertTrue(commit.path("authorAccountId").isMissingNode());
-        assertEquals(null, FakeGitHub.ITEM_READS.get(REPO + "/commits/" + "2".repeat(40)));
+        assertEquals("OPEN", webhookFacts("50/901").get(0).path("state").asText());
+        // pushes are not read at launch (decided 2026-12-28)
+        await().atMost(Duration.ofSeconds(10)).until(() -> "IGNORED".equals(TestSupport.scalar(em,
+                "select outcome from repo.webhook_delivery where delivery_id = ?1", push)));
+        assertEquals(null, FakeGitHub.ITEM_READS.get(REPO + "/commits/" + SHA));
+        assertTrue(webhookFacts(SHA).isEmpty());
     }
 
     @Test
@@ -290,7 +330,7 @@ class EvidenceApiTest {
 
     @Test
     @Order(7)
-    void rateLimitsWaitWithoutCountingAndOutagesAreGivenUpAfterTheAttempts() {
+    void rateLimitsWaitWithoutCountingAndOutagesAreGivenUpAndSaidSo() {
         UUID limited = UUID.randomUUID();
         UUID down = UUID.randomUUID();
         send(evidenceAdded(CONTRIBUTION, PROJECT, """
@@ -309,7 +349,10 @@ class EvidenceApiTest {
         assertTrue((Boolean) TestSupport.scalar(em, "select next_attempt_at > now() + interval '1 minute' from "
                 + "repo.evidence_fetch where evidence_id = ?1", limited), "waits for GitHub's reset");
         assertTrue(facts(limited).isEmpty());
-        assertTrue(facts(down).isEmpty());
+        // given up: the contributor sees why (decided 2026-12-28)
+        unavailable(down, "PROVIDER_UNAVAILABLE");
+        assertEquals("https://github.com/acme/d", fact(down).path("url").asText());
+        assertEquals(1, facts(down).size());
     }
 
     // ---- helpers

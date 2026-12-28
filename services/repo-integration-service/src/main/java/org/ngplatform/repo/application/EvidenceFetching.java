@@ -41,7 +41,9 @@ import java.util.UUID;
  * <li>A requested fetch always answers, with the fact or with UNAVAILABLE and the reason.</li>
  * <li>A webhook fetch answers only when the item changed since it was last read, and never with UNAVAILABLE.</li>
  * <li>A rate limit waits for the time GitHub gives and is not counted as a failed attempt; GitHub being down is
- * tried again with longer waits, and given up after the configured attempts.</li>
+ * tried again with longer waits. A requested fetch given up after the configured attempts answers UNAVAILABLE with
+ * PROVIDER_UNAVAILABLE.</li>
+ * <li>When GitHub no longer shows a LINKED repository to its installation, the link becomes ACCESS_LOST too.</li>
  * </ul>
  */
 @ApplicationScoped
@@ -55,19 +57,21 @@ public class EvidenceFetching {
     private final LinkedRepositories repositories;
     private final InstallationRepository installations;
     private final GitHub gitHub;
+    private final LinkingService linking;
     private final Outbox outbox;
     private final RepoConfig config;
     private final Clock clock = Clock.systemUTC();
 
     @Inject
     public EvidenceFetching(EvidenceFetches fetches, EvidenceRecords records, LinkedRepositories repositories,
-                            InstallationRepository installations, GitHub gitHub,
+                            InstallationRepository installations, GitHub gitHub, LinkingService linking,
                             @PlatformModule("repo") Outbox outbox, RepoConfig config) {
         this.fetches = fetches;
         this.records = records;
         this.repositories = repositories;
         this.installations = installations;
         this.gitHub = gitHub;
+        this.linking = linking;
         this.outbox = outbox;
         this.config = config;
     }
@@ -157,11 +161,11 @@ public class EvidenceFetching {
                 QuarkusTransaction.requiringNew().run(() -> fetches.retryAt(id, work.job().version(),
                         work.job().attempts(), e.code(), now().plus(wait)));
             } else {
-                attemptFailed(work.job(), e);
+                attemptFailed(work, e);
             }
             return;
         } catch (RuntimeException e) {
-            attemptFailed(work.job(), e);
+            attemptFailed(work, e);
             return;
         }
         QuarkusTransaction.requiringNew().run(() -> finish(work, fact));
@@ -206,28 +210,45 @@ public class EvidenceFetching {
             publish |= !records.contentHash(repository, fact).map(fact.contentHash()::equals).orElse(false);
             records.save(repository, fact, fetchedAt);
         }
+        if (work.blocked().isEmpty() && fact.unavailableReason() == UnavailableReason.ACCESS_LOST) {
+            // GitHub no longer shows the linked repository to its installation (decided 2026-12-28)
+            linking.accessLost(work.installation().externalInstallationId(),
+                    List.of(work.repository().externalRepoId()));
+        }
         if (publish && (job.requested() || fact.available())) {
-            if (work.projectId() == null) {
-                // the repository is unknown and no contribution event named the project: nothing to address
-                LOG.warnf("Evidence %s names no known repository or project; no fact is published", job.evidenceId());
-            } else {
-                UUID subject = job.requested() ? job.evidenceId() : job.linkedRepositoryId();
-                outbox.publish(RepoEvents.EVIDENCE_FETCHED, subject, RepoEvents.RepositoryEvidenceFetched.of(
-                        job.contributionId(), job.evidenceId(), job.linkedRepositoryId(), work.projectId(), fact,
-                        fetchedAt));
-            }
+            publish(work, fact, fetchedAt);
         }
         fetches.done(job.id(), job.version(), fetchedAt);
     }
 
-    private void attemptFailed(Job job, RuntimeException e) {
+    private void publish(Work work, EvidenceFact fact, OffsetDateTime fetchedAt) {
+        Job job = work.job();
+        if (work.projectId() == null) {
+            // the repository is unknown and no contribution event named the project: nothing to address
+            LOG.warnf("Evidence %s names no known repository or project; no fact is published", job.evidenceId());
+            return;
+        }
+        UUID subject = job.requested() ? job.evidenceId() : job.linkedRepositoryId();
+        outbox.publish(RepoEvents.EVIDENCE_FETCHED, subject, RepoEvents.RepositoryEvidenceFetched.of(
+                job.contributionId(), job.evidenceId(), job.linkedRepositoryId(), work.projectId(), fact, fetchedAt));
+    }
+
+    private void attemptFailed(Work work, RuntimeException e) {
+        Job job = work.job();
         int attempts = job.attempts() + 1;
         String error = truncate(e instanceof PlatformException p ? p.code() : e.getClass().getSimpleName() + ": "
                 + e.getMessage());
         if (attempts >= config.evidence().maxAttempts()) {
             LOG.errorf("Giving up evidence fetch %s after %d attempts: %s", job.id(), attempts, error);
-            QuarkusTransaction.requiringNew().run(() -> fetches.failed(job.id(), job.version(), attempts, error,
-                    now()));
+            QuarkusTransaction.requiringNew().run(() -> {
+                OffsetDateTime now = now();
+                if (job.requested()) {
+                    // the contributor sees why the item was not checked (decided 2026-12-28)
+                    publish(work, EvidenceFact.unavailable(job.kind(), work.externalId(),
+                            UnavailableReason.PROVIDER_UNAVAILABLE, repositoryUrl(work.repository())), now);
+                }
+                fetches.failed(job.id(), job.version(), attempts, error, now);
+            });
         } else {
             LOG.warnf("Evidence fetch %s failed (attempt %d): %s", job.id(), attempts, error);
             QuarkusTransaction.requiringNew().run(() -> fetches.retryAt(job.id(), job.version(), attempts, error,

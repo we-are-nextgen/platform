@@ -61,9 +61,6 @@ public interface RepoConfig {
 
         /** How long finished fetches are kept. */
         Duration finishedRetention();
-
-        /** Commits of one push to the default branch that are read; GitHub's payload lists at most 20. */
-        int pushCommitLimit();
     }
 
     interface Linking {

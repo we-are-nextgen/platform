@@ -91,8 +91,8 @@ public class WebhookProcessor {
             case "installation_repositories" -> installationRepositories(d.action(), payload);
             case "pull_request" -> pullRequest(d.action(), payload);
             case "pull_request_review" -> review(d.action(), payload);
-            case "push" -> push(payload);
-            // ping and anything else needs no action
+            // push is not read at launch: nothing uses single commits yet (decided 2026-12-28); ping and anything
+            // else needs no action
             default -> WebhookOutcome.IGNORED;
         };
     }
@@ -144,26 +144,6 @@ public class WebhookProcessor {
         String ref = required(required(payload, "pull_request"), "number").asText() + "/"
                 + required(required(payload, "review"), "id").asText();
         return refetch(payload, EvidenceKind.REVIEW, List.of(ref));
-    }
-
-    /** Commits pushed to the default branch; pushes to other branches and deleted branches are ignored. */
-    private WebhookOutcome push(JsonNode payload) {
-        JsonNode repository = required(payload, "repository");
-        String defaultBranch = repository.path("default_branch").asText(null);
-        if (defaultBranch == null || !("refs/heads/" + defaultBranch).equals(payload.path("ref").asText())
-                || payload.path("deleted").asBoolean()) {
-            return WebhookOutcome.IGNORED;
-        }
-        List<String> shas = new java.util.ArrayList<>();
-        for (JsonNode commit : payload.path("commits")) {
-            if (shas.size() >= config.evidence().pushCommitLimit()) {
-                break;
-            }
-            if (commit.hasNonNull("id")) {
-                shas.add(commit.get("id").asText());
-            }
-        }
-        return shas.isEmpty() ? WebhookOutcome.IGNORED : refetch(payload, EvidenceKind.COMMIT, shas);
     }
 
     private WebhookOutcome refetch(JsonNode payload, EvidenceKind kind, List<String> refs) {
