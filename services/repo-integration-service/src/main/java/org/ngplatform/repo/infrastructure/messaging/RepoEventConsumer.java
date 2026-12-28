@@ -74,7 +74,8 @@ public class RepoEventConsumer {
                     ProjectState.valueOf(d.path("to").asText()),
                     e.time() == null ? OffsetDateTime.now() : e.time());
         } else if (MEMBER_ADDED.equals(type)) {
-            handlers.memberAdded(id(d, "projectId"), id(d, "personId"), ProjectRole.valueOf(d.path("role").asText()));
+            handlers.memberAdded(id(d, "projectId"), optionalId(d, "organisationId"), id(d, "personId"),
+                    ProjectRole.valueOf(d.path("role").asText()));
         } else if (MEMBER_REMOVED.equals(type)) {
             handlers.memberRemoved(id(d, "projectId"), id(d, "personId"));
         } else if (ORGANISATION_CHANGED.equals(type)) {

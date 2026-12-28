@@ -17,9 +17,12 @@ public interface ReadModels {
     /** Keeps the newest state: an older event that arrives late changes nothing. */
     void projectState(UUID projectId, UUID organisationId, ProjectState state, OffsetDateTime changedAt);
 
-    void memberAdded(UUID projectId, UUID personId, ProjectRole role);
+    void memberAdded(UUID projectId, UUID organisationId, UUID personId, ProjectRole role);
 
     void memberRemoved(UUID projectId, UUID personId);
 
     Optional<ProjectRole> projectRole(UUID projectId, UUID personId);
+
+    /** The project's organisation, from its state or member events. */
+    Optional<UUID> projectOrganisation(UUID projectId);
 }

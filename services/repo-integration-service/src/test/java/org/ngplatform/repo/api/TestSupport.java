@@ -66,4 +66,47 @@ final class TestSupport {
                  "datacontenttype":"application/json","data":%s}
                 """.formatted(id, service, type, time, dataJson);
     }
+
+    /** Runs a statement in its own transaction (test set-up only). */
+    static void sql(EntityManager em, String statement, Object... params) {
+        QuarkusTransaction.requiringNew().run(() -> {
+            var q = em.createNativeQuery(statement);
+            for (int i = 0; i < params.length; i++) {
+                q.setParameter(i + 1, params[i]);
+            }
+            q.executeUpdate();
+        });
+    }
+
+    /** An installation claimed by the organisation (or unclaimed when it is null), straight into the table. */
+    static UUID installation(EntityManager em, long externalId, UUID organisation, Long installer) {
+        UUID id = UUID.randomUUID();
+        QuarkusTransaction.requiringNew().run(() -> em.createNativeQuery("insert into repo.installation (id, "
+                        + "provider, external_installation_id, account_login, account_type, installed_by_account_id, "
+                        + "organisation_id, status, created_at, updated_at) values (?1, 'GITHUB', ?2, 'acme', "
+                        + "'Organization', ?3, ?4, 'ACTIVE', now(), now())")
+                .unwrap(org.hibernate.query.NativeQuery.class)
+                .setParameter(1, id).setParameter(2, externalId).setParameter(3, installer, Long.class)
+                .setParameter(4, organisation, UUID.class).executeUpdate());
+        return id;
+    }
+
+    static String memberAdded(UUID project, UUID organisation, UUID person, String role) {
+        return event(UUID.randomUUID().toString(), "project-service", "platform.project.member-added.v1",
+                OffsetDateTime.now(), "{\"projectId\":\"%s\",\"organisationId\":\"%s\",\"personId\":\"%s\",\"role\":\"%s\"}"
+                        .formatted(project, organisation, person, role));
+    }
+
+    static String stateChanged(UUID project, UUID organisation, String to, OffsetDateTime at) {
+        return event(UUID.randomUUID().toString(), "project-service", "platform.project.state-changed.v1", at,
+                "{\"projectId\":\"%s\",\"organisationId\":\"%s\",\"from\":\"IN_PROGRESS\",\"to\":\"%s\"}"
+                        .formatted(project, organisation, to));
+    }
+
+    /** RepositoryUnlinked events for the repository with this reason. */
+    static long unlinked(EntityManager em, UUID repository, String reason) {
+        return ((Number) scalar(em, "select count(*) from repo.outbox where type = 'platform.repo.unlinked.v1' "
+                + "and subject = ?1 and envelope like ?2", repository.toString(),
+                "%\"reason\":\"" + reason + "\"%")).longValue();
+    }
 }
