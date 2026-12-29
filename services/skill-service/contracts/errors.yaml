@@ -30,3 +30,15 @@ codes:
   status: 422
   title: At most 30 declared skills
   messageKey: errors.skill.too_many_declared_skills
+- code: SKILL_AREA_NOT_FOUND
+  status: 404
+  title: No skill area with this ID
+  messageKey: errors.skill.skill_area_not_found
+- code: JOB_ROLE_NOT_FOUND
+  status: 404
+  title: No job role with this ID
+  messageKey: errors.skill.job_role_not_found
+- code: CODE_EXISTS
+  status: 409
+  title: This code is already in use
+  messageKey: errors.skill.code_exists

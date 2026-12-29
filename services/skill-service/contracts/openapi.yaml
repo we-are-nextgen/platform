@@ -75,6 +75,271 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+    post:
+      tags:
+      - Job roles
+      operationId: createJobRole
+      summary: Create a job role as a bundle of skills (decided on #39; the track is optional in wave 1)
+      x-protection:
+        level: staff
+        roles:
+        - taxonomy-curator
+      security:
+      - keycloak: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobRoleCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobRole'
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: SKILL_NOT_FOUND'
+          x-error-codes:
+          - SKILL_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: CODE_EXISTS, SKILL_RETIRED'
+          x-error-codes:
+          - CODE_EXISTS
+          - SKILL_RETIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/job-roles/{jobRoleId}:
+    get:
+      tags:
+      - Job roles
+      operationId: getJobRole
+      summary: One job role
+      x-protection:
+        level: public
+      security:
+      - {}
+      - keycloak: []
+      parameters:
+      - name: jobRoleId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobRole'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: JOB_ROLE_NOT_FOUND'
+          x-error-codes:
+          - JOB_ROLE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    patch:
+      tags:
+      - Job roles
+      operationId: updateJobRole
+      summary: Rename a job role, set its track or replace its skills
+      x-protection:
+        level: staff
+        roles:
+        - taxonomy-curator
+      security:
+      - keycloak: []
+      parameters:
+      - name: jobRoleId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobRoleUpdate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobRole'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: JOB_ROLE_NOT_FOUND, SKILL_NOT_FOUND'
+          x-error-codes:
+          - JOB_ROLE_NOT_FOUND
+          - SKILL_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: SKILL_RETIRED'
+          x-error-codes:
+          - SKILL_RETIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '412':
+          description: 'Precondition failed. Codes: PRECONDITION_FAILED'
+          x-error-codes:
+          - PRECONDITION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: 'Precondition required. Codes: PRECONDITION_REQUIRED'
+          x-error-codes:
+          - PRECONDITION_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/v1/me/skills:
     get:
       tags:
@@ -287,6 +552,253 @@ paths:
           description: 'Bad request. Codes: VALIDATION_FAILED'
           x-error-codes:
           - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    post:
+      tags:
+      - Skill areas
+      operationId: createSkillArea
+      summary: Create a skill area (decided on #39; the track is optional in wave 1)
+      x-protection:
+        level: staff
+        roles:
+        - taxonomy-curator
+      security:
+      - keycloak: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillAreaCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillArea'
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: CODE_EXISTS'
+          x-error-codes:
+          - CODE_EXISTS
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/skill-areas/{areaId}:
+    get:
+      tags:
+      - Skill areas
+      operationId: getSkillArea
+      summary: One skill area
+      x-protection:
+        level: public
+      security:
+      - {}
+      - keycloak: []
+      parameters:
+      - name: areaId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillArea'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: SKILL_AREA_NOT_FOUND'
+          x-error-codes:
+          - SKILL_AREA_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    patch:
+      tags:
+      - Skill areas
+      operationId: updateSkillArea
+      summary: Rename a skill area or set its track
+      x-protection:
+        level: staff
+        roles:
+        - taxonomy-curator
+      security:
+      - keycloak: []
+      parameters:
+      - name: areaId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillAreaUpdate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillArea'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: SKILL_AREA_NOT_FOUND'
+          x-error-codes:
+          - SKILL_AREA_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '412':
+          description: 'Precondition failed. Codes: PRECONDITION_FAILED'
+          x-error-codes:
+          - PRECONDITION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: 'Precondition required. Codes: PRECONDITION_REQUIRED'
+          x-error-codes:
+          - PRECONDITION_REQUIRED
           content:
             application/problem+json:
               schema:
@@ -1442,6 +1954,82 @@ components:
       - taxonomyVersion
       - aliases
       additionalProperties: false
+    SkillAreaCreate:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 2
+          maxLength: 64
+        names:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'Locale code to text, for example {"en": "React"}'
+        trackId:
+          type: string
+          format: uuid
+      required:
+      - code
+      - names
+      additionalProperties: false
+    SkillAreaUpdate:
+      type: object
+      properties:
+        names:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'Locale code to text, for example {"en": "React"}'
+        trackId:
+          type: string
+          format: uuid
+      additionalProperties: false
+    JobRoleCreate:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 2
+          maxLength: 64
+        names:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'Locale code to text, for example {"en": "React"}'
+        trackId:
+          type: string
+          format: uuid
+        skillIds:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            format: uuid
+      required:
+      - code
+      - names
+      - skillIds
+      additionalProperties: false
+    JobRoleUpdate:
+      type: object
+      properties:
+        names:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'Locale code to text, for example {"en": "React"}'
+        trackId:
+          type: string
+          format: uuid
+        skillIds:
+          description: Replaces the role's skills
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            format: uuid
+      additionalProperties: false
     SkillCreate:
       type: object
       properties:
@@ -1508,6 +2096,7 @@ components:
         trackId:
           type: string
           format: uuid
+          description: The learning-lab track, optional in wave 1 (decided on #39); absent until set
         code:
           type: string
           maxLength: 200
@@ -1518,7 +2107,6 @@ components:
           description: 'Locale code to text, for example {"en": "React"}'
       required:
       - id
-      - trackId
       - code
       - names
       additionalProperties: false
@@ -1534,6 +2122,7 @@ components:
         trackId:
           type: string
           format: uuid
+          description: The learning-lab track, optional in wave 1 (decided on #39); absent until set
         names:
           type: object
           additionalProperties:
@@ -1547,7 +2136,6 @@ components:
       required:
       - id
       - code
-      - trackId
       - names
       - skillIds
       additionalProperties: false
