@@ -110,6 +110,18 @@ class ProjectLifecycleApiTest {
                 .body(Map.of("type", "TRAINING", "funderOrganisationId", ORG.toString(), "quantity", 2))
                 .when().post(base() + "/reward-offers").then().statusCode(201)
                 .body("status", is("OFFERED")).extract().path("id");
+        assertEquals(1, TestSupport.outboxCount(em, "platform.project.reward-offer-added.v1",
+                UUID.fromString(projectId)));
+        // an offer removed before submission is announced too
+        String dropped = given().contentType(ContentType.JSON)
+                .body(Map.of("type", "VOUCHER", "funderOrganisationId", ORG.toString(), "quantity", 1,
+                        "milestoneId", milestoneId))
+                .when().post(base() + "/reward-offers").then().statusCode(201).extract().path("id");
+        given().when().delete(base() + "/reward-offers/" + dropped).then().statusCode(204);
+        assertEquals(2, TestSupport.outboxCount(em, "platform.project.reward-offer-added.v1",
+                UUID.fromString(projectId)));
+        assertEquals(1, TestSupport.outboxCount(em, "platform.project.reward-offer-removed.v1",
+                UUID.fromString(projectId)));
         String etag = given().when().get(base()).then().statusCode(200).extract().header("ETag");
         given().contentType(ContentType.JSON).header("If-Match", "\"999\"").body(Map.of("description", "x"))
                 .when().patch(base()).then().statusCode(412);
