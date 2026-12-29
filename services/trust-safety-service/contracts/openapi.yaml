@@ -1,0 +1,1697 @@
+# OpenAPI 3.1 for trust-safety-service
+# Source: LLD section 23 (wave 1 service specifications). Contract first: change this file,
+# run the generators, then implement. Breaking changes need architect approval (LLD 2, 22).
+openapi: 3.1.0
+info:
+  title: Trust and safety service API
+  version: 1.0.0
+  description: 'Organisation vetting, moderation cases, disputes, sanctions and appeals, reports and the GitHub
+    identity check (LLD 23.7, Solution Design: Identity checks). Moderators work one queue of cases.'
+  x-service: trust-safety-service
+  x-lld: Section 23
+servers:
+- url: https://api.example.org
+  description: Gateway; placeholder until the platform's domain is chosen
+tags:
+- name: Cases
+- name: Sanctions
+- name: Me
+- name: Reports
+- name: Identity checks
+paths:
+  /api/v1/cases:
+    get:
+      tags:
+      - Cases
+      operationId: listCases
+      summary: The moderation queue, HIGH priority first, then oldest first
+      x-protection:
+        level: staff
+        roles:
+        - moderator
+      security:
+      - keycloak: []
+      parameters:
+      - name: kind
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/CaseKind'
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/CaseStatus'
+      - name: assigneeId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: unassigned
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CasePage'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/cases/{caseId}:
+    get:
+      tags:
+      - Cases
+      operationId: getCase
+      x-protection:
+        level: staff
+        roles:
+        - moderator
+      security:
+      - keycloak: []
+      parameters:
+      - name: caseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseDetail'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: CASE_NOT_FOUND'
+          x-error-codes:
+          - CASE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/cases/{caseId}/assign:
+    post:
+      tags:
+      - Cases
+      operationId: assignCase
+      summary: Assign to a moderator (the caller when assigneeId is left out); an OPEN case becomes IN_REVIEW
+      x-protection:
+        level: staff
+        roles:
+        - moderator
+      security:
+      - keycloak: []
+      parameters:
+      - name: caseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseAssignment'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Case'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: APPEAL_REVIEWER_NOT_ALLOWED, FORBIDDEN'
+          x-error-codes:
+          - APPEAL_REVIEWER_NOT_ALLOWED
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: CASE_NOT_FOUND'
+          x-error-codes:
+          - CASE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: INVALID_CASE_STATE'
+          x-error-codes:
+          - INVALID_CASE_STATE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '412':
+          description: 'Precondition failed. Codes: PRECONDITION_FAILED'
+          x-error-codes:
+          - PRECONDITION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: 'Precondition required. Codes: PRECONDITION_REQUIRED'
+          x-error-codes:
+          - PRECONDITION_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/cases/{caseId}/notes:
+    post:
+      tags:
+      - Cases
+      operationId: addCaseNote
+      summary: Notes are never shown outside the queue
+      x-protection:
+        level: staff
+        roles:
+        - moderator
+      security:
+      - keycloak: []
+      parameters:
+      - name: caseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseNote'
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: CASE_NOT_FOUND'
+          x-error-codes:
+          - CASE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/cases/{caseId}/resolve:
+    post:
+      tags:
+      - Cases
+      operationId: resolveCase
+      summary: 'Outcomes by kind: VETTING VETTED or REJECTED; DISPUTE and APPEAL UPHELD or DISMISSED; REWARD_PROBLEM
+        REPLACE_CODE, NO_ACTION or DISMISSED; REPORT ACTION_TAKEN or DISMISSED; INTEGRITY CLEARED or CONFIRMED;
+        IDENTITY PASSED or FAILED'
+      x-protection:
+        level: staff
+        roles:
+        - moderator
+        stepUp: true
+      security:
+      - keycloak: []
+      parameters:
+      - name: caseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseResolution'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Case'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED, STEP_UP_REQUIRED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          - STEP_UP_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: APPEAL_REVIEWER_NOT_ALLOWED, FORBIDDEN'
+          x-error-codes:
+          - APPEAL_REVIEWER_NOT_ALLOWED
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: CASE_NOT_FOUND'
+          x-error-codes:
+          - CASE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: INVALID_CASE_STATE'
+          x-error-codes:
+          - INVALID_CASE_STATE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '412':
+          description: 'Precondition failed. Codes: PRECONDITION_FAILED'
+          x-error-codes:
+          - PRECONDITION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: 'Unprocessable request. Codes: INVALID_CASE_OUTCOME'
+          x-error-codes:
+          - INVALID_CASE_OUTCOME
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: 'Precondition required. Codes: PRECONDITION_REQUIRED'
+          x-error-codes:
+          - PRECONDITION_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/cases/{caseId}/sanctions:
+    post:
+      tags:
+      - Cases
+      operationId: applySanction
+      summary: Applies a sanction within a case; the subject defaults to the case's subject
+      x-protection:
+        level: staff
+        roles:
+        - moderator
+        stepUp: true
+      security:
+      - keycloak: []
+      parameters:
+      - name: caseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SanctionCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sanction'
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED, STEP_UP_REQUIRED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          - STEP_UP_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: CASE_NOT_FOUND'
+          x-error-codes:
+          - CASE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: INVALID_CASE_STATE'
+          x-error-codes:
+          - INVALID_CASE_STATE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/identity-checks:
+    post:
+      tags:
+      - Identity checks
+      operationId: startIdentityCheck
+      summary: Runs the GitHub check now; also run on RewardHeld for a person with no passed check
+      x-protection:
+        level: signed-in
+      security:
+      - keycloak: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdentityCheckCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityCheck'
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: IDENTITY_CHECK_EXISTS'
+          x-error-codes:
+          - IDENTITY_CHECK_EXISTS
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: IDENTITY_CHECK_COOLDOWN, RATE_LIMITED'
+          x-error-codes:
+          - IDENTITY_CHECK_COOLDOWN
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: 'Service unavailable. Codes: DEPENDENCY_UNAVAILABLE'
+          x-error-codes:
+          - DEPENDENCY_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+  /api/v1/identity-checks/me:
+    get:
+      tags:
+      - Identity checks
+      operationId: getMyIdentityCheck
+      summary: Status and reasons only
+      x-protection:
+        level: signed-in
+      security:
+      - keycloak: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityCheck'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: IDENTITY_CHECK_NOT_FOUND'
+          x-error-codes:
+          - IDENTITY_CHECK_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/identity-checks/me/review:
+    post:
+      tags:
+      - Identity checks
+      operationId: requestIdentityReview
+      summary: Asks a moderator to review a FAILED check; opens an IDENTITY case
+      x-protection:
+        level: signed-in
+      security:
+      - keycloak: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityCheck'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: IDENTITY_CHECK_NOT_FOUND'
+          x-error-codes:
+          - IDENTITY_CHECK_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: INVALID_IDENTITY_CHECK_STATE'
+          x-error-codes:
+          - INVALID_IDENTITY_CHECK_STATE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/me/sanctions:
+    get:
+      tags:
+      - Me
+      operationId: listMySanctions
+      summary: Sanctions on the caller and on organisations they own
+      x-protection:
+        level: signed-in
+      security:
+      - keycloak: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SanctionPage'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/reports:
+    post:
+      tags:
+      - Reports
+      operationId: createReport
+      summary: Report a person, organisation, project or contribution; scams, harassment and safety go first
+      x-protection:
+        level: signed-in
+      security:
+      - keycloak: []
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: REPORT_RATE_LIMITED, RATE_LIMITED'
+          x-error-codes:
+          - REPORT_RATE_LIMITED
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/sanctions/{sanctionId}/appeals:
+    post:
+      tags:
+      - Sanctions
+      operationId: appealSanction
+      summary: The sanctioned person, or an owner of the sanctioned organisation. Opens an APPEAL case that a different
+        moderator from the one who applied the sanction decides
+      x-protection:
+        level: signed-in
+        ownership: true
+      security:
+      - keycloak: []
+      parameters:
+      - name: sanctionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppealCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appeal'
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: SANCTION_NOT_FOUND'
+          x-error-codes:
+          - SANCTION_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: INVALID_SANCTION_STATE, APPEAL_EXISTS'
+          x-error-codes:
+          - INVALID_SANCTION_STATE
+          - APPEAL_EXISTS
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/sanctions/{sanctionId}/lift:
+    post:
+      tags:
+      - Sanctions
+      operationId: liftSanction
+      x-protection:
+        level: staff
+        roles:
+        - moderator
+        stepUp: true
+      security:
+      - keycloak: []
+      parameters:
+      - name: sanctionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SanctionLift'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sanction'
+        '400':
+          description: 'Bad request. Codes: VALIDATION_FAILED'
+          x-error-codes:
+          - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Unauthenticated or step-up required. Codes: UNAUTHENTICATED, STEP_UP_REQUIRED'
+          x-error-codes:
+          - UNAUTHENTICATED
+          - STEP_UP_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'Forbidden. Codes: FORBIDDEN'
+          x-error-codes:
+          - FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: SANCTION_NOT_FOUND'
+          x-error-codes:
+          - SANCTION_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'Conflict with the current state. Codes: INVALID_SANCTION_STATE'
+          x-error-codes:
+          - INVALID_SANCTION_STATE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many requests. Codes: RATE_LIMITED'
+          x-error-codes:
+          - RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '500':
+          description: 'Internal error. Codes: INTERNAL_ERROR'
+          x-error-codes:
+          - INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+components:
+  securitySchemes:
+    keycloak:
+      type: openIdConnect
+      openIdConnectUrl: https://auth.example.org/realms/platform/.well-known/openid-configuration
+      description: Keycloak access token (authorization code with PKCE for people, client credentials for services).
+        Roles and step-up level (acr) are in the token; see x-protection on each operation.
+  parameters:
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor from nextCursor of the previous page
+      schema:
+        type: string
+        maxLength: 500
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: ETag from the last read; 412 if the resource changed, 428 if missing
+      schema:
+        type: string
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated UUID; repeats within 24 hours return the first result
+      schema:
+        type: string
+        format: uuid
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      required: false
+      description: Language for messages and translated names (English only at launch, D38)
+      schema:
+        type: string
+        default: en
+  headers:
+    ETag:
+      description: Version of the resource; send it back as If-Match
+      schema:
+        type: string
+    Location:
+      description: URL of the created resource
+      schema:
+        type: string
+        format: uri-reference
+    RetryAfter:
+      description: Seconds to wait before retrying
+      schema:
+        type: integer
+        format: int32
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 problem details (LLD 9, 23.8)
+      required:
+      - type
+      - title
+      - status
+      - code
+      - traceId
+      properties:
+        type:
+          type: string
+          format: uri
+          examples:
+          - https://errors.example.org/PROJECT_NOT_FOUND
+        title:
+          type: string
+          description: Short message in the caller's language
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        code:
+          type: string
+          pattern: ^[A-Z][A-Z0-9_]*$
+          description: Error code from this service's errors.yaml or the shared catalogue
+        traceId:
+          type: string
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+    FieldError:
+      type: object
+      required:
+      - field
+      - code
+      - message
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          description: JSON pointer or parameter name
+        code:
+          type: string
+        message:
+          type: string
+    CaseKind:
+      type: string
+      enum:
+      - VETTING
+      - DISPUTE
+      - REPORT
+      - REWARD_PROBLEM
+      - INTEGRITY
+      - APPEAL
+      - IDENTITY
+    CaseStatus:
+      type: string
+      enum:
+      - OPEN
+      - IN_REVIEW
+      - RESOLVED
+    CaseOutcome:
+      type: string
+      enum:
+      - VETTED
+      - REJECTED
+      - UPHELD
+      - DISMISSED
+      - REPLACE_CODE
+      - NO_ACTION
+      - ACTION_TAKEN
+      - CLEARED
+      - CONFIRMED
+      - PASSED
+      - FAILED
+    CasePriority:
+      type: string
+      enum:
+      - HIGH
+      - NORMAL
+    Case:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/CaseKind'
+        status:
+          $ref: '#/components/schemas/CaseStatus'
+        priority:
+          $ref: '#/components/schemas/CasePriority'
+        subjectType:
+          type: string
+          maxLength: 200
+        subjectId:
+          type: string
+          format: uuid
+        assigneeId:
+          type: string
+          format: uuid
+        outcome:
+          $ref: '#/components/schemas/CaseOutcome'
+        reason:
+          type: string
+          maxLength: 200
+        openedAt:
+          type: string
+          format: date-time
+        resolvedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+      required:
+      - id
+      - kind
+      - status
+      - priority
+      - subjectType
+      - subjectId
+      - openedAt
+      - version
+      additionalProperties: false
+    CaseNote:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        authorId:
+          type: string
+          format: uuid
+        text:
+          type: string
+          maxLength: 10000
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - authorId
+      - text
+      - createdAt
+      additionalProperties: false
+    CaseDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/CaseKind'
+        status:
+          $ref: '#/components/schemas/CaseStatus'
+        priority:
+          $ref: '#/components/schemas/CasePriority'
+        subjectType:
+          type: string
+          maxLength: 200
+        subjectId:
+          type: string
+          format: uuid
+        assigneeId:
+          type: string
+          format: uuid
+        outcome:
+          $ref: '#/components/schemas/CaseOutcome'
+        reason:
+          type: string
+          maxLength: 200
+        openedAt:
+          type: string
+          format: date-time
+        resolvedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+        details:
+          type: object
+          additionalProperties: true
+        notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/CaseNote'
+        sanctionIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - id
+      - kind
+      - status
+      - priority
+      - subjectType
+      - subjectId
+      - openedAt
+      - version
+      - details
+      - notes
+      - sanctionIds
+      additionalProperties: false
+    CaseAssignment:
+      type: object
+      properties:
+        assigneeId:
+          type: string
+          format: uuid
+      additionalProperties: false
+    NoteCreate:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 5000
+      required:
+      - text
+      additionalProperties: false
+    CaseResolution:
+      type: object
+      properties:
+        outcome:
+          $ref: '#/components/schemas/CaseOutcome'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - outcome
+      - reason
+      additionalProperties: false
+    SanctionType:
+      type: string
+      enum:
+      - WARNING
+      - LEVEL_CAP
+      - PROJECT_SUSPENSION
+      - REMOVAL
+    SanctionSubject:
+      type: string
+      enum:
+      - PERSON
+      - ORGANISATION
+      - PROJECT
+    Sanction:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        subjectType:
+          $ref: '#/components/schemas/SanctionSubject'
+        subjectId:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/SanctionType'
+        reason:
+          type: string
+          maxLength: 200
+        until:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - LIFTED
+          - EXPIRED
+        appliedAt:
+          type: string
+          format: date-time
+        liftedAt:
+          type: string
+          format: date-time
+        appealStatus:
+          type: string
+          enum:
+          - NONE
+          - OPEN
+          - UPHELD
+          - DISMISSED
+      required:
+      - id
+      - subjectType
+      - subjectId
+      - type
+      - reason
+      - status
+      - appliedAt
+      - appealStatus
+      additionalProperties: false
+    SanctionCreate:
+      type: object
+      properties:
+        subjectType:
+          $ref: '#/components/schemas/SanctionSubject'
+        subjectId:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/SanctionType'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+        until:
+          type: string
+          format: date-time
+      required:
+      - type
+      - reason
+      additionalProperties: false
+    SanctionLift:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - reason
+      additionalProperties: false
+    AppealCreate:
+      type: object
+      properties:
+        statement:
+          type: string
+          minLength: 20
+          maxLength: 5000
+      required:
+      - statement
+      additionalProperties: false
+    Appeal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        sanctionId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - OPEN
+          - UPHELD
+          - DISMISSED
+        createdAt:
+          type: string
+          format: date-time
+        decidedAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - sanctionId
+      - status
+      - createdAt
+      additionalProperties: false
+    ReportCreate:
+      type: object
+      properties:
+        subjectType:
+          type: string
+          enum:
+          - PERSON
+          - ORGANISATION
+          - PROJECT
+          - CONTRIBUTION
+        subjectId:
+          type: string
+          format: uuid
+        category:
+          type: string
+          enum:
+          - SCAM
+          - HARASSMENT
+          - SAFETY
+          - DISCRIMINATION
+          - DATA_MISUSE
+          - SPAM
+          - OTHER
+        detail:
+          type: string
+          minLength: 10
+          maxLength: 5000
+      required:
+      - subjectType
+      - subjectId
+      - category
+      - detail
+      additionalProperties: false
+    Report:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        subjectType:
+          type: string
+          enum:
+          - PERSON
+          - ORGANISATION
+          - PROJECT
+          - CONTRIBUTION
+        subjectId:
+          type: string
+          format: uuid
+        category:
+          type: string
+          enum:
+          - SCAM
+          - HARASSMENT
+          - SAFETY
+          - DISCRIMINATION
+          - DATA_MISUSE
+          - SPAM
+          - OTHER
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - subjectType
+      - subjectId
+      - category
+      - createdAt
+      additionalProperties: false
+    IdentityCheckReason:
+      type: string
+      enum:
+      - NO_LINKED_ACCOUNT
+      - ACCOUNT_TOO_NEW
+      - ACCOUNT_SUSPENDED
+      - NO_ADULT_DECLARATION
+      - TERMS_NOT_ACCEPTED
+    IdentityCheck:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        provider:
+          type: string
+          enum:
+          - GITHUB
+        status:
+          type: string
+          enum:
+          - PASSED
+          - FAILED
+          - IN_REVIEW
+        reasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/IdentityCheckReason'
+        checkedAt:
+          type: string
+          format: date-time
+        retryAfter:
+          type: string
+          format: date-time
+      required:
+      - id
+      - provider
+      - status
+      - reasons
+      - checkedAt
+      additionalProperties: false
+    IdentityCheckCreate:
+      type: object
+      properties:
+        provider:
+          type: string
+          enum:
+          - GITHUB
+      additionalProperties: false
+    CasePage:
+      type: object
+      required:
+      - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Case'
+        nextCursor:
+          type:
+          - string
+          - 'null'
+          description: Absent or null on the last page
+    SanctionPage:
+      type: object
+      required:
+      - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Sanction'
+        nextCursor:
+          type:
+          - string
+          - 'null'
+          description: Absent or null on the last page

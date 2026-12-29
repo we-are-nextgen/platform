@@ -27,19 +27,6 @@ REWARD_STATES = "enum:EARNED|HELD|DELIVERED|FULFILLED|PROBLEM|WITHDRAWN|EXPIRED"
 # the payloads here are what the wave 1 consumers rely on.
 # --------------------------------------------------------------------------------------------
 FOREIGN_EVENTS = {
-    "trust-safety": {
-        "service": "trust-safety-service",
-        "events": {
-            "OrganisationVetted": "organisationId:uuid, decision:enum:VETTED|REJECTED, caseId:uuid, reason:str?",
-            "SanctionApplied": "sanctionId:uuid, subjectType:enum:PERSON|ORGANISATION|PROJECT, subjectId:uuid, "
-                               "type:enum:WARNING|LEVEL_CAP|PROJECT_SUSPENSION|REMOVAL, reason:str, until:ts?",
-            "DisputeResolved": "caseId:uuid, disputeId:uuid, contributionId:uuid, outcome:enum:UPHELD|DISMISSED, resolvedBy:uuid",
-            "CaseResolved": "caseId:uuid, kind:enum:VETTING|DISPUTE|REPORT|REWARD_PROBLEM|INTEGRITY, "
-                            "subjectType:str, subjectId:uuid, outcome:str",
-            "IdentityCheckPassed": "personId:uuid, provider:enum:GITHUB, checkedAt:ts",
-            "IdentityCheckFailed": "personId:uuid, provider:enum:GITHUB, reasons:[str], checkedAt:ts",
-        },
-    },
     "achievement": {
         "service": "achievement-service",
         "events": {
@@ -744,6 +731,129 @@ SERVICES.append(dict(
               "ContributionWithdrawn", "IdentityCheckPassed", "IdentityCheckFailed", "ProjectStateChanged",
               "CaseResolved", "PersonErased"],
 ))
+
+# ============================================================================================
+# 23.7 trust-safety-service (wave 1 part), added 29 December 2026
+# ============================================================================================
+CASE_KINDS = "enum:VETTING|DISPUTE|REPORT|REWARD_PROBLEM|INTEGRITY|APPEAL|IDENTITY"
+SANCTION_TYPES = "enum:WARNING|LEVEL_CAP|PROJECT_SUSPENSION|REMOVAL"
+SANCTION_SUBJECTS = "enum:PERSON|ORGANISATION|PROJECT"
+SERVICES.append(dict(
+    name="trust-safety-service", context="trust-safety", title="Trust and safety service",
+    description="Organisation vetting, moderation cases, disputes, sanctions and appeals, reports and the GitHub "
+                "identity check (LLD 23.7, Solution Design: Identity checks). Moderators work one queue of cases.",
+    tags=["Cases", "Sanctions", "Me", "Reports", "Identity checks"],
+    schemas={
+        "CaseKind": CASE_KINDS,
+        "CaseStatus": "enum:OPEN|IN_REVIEW|RESOLVED",
+        "CaseOutcome": "enum:VETTED|REJECTED|UPHELD|DISMISSED|REPLACE_CODE|NO_ACTION|ACTION_TAKEN|CLEARED|CONFIRMED|"
+                       "PASSED|FAILED",
+        "CasePriority": "enum:HIGH|NORMAL",
+        "Case": "id:uuid, kind:CaseKind, status:CaseStatus, priority:CasePriority, subjectType:str, subjectId:uuid, "
+                "assigneeId:uuid?, outcome:CaseOutcome?, reason:str?, openedAt:ts, resolvedAt:ts?, version:long",
+        "CaseNote": "id:uuid, authorId:uuid, text:text, createdAt:ts",
+        "CaseDetail": "id:uuid, kind:CaseKind, status:CaseStatus, priority:CasePriority, subjectType:str, "
+                      "subjectId:uuid, assigneeId:uuid?, outcome:CaseOutcome?, reason:str?, openedAt:ts, "
+                      "resolvedAt:ts?, version:long, details:json, notes:[CaseNote], sanctionIds:[uuid]",
+        "CaseAssignment": "assigneeId:uuid?",
+        "NoteCreate": "text:str(1..5000)",
+        "CaseResolution": "outcome:CaseOutcome, reason:str(1..1000)",
+        "SanctionType": SANCTION_TYPES,
+        "SanctionSubject": SANCTION_SUBJECTS,
+        "Sanction": "id:uuid, subjectType:SanctionSubject, subjectId:uuid, type:SanctionType, reason:str, until:ts?, "
+                    "status:enum:ACTIVE|LIFTED|EXPIRED, appliedAt:ts, liftedAt:ts?, "
+                    "appealStatus:enum:NONE|OPEN|UPHELD|DISMISSED",
+        "SanctionCreate": "subjectType:SanctionSubject?, subjectId:uuid?, type:SanctionType, reason:str(1..200), "
+                          "until:ts?",
+        "SanctionLift": "reason:str(1..200)",
+        "AppealCreate": "statement:str(20..5000)",
+        "Appeal": "id:uuid, sanctionId:uuid, status:enum:OPEN|UPHELD|DISMISSED, createdAt:ts, decidedAt:ts?",
+        "ReportCreate": "subjectType:enum:PERSON|ORGANISATION|PROJECT|CONTRIBUTION, subjectId:uuid, "
+                        "category:enum:SCAM|HARASSMENT|SAFETY|DISCRIMINATION|DATA_MISUSE|SPAM|OTHER, "
+                        "detail:str(10..5000)",
+        "Report": "id:uuid, subjectType:enum:PERSON|ORGANISATION|PROJECT|CONTRIBUTION, subjectId:uuid, "
+                  "category:enum:SCAM|HARASSMENT|SAFETY|DISCRIMINATION|DATA_MISUSE|SPAM|OTHER, createdAt:ts",
+        "IdentityCheckReason": "enum:NO_LINKED_ACCOUNT|ACCOUNT_TOO_NEW|ACCOUNT_SUSPENDED|NO_ADULT_DECLARATION|"
+                               "TERMS_NOT_ACCEPTED",
+        "IdentityCheck": "id:uuid, provider:enum:GITHUB, status:enum:PASSED|FAILED|IN_REVIEW, "
+                         "reasons:[IdentityCheckReason], checkedAt:ts, retryAfter:ts?",
+        "IdentityCheckCreate": "provider:enum:GITHUB?",
+    },
+    ops=[
+        op("get", "/api/v1/cases", "listCases", "staff:moderator", "Case", tag="Cases", page=True,
+           query="kind:CaseKind?, status:CaseStatus?, assigneeId:uuid?, unassigned:bool?",
+           summary="The moderation queue, HIGH priority first, then oldest first"),
+        op("get", "/api/v1/cases/{caseId}", "getCase", "staff:moderator", "CaseDetail", tag="Cases", etag=True,
+           err=["CASE_NOT_FOUND"]),
+        op("post", "/api/v1/cases/{caseId}/assign", "assignCase", "staff:moderator", "Case", tag="Cases",
+           req="CaseAssignment", ifmatch=True,
+           err=["CASE_NOT_FOUND", "INVALID_CASE_STATE", "APPEAL_REVIEWER_NOT_ALLOWED"],
+           summary="Assign to a moderator (the caller when assigneeId is left out); an OPEN case becomes IN_REVIEW"),
+        op("post", "/api/v1/cases/{caseId}/notes", "addCaseNote", "staff:moderator", "CaseNote", tag="Cases",
+           req="NoteCreate", status=201, err=["CASE_NOT_FOUND"], summary="Notes are never shown outside the queue"),
+        op("post", "/api/v1/cases/{caseId}/resolve", "resolveCase", "staff:moderator", "Case", tag="Cases",
+           req="CaseResolution", ifmatch=True, stepup=True,
+           err=["CASE_NOT_FOUND", "INVALID_CASE_STATE", "INVALID_CASE_OUTCOME", "APPEAL_REVIEWER_NOT_ALLOWED"],
+           summary="Outcomes by kind: VETTING VETTED or REJECTED; DISPUTE and APPEAL UPHELD or DISMISSED; "
+                   "REWARD_PROBLEM REPLACE_CODE, NO_ACTION or DISMISSED; REPORT ACTION_TAKEN or DISMISSED; "
+                   "INTEGRITY CLEARED or CONFIRMED; IDENTITY PASSED or FAILED"),
+        op("post", "/api/v1/cases/{caseId}/sanctions", "applySanction", "staff:moderator", "Sanction",
+           tag="Cases", req="SanctionCreate", status=201, idem=True, stepup=True,
+           err=["CASE_NOT_FOUND", "INVALID_CASE_STATE"],
+           summary="Applies a sanction within a case; the subject defaults to the case's subject"),
+        op("post", "/api/v1/sanctions/{sanctionId}/lift", "liftSanction", "staff:moderator", "Sanction",
+           tag="Sanctions", req="SanctionLift", stepup=True,
+           err=["SANCTION_NOT_FOUND", "INVALID_SANCTION_STATE"]),
+        op("post", "/api/v1/sanctions/{sanctionId}/appeals", "appealSanction", "signed-in+self", "Appeal",
+           tag="Sanctions", req="AppealCreate", status=201, idem=True,
+           err=["SANCTION_NOT_FOUND", "INVALID_SANCTION_STATE", "APPEAL_EXISTS"],
+           summary="The sanctioned person, or an owner of the sanctioned organisation. Opens an APPEAL case that "
+                   "a different moderator from the one who applied the sanction decides"),
+        op("get", "/api/v1/me/sanctions", "listMySanctions", "signed-in", "Sanction", tag="Me", page=True,
+           summary="Sanctions on the caller and on organisations they own"),
+        op("post", "/api/v1/reports", "createReport", "signed-in", "Report", tag="Reports", req="ReportCreate",
+           status=201, idem=True, err=["REPORT_RATE_LIMITED"],
+           summary="Report a person, organisation, project or contribution; scams, harassment and safety go first"),
+        op("post", "/api/v1/identity-checks", "startIdentityCheck", "signed-in", "IdentityCheck",
+           tag="Identity checks", req="IdentityCheckCreate", status=201,
+           err=["IDENTITY_CHECK_EXISTS", "IDENTITY_CHECK_COOLDOWN", "DEPENDENCY_UNAVAILABLE"],
+           summary="Runs the GitHub check now; also run on RewardHeld for a person with no passed check"),
+        op("get", "/api/v1/identity-checks/me", "getMyIdentityCheck", "signed-in", "IdentityCheck",
+           tag="Identity checks", err=["IDENTITY_CHECK_NOT_FOUND"], summary="Status and reasons only"),
+        op("post", "/api/v1/identity-checks/me/review", "requestIdentityReview", "signed-in", "IdentityCheck",
+           tag="Identity checks", err=["IDENTITY_CHECK_NOT_FOUND", "INVALID_IDENTITY_CHECK_STATE"],
+           summary="Asks a moderator to review a FAILED check; opens an IDENTITY case"),
+    ],
+    errors=[
+        ("CASE_NOT_FOUND", 404, "No case with this ID"),
+        ("SANCTION_NOT_FOUND", 404, "No sanction with this ID for the caller"),
+        ("IDENTITY_CHECK_NOT_FOUND", 404, "You have no identity check yet"),
+        ("INVALID_CASE_STATE", 409, "The action is not allowed in the case's current state"),
+        ("INVALID_SANCTION_STATE", 409, "The action is not allowed in the sanction's current state"),
+        ("INVALID_IDENTITY_CHECK_STATE", 409, "The action is not allowed in the identity check's current state"),
+        ("APPEAL_EXISTS", 409, "This sanction already has an appeal"),
+        ("IDENTITY_CHECK_EXISTS", 409, "Your identity check has already passed"),
+        ("APPEAL_REVIEWER_NOT_ALLOWED", 403, "The moderator who applied the sanction cannot review its appeal"),
+        ("INVALID_CASE_OUTCOME", 422, "The outcome does not apply to this kind of case"),
+        ("REPORT_RATE_LIMITED", 429, "Too many reports today"),
+        ("IDENTITY_CHECK_COOLDOWN", 429, "A failed check can be retried after the waiting period"),
+    ],
+    publishes={
+        "OrganisationVetted": "organisationId:uuid, decision:enum:VETTED|REJECTED, caseId:uuid, reason:str?",
+        "CaseOpened": "caseId:uuid, kind:" + CASE_KINDS + ", subjectType:str, subjectId:uuid, priority:enum:HIGH|NORMAL",
+        "CaseResolved": "caseId:uuid, kind:" + CASE_KINDS + ", subjectType:str, subjectId:uuid, outcome:str",
+        "DisputeResolved": "caseId:uuid, disputeId:uuid, contributionId:uuid, outcome:enum:UPHELD|DISMISSED, resolvedBy:uuid",
+        "SanctionApplied": "sanctionId:uuid, subjectType:" + SANCTION_SUBJECTS + ", subjectId:uuid, "
+                           "type:" + SANCTION_TYPES + ", reason:str, until:ts?",
+        "SanctionLifted": "sanctionId:uuid, subjectType:" + SANCTION_SUBJECTS + ", subjectId:uuid, "
+                          "type:" + SANCTION_TYPES + ", reason:str?, liftedAt:ts",
+        "IdentityCheckPassed": "personId:uuid, provider:enum:GITHUB, checkedAt:ts",
+        "IdentityCheckFailed": "personId:uuid, provider:enum:GITHUB, reasons:[str], checkedAt:ts",
+    },
+    consumes=["OrganisationRegistered", "ContributionDisputed", "IntegrityFlagRaised", "RewardHeld",
+              "RewardProblemReported", "PersonErased"],
+))
+
 
 SHARED_ERRORS = [
     ("VALIDATION_FAILED", 400, "Request body or parameters are invalid; errors lists each field"),

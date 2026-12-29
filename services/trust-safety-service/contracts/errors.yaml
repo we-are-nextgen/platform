@@ -1,0 +1,56 @@
+# Error codes for trust-safety-service
+# Source: LLD section 23 (wave 1 service specifications). Contract first: change this file,
+# run the generators, then implement. Breaking changes need architect approval (LLD 2, 22).
+service: trust-safety-service
+typeBase: https://errors.example.org/
+messageBundle: errors.trust-safety
+note: Service codes; shared codes are in platform/contracts/common/errors.yaml
+codes:
+- code: CASE_NOT_FOUND
+  status: 404
+  title: No case with this ID
+  messageKey: errors.trust-safety.case_not_found
+- code: SANCTION_NOT_FOUND
+  status: 404
+  title: No sanction with this ID for the caller
+  messageKey: errors.trust-safety.sanction_not_found
+- code: IDENTITY_CHECK_NOT_FOUND
+  status: 404
+  title: You have no identity check yet
+  messageKey: errors.trust-safety.identity_check_not_found
+- code: INVALID_CASE_STATE
+  status: 409
+  title: The action is not allowed in the case's current state
+  messageKey: errors.trust-safety.invalid_case_state
+- code: INVALID_SANCTION_STATE
+  status: 409
+  title: The action is not allowed in the sanction's current state
+  messageKey: errors.trust-safety.invalid_sanction_state
+- code: INVALID_IDENTITY_CHECK_STATE
+  status: 409
+  title: The action is not allowed in the identity check's current state
+  messageKey: errors.trust-safety.invalid_identity_check_state
+- code: APPEAL_EXISTS
+  status: 409
+  title: This sanction already has an appeal
+  messageKey: errors.trust-safety.appeal_exists
+- code: IDENTITY_CHECK_EXISTS
+  status: 409
+  title: Your identity check has already passed
+  messageKey: errors.trust-safety.identity_check_exists
+- code: APPEAL_REVIEWER_NOT_ALLOWED
+  status: 403
+  title: The moderator who applied the sanction cannot review its appeal
+  messageKey: errors.trust-safety.appeal_reviewer_not_allowed
+- code: INVALID_CASE_OUTCOME
+  status: 422
+  title: The outcome does not apply to this kind of case
+  messageKey: errors.trust-safety.invalid_case_outcome
+- code: REPORT_RATE_LIMITED
+  status: 429
+  title: Too many reports today
+  messageKey: errors.trust-safety.report_rate_limited
+- code: IDENTITY_CHECK_COOLDOWN
+  status: 429
+  title: A failed check can be retried after the waiting period
+  messageKey: errors.trust-safety.identity_check_cooldown

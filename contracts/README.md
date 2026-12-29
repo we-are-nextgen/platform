@@ -1,6 +1,6 @@
 # Wave 1 contract files
 
-Contract-first sources for the six core-loop services, written from LLD section 23 (wave 1 service specifications). Version 1.0.0, 8 December 2026.
+Contract-first sources for the six core-loop services, written from LLD section 23 (wave 1 service specifications). Version 1.0.0, 8 December 2026. trust-safety-service (LLD 23.7) followed on 29 December 2026.
 
 ## Layout
 
@@ -28,6 +28,7 @@ Contract-first sources for the six core-loop services, written from LLD section 
 | skill-service | 17 | 6 | 4 | 6 |
 | repo-integration-service | 9 | 8 | 4 | 7 |
 | reward-service | 14 | 9 | 10 | 10 |
+| trust-safety-service | 13 | 12 | 8 | 6 |
 
 ## Conventions in the files
 
@@ -62,7 +63,6 @@ Contract-first sources for the six core-loop services, written from LLD section 
 
 These are consumed by wave 1 services. Their payloads are defined in the consumers' files and move to the owner's `asyncapi.yaml` when that contract is written:
 
-- trust-safety-service: OrganisationVetted, SanctionApplied, SanctionLifted, DisputeResolved, CaseResolved, IdentityCheckPassed, IdentityCheckFailed
 - achievement-service: StageCompleted, BadgeAwarded
 - learning-lab-service: DomainPublished (new; to be added to LLD section 19)
 
