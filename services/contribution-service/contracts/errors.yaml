@@ -62,3 +62,7 @@ codes:
   status: 409
   title: An open dispute already exists for this contribution
   messageKey: errors.contribution.dispute_exists
+- code: SKILL_NOT_AVAILABLE
+  status: 422
+  title: A skill is not in the taxonomy or is retired
+  messageKey: errors.contribution.skill_not_available

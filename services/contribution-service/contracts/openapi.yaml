@@ -83,9 +83,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '422':
-          description: 'Unprocessable request. Codes: TOO_MANY_SKILLS'
+          description: 'Unprocessable request. Codes: TOO_MANY_SKILLS, SKILL_NOT_AVAILABLE'
           x-error-codes:
           - TOO_MANY_SKILLS
+          - SKILL_NOT_AVAILABLE
           content:
             application/problem+json:
               schema:
@@ -568,9 +569,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '422':
-          description: 'Unprocessable request. Codes: TOO_MANY_SKILLS'
+          description: 'Unprocessable request. Codes: TOO_MANY_SKILLS, SKILL_NOT_AVAILABLE'
           x-error-codes:
           - TOO_MANY_SKILLS
+          - SKILL_NOT_AVAILABLE
           content:
             application/problem+json:
               schema:
