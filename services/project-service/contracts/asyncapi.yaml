@@ -308,6 +308,36 @@ channels:
     - project.trust-safety.retry.1m
     - project.trust-safety.retry.10m
     x-dead-letter-queue: project.trust-safety.dlq
+  rewardOfferAdded:
+    address: platform.project.reward-offer-added.v1
+    messages:
+      RewardOfferAdded:
+        $ref: '#/components/messages/RewardOfferAdded'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.project
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  rewardOfferRemoved:
+    address: platform.project.reward-offer-removed.v1
+    messages:
+      RewardOfferRemoved:
+        $ref: '#/components/messages/RewardOfferRemoved'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.project
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
 operations:
   publishProjectOpened:
     action: send
@@ -421,6 +451,20 @@ operations:
     summary: Consumed from trust-safety-service (quorum queue project.trust-safety, idempotent through the inbox)
     messages:
     - $ref: '#/channels/consumeSanctionLifted/messages/SanctionLifted'
+  publishRewardOfferAdded:
+    action: send
+    channel:
+      $ref: '#/channels/rewardOfferAdded'
+    summary: Published through the outbox on exchange platform.project
+    messages:
+    - $ref: '#/channels/rewardOfferAdded/messages/RewardOfferAdded'
+  publishRewardOfferRemoved:
+    action: send
+    channel:
+      $ref: '#/channels/rewardOfferRemoved'
+    summary: Published through the outbox on exchange platform.project
+    messages:
+    - $ref: '#/channels/rewardOfferRemoved/messages/RewardOfferRemoved'
 components:
   messages:
     ProjectOpened:
@@ -551,6 +595,22 @@ components:
         $ref: '#/components/schemas/SanctionLiftedEvent'
       x-event-type: platform.trust-safety.sanction-lifted.v1
       x-owner: trust-safety-service
+    RewardOfferAdded:
+      name: RewardOfferAdded
+      title: RewardOfferAdded
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/RewardOfferAddedEvent'
+      x-event-type: platform.project.reward-offer-added.v1
+      x-owner: project-service
+    RewardOfferRemoved:
+      name: RewardOfferRemoved
+      title: RewardOfferRemoved
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/RewardOfferRemovedEvent'
+      x-event-type: platform.project.reward-offer-removed.v1
+      x-owner: project-service
   schemas:
     CloudEventEnvelope:
       type: object
@@ -1264,3 +1324,80 @@ components:
             const: /platform/trust-safety-service
           data:
             $ref: '#/components/schemas/SanctionLiftedData'
+    RewardOfferAddedData:
+      type: object
+      description: A reward offer on a project (LLD 23.2); reward-service needs it to take a funding commitment and to
+        know which contributions a commitment covers
+      properties:
+        offerId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        organisationId:
+          type: string
+          format: uuid
+          description: The organisation that owns the project
+        milestoneId:
+          type: string
+          format: uuid
+          description: The milestone the offer rewards; absent for an offer on the whole project
+        type:
+          type: string
+          enum:
+          - VOUCHER
+          - TRAINING
+          - EVENT
+          - CASH
+          - OTHER
+        funderOrganisationId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+      required:
+      - offerId
+      - projectId
+      - organisationId
+      - type
+      - funderOrganisationId
+      - quantity
+      additionalProperties: false
+    RewardOfferAddedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.project.reward-offer-added.v1
+          source:
+            const: /platform/project-service
+          data:
+            $ref: '#/components/schemas/RewardOfferAddedData'
+    RewardOfferRemovedData:
+      type: object
+      properties:
+        offerId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+      required:
+      - offerId
+      - projectId
+      additionalProperties: false
+    RewardOfferRemovedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.project.reward-offer-removed.v1
+          source:
+            const: /platform/project-service
+          data:
+            $ref: '#/components/schemas/RewardOfferRemovedData'

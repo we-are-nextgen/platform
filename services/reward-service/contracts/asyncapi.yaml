@@ -374,6 +374,90 @@ channels:
     - reward.profile.retry.1m
     - reward.profile.retry.10m
     x-dead-letter-queue: reward.profile.dlq
+  consumeRewardOfferAdded:
+    address: platform.project.reward-offer-added.v1
+    messages:
+      RewardOfferAdded:
+        $ref: '#/components/messages/RewardOfferAdded'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: reward.project
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.project
+    x-retry-queues:
+    - reward.project.retry.10s
+    - reward.project.retry.1m
+    - reward.project.retry.10m
+    x-dead-letter-queue: reward.project.dlq
+  consumeRewardOfferRemoved:
+    address: platform.project.reward-offer-removed.v1
+    messages:
+      RewardOfferRemoved:
+        $ref: '#/components/messages/RewardOfferRemoved'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: reward.project
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.project
+    x-retry-queues:
+    - reward.project.retry.10s
+    - reward.project.retry.1m
+    - reward.project.retry.10m
+    x-dead-letter-queue: reward.project.dlq
+  consumeProjectMemberAdded:
+    address: platform.project.member-added.v1
+    messages:
+      ProjectMemberAdded:
+        $ref: '#/components/messages/ProjectMemberAdded'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: reward.project
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.project
+    x-retry-queues:
+    - reward.project.retry.10s
+    - reward.project.retry.1m
+    - reward.project.retry.10m
+    x-dead-letter-queue: reward.project.dlq
+  consumeProjectMemberRemoved:
+    address: platform.project.member-removed.v1
+    messages:
+      ProjectMemberRemoved:
+        $ref: '#/components/messages/ProjectMemberRemoved'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: reward.project
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.project
+    x-retry-queues:
+    - reward.project.retry.10s
+    - reward.project.retry.1m
+    - reward.project.retry.10m
+    x-dead-letter-queue: reward.project.dlq
 operations:
   publishRewardCommitted:
     action: send
@@ -515,6 +599,34 @@ operations:
     summary: Consumed from profile-service (quorum queue reward.profile, idempotent through the inbox)
     messages:
     - $ref: '#/channels/consumePersonErased/messages/PersonErased'
+  onRewardOfferAdded:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeRewardOfferAdded'
+    summary: Consumed from project-service (quorum queue reward.project, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeRewardOfferAdded/messages/RewardOfferAdded'
+  onRewardOfferRemoved:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeRewardOfferRemoved'
+    summary: Consumed from project-service (quorum queue reward.project, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeRewardOfferRemoved/messages/RewardOfferRemoved'
+  onProjectMemberAdded:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeProjectMemberAdded'
+    summary: Consumed from project-service (quorum queue reward.project, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeProjectMemberAdded/messages/ProjectMemberAdded'
+  onProjectMemberRemoved:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeProjectMemberRemoved'
+    summary: Consumed from project-service (quorum queue reward.project, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeProjectMemberRemoved/messages/ProjectMemberRemoved'
 components:
   messages:
     RewardCommitted:
@@ -677,6 +789,38 @@ components:
         $ref: '#/components/schemas/PersonErasedEvent'
       x-event-type: platform.profile.person-erased.v1
       x-owner: profile-service
+    RewardOfferAdded:
+      name: RewardOfferAdded
+      title: RewardOfferAdded
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/RewardOfferAddedEvent'
+      x-event-type: platform.project.reward-offer-added.v1
+      x-owner: project-service
+    RewardOfferRemoved:
+      name: RewardOfferRemoved
+      title: RewardOfferRemoved
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/RewardOfferRemovedEvent'
+      x-event-type: platform.project.reward-offer-removed.v1
+      x-owner: project-service
+    ProjectMemberAdded:
+      name: ProjectMemberAdded
+      title: ProjectMemberAdded
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ProjectMemberAddedEvent'
+      x-event-type: platform.project.member-added.v1
+      x-owner: project-service
+    ProjectMemberRemoved:
+      name: ProjectMemberRemoved
+      title: ProjectMemberRemoved
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ProjectMemberRemovedEvent'
+      x-event-type: platform.project.member-removed.v1
+      x-owner: project-service
   schemas:
     CloudEventEnvelope:
       type: object
@@ -1480,3 +1624,142 @@ components:
             const: /platform/profile-service
           data:
             $ref: '#/components/schemas/PersonErasedData'
+    RewardOfferAddedData:
+      type: object
+      description: A reward offer on a project (LLD 23.2); reward-service needs it to take a funding commitment and to
+        know which contributions a commitment covers
+      properties:
+        offerId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        organisationId:
+          type: string
+          format: uuid
+          description: The organisation that owns the project
+        milestoneId:
+          type: string
+          format: uuid
+          description: The milestone the offer rewards; absent for an offer on the whole project
+        type:
+          type: string
+          enum:
+          - VOUCHER
+          - TRAINING
+          - EVENT
+          - CASH
+          - OTHER
+        funderOrganisationId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+      required:
+      - offerId
+      - projectId
+      - organisationId
+      - type
+      - funderOrganisationId
+      - quantity
+      additionalProperties: false
+    RewardOfferAddedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.project.reward-offer-added.v1
+          source:
+            const: /platform/project-service
+          data:
+            $ref: '#/components/schemas/RewardOfferAddedData'
+    RewardOfferRemovedData:
+      type: object
+      properties:
+        offerId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+      required:
+      - offerId
+      - projectId
+      additionalProperties: false
+    RewardOfferRemovedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.project.reward-offer-removed.v1
+          source:
+            const: /platform/project-service
+          data:
+            $ref: '#/components/schemas/RewardOfferRemovedData'
+    ProjectMemberAddedData:
+      type: object
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        organisationId:
+          type: string
+          format: uuid
+        personId:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum:
+          - OWNER
+          - MEMBER
+          - MAINTAINER
+      required:
+      - projectId
+      - organisationId
+      - personId
+      - role
+      additionalProperties: false
+    ProjectMemberAddedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.project.member-added.v1
+          source:
+            const: /platform/project-service
+          data:
+            $ref: '#/components/schemas/ProjectMemberAddedData'
+    ProjectMemberRemovedData:
+      type: object
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        personId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          maxLength: 200
+      required:
+      - projectId
+      - personId
+      additionalProperties: false
+    ProjectMemberRemovedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.project.member-removed.v1
+          source:
+            const: /platform/project-service
+          data:
+            $ref: '#/components/schemas/ProjectMemberRemovedData'
