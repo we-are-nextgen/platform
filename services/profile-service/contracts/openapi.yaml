@@ -2837,6 +2837,15 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OrganisationAccess'
+        adultDeclaredAt:
+          type: string
+          format: date-time
+          description: When the person declared they are 18 or older; absent when they have not. Read by
+            trust-safety-service for the identity check (decided on #52)
+        termsAcceptedAt:
+          type: string
+          format: date-time
+          description: When the person accepted the current terms; absent when they have not
       required:
       - personId
       - keycloakSubject
