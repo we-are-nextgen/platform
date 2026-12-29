@@ -53,6 +53,9 @@ class CoreAppTest {
     @PersistenceUnit("contribution")
     EntityManager contribution;
 
+    @PersistenceUnit("repo")
+    EntityManager repo;
+
     @Inject
     @Any
     InMemoryConnector connector;
@@ -68,7 +71,7 @@ class CoreAppTest {
     @Order(1)
     void startsWithAllModules() {
         given().when().get("/q/health/ready").then().statusCode(200).body("status", is("UP"));
-        assertEquals(List.of("contribution", "profile", "project"),
+        assertEquals(List.of("contribution", "profile", "project", "repo"),
                 outboxes.stream().map(Outbox::context).sorted().toList());
     }
 
@@ -118,6 +121,9 @@ class CoreAppTest {
         given().when().get("/api/v1/contributions/" + UUID.randomUUID()).then().statusCode(404)
                 .body("code", is("CONTRIBUTION_NOT_FOUND"))
                 .body("title", is("No contribution with this ID, or it is not visible to the caller"));
+        given().when().get("/api/v1/installations/" + UUID.randomUUID() + "/repositories").then().statusCode(404)
+                .body("code", is("INSTALLATION_NOT_FOUND"))
+                .body("title", is("No GitHub App installation with this ID"));
     }
 
     /**
@@ -146,14 +152,16 @@ class CoreAppTest {
         outboxes.forEach(o -> QuarkusTransaction.requiringNew().run(() ->
                 o.publish("ModuleChecked", projectId, Map.of("module", o.context()))));
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
-            assertEquals(0, unsent(profile) + unsent(project) + unsent(contribution));
+            assertEquals(0, unsent(profile) + unsent(project) + unsent(contribution) + unsent(repo));
             assertOnly("profile");
             assertOnly("project");
             assertOnly("contribution");
+            assertOnly("repo");
         });
         assertEquals(0, foreign(profile, "profile"));
         assertEquals(0, foreign(project, "project"));
         assertEquals(0, foreign(contribution, "contribution"));
+        assertEquals(0, foreign(repo, "repo"));
     }
 
     /**
@@ -184,6 +192,27 @@ class CoreAppTest {
         given().when().get("/api/v1/me/contributions").then().statusCode(200).body("items", hasSize(0));
     }
 
+    /** Project's events reach repo-integration's own queue too: the owner may link repositories. */
+    @Test
+    @Order(9)
+    void projectEventsReachRepoIntegration() {
+        connector.sink("project-events-out").received()
+                .forEach(m -> connector.source("repo-project-events").send(m.getPayload()));
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertEquals(1L, ((Number) tx(() -> repo
+                .createNativeQuery("select count(*) from repo.project_member where project_id = ?1 and role = 'OWNER'")
+                .setParameter(1, UUID.fromString(projectId)).getSingleResult())).longValue()));
+    }
+
+    /** GitHub's webhooks reach repo-integration in the grouped deployment; an unsigned body is refused. */
+    @Test
+    @Order(10)
+    void gitHubWebhooksAreServed() {
+        given().contentType(ContentType.JSON).header("X-GitHub-Event", "ping")
+                .header("X-GitHub-Delivery", UUID.randomUUID().toString())
+                .header("X-Hub-Signature-256", "sha256=" + "0".repeat(64)).body("{\"zen\":\"x\"}")
+                .when().post("/webhooks/github").then().statusCode(401).body("code", is("WEBHOOK_SIGNATURE_INVALID"));
+    }
+
     private void assertOnly(String context) {
         List<JsonNode> sent = connector.sink(context + "-events-out").received().stream().map(m -> {
             try {
@@ -194,7 +223,12 @@ class CoreAppTest {
         }).toList();
         assertTrue(!sent.isEmpty());
         assertTrue(sent.stream().allMatch(e -> e.path("type").asText().startsWith("platform." + context + ".")
-                && e.path("source").asText().equals("/platform/" + context + "-service")));
+                && e.path("source").asText().equals("/platform/" + service(context))));
+    }
+
+    /** A module's service name: its context, except repo-integration-service, whose context is repo. */
+    static String service(String context) {
+        return "repo".equals(context) ? "repo-integration-service" : context + "-service";
     }
 
     private static List<?> consumers(EntityManager em, UUID eventId) {

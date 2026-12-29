@@ -46,10 +46,10 @@ class CoreAppBrokerTest {
             for (String in : List.of("profile-trust-safety", "project-reward", "project-profile",
                     "project-trust-safety", "project-contribution", "contribution-project", "contribution-repo",
                     "contribution-profile", "contribution-skill", "contribution-trust-safety",
-                    "contribution-reward")) {
+                    "contribution-reward", "repo-project", "repo-profile", "repo-contribution")) {
                 config.put("mp.messaging.incoming." + in + "-events.connector", "smallrye-rabbitmq");
             }
-            for (String out : List.of("profile", "project", "contribution")) {
+            for (String out : List.of("profile", "project", "contribution", "repo")) {
                 config.put("mp.messaging.outgoing." + out + "-events-out.connector", "smallrye-rabbitmq");
             }
             return config;
@@ -103,7 +103,7 @@ class CoreAppBrokerTest {
                 assertEquals("platform." + outbox.context() + ".module-checked.v1",
                         message.getEnvelope().getRoutingKey());
                 assertTrue(new String(message.getBody(), StandardCharsets.UTF_8)
-                        .contains("/platform/" + outbox.context() + "-service"));
+                        .contains("/platform/" + CoreAppTest.service(outbox.context())));
                 assertNull(channel.basicGet(queue, true));
             }
 
@@ -119,6 +119,11 @@ class CoreAppBrokerTest {
                             .getBytes(StandardCharsets.UTF_8));
             for (EntityManager em : List.of(profile, project, contribution)) {
                 await().atMost(Duration.ofSeconds(15)).until(() -> handled(em, eventId) == 1);
+            }
+
+            // repo-integration's own queues are bound on the real broker
+            for (String queue : List.of("repo.project", "repo.profile", "repo.contribution")) {
+                channel.queueDeclarePassive(queue);
             }
 
             channel.basicPublish("platform.trust-safety", type, null, "not an event".getBytes(StandardCharsets.UTF_8));
