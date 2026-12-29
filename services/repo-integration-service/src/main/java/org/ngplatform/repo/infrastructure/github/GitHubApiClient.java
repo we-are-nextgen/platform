@@ -40,6 +40,11 @@ public interface GitHubApiClient {
                         @PathParam("repositoryId") long repositoryId);
 
     @GET
+    @Path("/user/{accountId}")
+    @Produces("application/vnd.github+json")
+    Response user(@HeaderParam("Authorization") String installationToken, @PathParam("accountId") long accountId);
+
+    @GET
     @Path("/repositories/{repositoryId}/pulls/{number}")
     @Produces("application/vnd.github+json")
     Response pullRequest(@HeaderParam("Authorization") String installationToken,

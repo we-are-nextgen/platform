@@ -1,5 +1,6 @@
 package org.ngplatform.repo.application.port;
 
+import org.ngplatform.repo.domain.AccountSignals;
 import org.ngplatform.repo.domain.EvidenceReference;
 import org.ngplatform.repo.domain.RepositoryInfo;
 import org.ngplatform.repo.domain.RepositoryItem;
@@ -28,6 +29,12 @@ public interface GitHub {
      * issue number that is a pull request, an empty commit range, or a repository the installation cannot reach.
      */
     Optional<RepositoryItem> item(long externalInstallationId, long externalRepoId, EvidenceReference reference);
+
+    /**
+     * The account's public signals, asked through the installation's token; empty when GitHub does not show the
+     * account. Throws PROVIDER_UNAVAILABLE when the installation cannot be used.
+     */
+    Optional<AccountSignals> account(long externalInstallationId, long externalAccountId);
 
     record RepositoryPage(List<RepositoryInfo> items, boolean more) {
     }

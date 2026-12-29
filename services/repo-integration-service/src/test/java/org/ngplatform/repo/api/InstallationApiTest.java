@@ -187,10 +187,11 @@ class InstallationApiTest {
     @Test
     @Order(11)
     @TestSecurity(user = "i-owner", roles = "contributor", augmentors = PlatformIdentityAugmentor.class)
-    void operationsOfLaterStepsAreProtectedAndNotBuilt() {
+    void internalOperationsAreForServicesOnly() {
         given().contentType("application/json").body("{\"contributionId\":\"%s\",\"items\":[]}"
                         .formatted(UUID.randomUUID()))
                 .when().post("/internal/v1/evidence/fetch").then().statusCode(403);
+        given().when().get("/internal/v1/accounts/1/signals").then().statusCode(403);
     }
 
     private io.restassured.response.ValidatableResponse claim(UUID organisation, UUID installation) {

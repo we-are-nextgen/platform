@@ -15,6 +15,7 @@ import org.ngplatform.platform.errors.Errors;
 import org.ngplatform.platform.errors.PlatformException;
 import org.ngplatform.repo.application.RepoConfig;
 import org.ngplatform.repo.application.port.GitHub;
+import org.ngplatform.repo.domain.AccountSignals;
 import org.ngplatform.repo.domain.EvidenceReference;
 import org.ngplatform.repo.domain.EvidenceState;
 import org.ngplatform.repo.domain.RepoErrors;
@@ -25,6 +26,7 @@ import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -117,6 +119,26 @@ public class RestGitHub implements GitHub {
             case COMMIT_RANGE -> range(b);
             case ISSUE -> issue(b);
         });
+    }
+
+    @Override
+    public Optional<AccountSignals> account(long installationId, long accountId) {
+        // an installation GitHub no longer knows cannot answer: that says nothing about the account
+        String token = token(installationId).orElseThrow(this::unavailable);
+        Response response = withToken(installationId, token, t -> api.user(t, accountId));
+        if (response.getStatus() == 404) {
+            response.close();
+            return Optional.empty();
+        }
+        JsonNode b = json(response, Response.Status.OK);
+        OffsetDateTime created = null;
+        try {
+            created = b.hasNonNull("created_at") ? OffsetDateTime.parse(b.get("created_at").asText()) : null;
+        } catch (java.time.format.DateTimeParseException e) {
+            LOG.debugf("GitHub gave no readable creation time for account %d", accountId);
+        }
+        return Optional.of(new AccountSignals(b.path("id").asLong(accountId), b.path("login").asText(), created, false,
+                b.path("public_repos").asInt(), OffsetDateTime.now(clock)));
     }
 
     // ---- items: only state, author, page and revision are read; never titles or content
