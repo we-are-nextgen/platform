@@ -39,7 +39,7 @@ import java.util.function.Supplier;
  * <li>Installation tokens are minted from the App's JWT when needed and kept in {@code repo.installation-token}
  * (Caffeine, 50 minutes; GitHub's tokens live 60). They are never stored or logged. A token GitHub refuses (401)
  * is dropped and minted again once.</li>
- * <li>Every request takes from the installation's {@link RequestBudget}. A 429, or a 403 that carries
+ * <li>Every request takes from the installation's {@link RequestBudget}, shared by all replicas in Redis. A 429, or a 403 that carries
  * {@code Retry-After} or an exhausted {@code X-RateLimit-Remaining}, blocks the installation until GitHub's time
  * and answers PROVIDER_RATE_LIMITED with that wait.</li>
  * <li>5xx answers, timeouts and connection failures answer PROVIDER_UNAVAILABLE.</li>
@@ -60,11 +60,11 @@ public class RestGitHub implements GitHub {
     private volatile GitHubAppJwt jwt;
 
     @Inject
-    public RestGitHub(@RestClient GitHubApiClient api, ObjectMapper mapper, RepoConfig config) {
+    public RestGitHub(@RestClient GitHubApiClient api, ObjectMapper mapper, RepoConfig config, RequestBudget budget) {
         this.api = api;
         this.mapper = mapper;
         this.config = config;
-        this.budget = new RequestBudget(config.github().requestsPerHour(), clock);
+        this.budget = budget;
         var cache = config.cache().installationToken();
         this.tokens = Caffeine.newBuilder().expireAfterWrite(cache.expireAfterWrite())
                 .maximumSize(cache.maximumSize()).build();

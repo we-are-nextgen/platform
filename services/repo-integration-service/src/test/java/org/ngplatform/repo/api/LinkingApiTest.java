@@ -138,8 +138,12 @@ class LinkingApiTest {
                 .body("projectId", is(PROJECT.toString())).body("installationId", is(installation.toString()))
                 .body("externalRepoId", is(R1)).body("fullName", is("acme/one")).body("private", is(false))
                 .body("publicEvidence", is(true)).body("status", is("LINKED")).extract().path("id"));
+        // linking again only changes whether its evidence is public (decided 2026-12-29), and announces nothing
         link(PROJECT, installation, R1, false).statusCode(201).body("id", is(r1.toString()))
-                .body("publicEvidence", is(true));
+                .body("publicEvidence", is(false));
+        assertEquals(false, TestSupport.scalar(em, "select public_evidence from repo.linked_repository where id = ?1",
+                r1));
+        link(PROJECT, installation, R1, true).statusCode(201).body("publicEvidence", is(true));
         assertEquals(1L, TestSupport.outboxCount(em, LINKED, r1));
         given().when().get("/api/v1/installations/" + installation + "/repositories")
                 .then().statusCode(200)
