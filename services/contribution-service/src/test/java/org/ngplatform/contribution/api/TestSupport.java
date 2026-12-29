@@ -52,10 +52,15 @@ final class TestSupport {
                 {"projectId":"%s","personId":"%s","reason":"Removed by the owner"}""".formatted(project, person));
     }
 
+    /** Skills known to the taxonomy in tests (test migration V5_1). */
+    static final UUID SKILL = UUID.fromString("00000000-0000-7000-8000-000000000001");
+    static final UUID SKILL_2 = UUID.fromString("00000000-0000-7000-8000-000000000002");
+    static final UUID SKILL_3 = UUID.fromString("00000000-0000-7000-8000-000000000003");
+
     static Map<String, Object> newContribution(UUID project, String title) {
         return Map.of("projectId", project.toString(), "type", "CODE", "title", title,
                 "scope", "Implemented the keyboard navigation of the checkout form",
-                "skillIds", List.of(UUID.randomUUID().toString()));
+                "skillIds", List.of(SKILL.toString()));
     }
 
     /** Runs a statement in its own transaction (test set-up only). */

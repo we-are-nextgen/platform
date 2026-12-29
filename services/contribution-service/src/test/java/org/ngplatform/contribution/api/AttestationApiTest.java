@@ -53,7 +53,7 @@ class AttestationApiTest {
     static final UUID PROJECT = UUID.randomUUID();
     static final UUID DEV_PROJECT = UUID.randomUUID();
     static final UUID UNVETTED_PROJECT = UUID.randomUUID();
-    static final UUID SKILL = UUID.randomUUID();
+    static final UUID SKILL = TestSupport.SKILL_3;
     static final String SCOPE = "Implemented the keyboard navigation of the checkout form, with tests";
 
     static final PersonContext OWNER = TestPersonContexts.put(TestPeople.person().build("a-owner"));

@@ -10,6 +10,7 @@ import org.ngplatform.contribution.application.port.Caller;
 import org.ngplatform.contribution.application.port.ContributionRepository;
 import org.ngplatform.contribution.application.port.IdempotencyStore;
 import org.ngplatform.contribution.application.port.ProjectDirectory;
+import org.ngplatform.contribution.application.port.SkillCatalogue;
 import org.ngplatform.contribution.application.port.SummaryCache;
 import org.ngplatform.contribution.domain.Contribution;
 import org.ngplatform.contribution.domain.ContributionErrors;
@@ -31,6 +32,7 @@ import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /** Submitting and changing contributions: the contributor's side of LLD 23.3. */
@@ -48,12 +50,14 @@ public class ContributionService {
     private final ContributionConfig config;
     private final Outbox outbox;
     private final Clock clock;
+    private final SkillCatalogue skills;
 
     @Inject
     public ContributionService(ContributionRepository contributions, ProjectDirectory projects,
                                IdempotencyStore idempotency, ContributionAccess access, ContributionViews views,
                                SummaryCache summaries, ContributionConfig config,
-                               @PlatformModule("contribution") Outbox outbox, Clock clock) {
+                               @PlatformModule("contribution") Outbox outbox, Clock clock, SkillCatalogue skills) {
+        this.skills = skills;
         this.contributions = contributions;
         this.projects = projects;
         this.idempotency = idempotency;
@@ -85,6 +89,7 @@ public class ContributionService {
         projects.project(projectId).filter(p -> p.acceptsContributions(config.submission().projectStates()))
                 .orElseThrow(() -> Errors.conflict(ContributionErrors.PROJECT_NOT_ACTIVE,
                         "The project does not take contributions now"));
+        requireAvailable(draft.skillIds());
         OffsetDateTime now = OffsetDateTime.now(clock);
         checkRate(person, now);
 
@@ -111,6 +116,9 @@ public class ContributionService {
         Contribution c = access.own(id, caller);
         ETags.requireMatch(ifMatch, c.version());
         draft.check(config.maxSkills());
+        Set<UUID> kept = contributions.findVersion(c.id(), c.currentVersion())
+                .map(v -> Set.copyOf(v.skillIds())).orElse(Set.of());
+        requireAvailable(draft.skillIds().stream().filter(s -> !kept.contains(s)).toList());
         int number = c.addVersion();
         contributions.save(c);
         ContributionVersion v = ContributionVersion.of(c.id(), number, draft, caller.personId(),
@@ -168,5 +176,17 @@ public class ContributionService {
     private void publishSubmitted(Contribution c, ContributionVersion v, List<Evidence> items) {
         outbox.publish(ContributionEvents.SUBMITTED, c.id(), new ContributionEvents.ContributionSubmitted(c.id(),
                 c.contributorId(), c.projectId(), c.type(), v.number(), v.skillIds(), EvidenceRef.of(items)));
+    }
+
+    /**
+     * SKILL_NOT_AVAILABLE when a skill is unknown to the taxonomy or retired (#46). A new version may keep a skill
+     * that was retired after it was first named; only the skills it adds are checked.
+     */
+    private void requireAvailable(List<UUID> skillIds) {
+        Set<UUID> unavailable = skills.unavailable(skillIds);
+        if (!unavailable.isEmpty()) {
+            throw Errors.unprocessable(ContributionErrors.SKILL_NOT_AVAILABLE,
+                    "Not in the taxonomy or retired: " + unavailable.stream().map(UUID::toString).sorted().toList());
+        }
     }
 }

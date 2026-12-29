@@ -153,7 +153,7 @@ class ContributionApiTest {
     void newVersionNeedsIfMatchAndKeepsTheEvidence() {
         Map<String, Object> v2 = Map.of("title", "Keyboard navigation, take two",
                 "scope", "Implemented keyboard navigation and focus order of the checkout form",
-                "skillIds", List.of(UUID.randomUUID().toString()));
+                "skillIds", List.of(TestSupport.SKILL_2.toString()));
         given().contentType(ContentType.JSON).body(v2).when().post(base() + "/versions").then().statusCode(428);
         given().contentType(ContentType.JSON).header("If-Match", "\"999\"").body(v2)
                 .when().post(base() + "/versions").then().statusCode(412);

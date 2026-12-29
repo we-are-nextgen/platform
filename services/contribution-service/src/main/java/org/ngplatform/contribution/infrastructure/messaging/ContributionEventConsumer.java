@@ -48,6 +48,8 @@ public class ContributionEventConsumer {
     static final String CONSENT_CHANGED = EventTypes.type("profile", "ConsentChanged");
     static final String PERSON_ERASED = EventTypes.type("profile", "PersonErased");
     static final String SKILL_LEVEL_CHANGED = EventTypes.type("skill", "SkillLevelChanged");
+    static final String SKILL_PUBLISHED = EventTypes.type("skill", "SkillPublished");
+    static final String SKILL_RETIRED = EventTypes.type("skill", "SkillRetired");
     static final String SANCTION_APPLIED = EventTypes.type("trust-safety", "SanctionApplied");
     static final String SANCTION_LIFTED = EventTypes.type("trust-safety", "SanctionLifted");
     static final String DISPUTE_RESOLVED = EventTypes.type("trust-safety", "DisputeResolved");
@@ -141,6 +143,10 @@ public class ContributionEventConsumer {
             handlers.personErased(id(d, "personId"));
         } else if (SKILL_LEVEL_CHANGED.equals(type)) {
             handlers.skillLevelChanged(id(d, "personId"), id(d, "skillId"), d.path("to").asText());
+        } else if (SKILL_PUBLISHED.equals(type)) {
+            handlers.skillPublished(id(d, "skillId"), d.path("taxonomyVersion").asInt());
+        } else if (SKILL_RETIRED.equals(type)) {
+            handlers.skillRetired(id(d, "skillId"), d.path("taxonomyVersion").asInt());
         } else if (SANCTION_APPLIED.equals(type)) {
             handlers.sanctionApplied(id(d, "sanctionId"), d.path("subjectType").asText(), id(d, "subjectId"),
                     d.path("type").asText(), time(d, "until"));
