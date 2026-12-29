@@ -11,6 +11,7 @@ import org.ngplatform.skill.application.port.Consents;
 import org.ngplatform.skill.application.port.PersonSkillRepository;
 import org.ngplatform.skill.application.port.PersonSkillRepository.Key;
 import org.ngplatform.skill.application.port.SkillCaches;
+import org.ngplatform.skill.application.port.TaxonomyRepository;
 import org.ngplatform.skill.domain.LevelRules;
 import org.ngplatform.skill.domain.PersonSkill;
 import org.ngplatform.skill.domain.SkillLevel;
@@ -32,6 +33,9 @@ import java.util.UUID;
  *   <li>ContributionRejected, ContributionWithdrawn, and a ContributionDisputeResolved that leaves the contribution
  *       other than VERIFIED: the evidence is removed and the level recalculated downwards</li>
  * </ul>
+ * Skills an attestation names that the taxonomy does not know are skipped and logged: contribution-service does not
+ * check skill IDs, and one unknown ID must not lose the levels of the others. Retired skills still count.
+ * <p>
  * A level that falls away entirely (no counting evidence, not declared) is reported as DECLARED with no counts, so
  * consumers such as contribution-service's verifier eligibility drop it.
  */
@@ -41,6 +45,7 @@ public class LevelService {
     private static final Logger LOG = Logger.getLogger(LevelService.class);
 
     private final PersonSkillRepository people;
+    private final TaxonomyRepository taxonomy;
     private final Consents consents;
     private final Outbox outbox;
     private final SkillCaches caches;
@@ -48,9 +53,10 @@ public class LevelService {
     private final Clock clock;
 
     @Inject
-    public LevelService(PersonSkillRepository people, Consents consents, @PlatformModule("skill") Outbox outbox,
-                        SkillCaches caches, SkillConfig config, Clock clock) {
+    public LevelService(PersonSkillRepository people, TaxonomyRepository taxonomy, Consents consents,
+                        @PlatformModule("skill") Outbox outbox, SkillCaches caches, SkillConfig config, Clock clock) {
         this.people = people;
+        this.taxonomy = taxonomy;
         this.consents = consents;
         this.outbox = outbox;
         this.caches = caches;
@@ -61,8 +67,15 @@ public class LevelService {
     @Transactional(Transactional.TxType.MANDATORY)
     public void attested(UUID contributionId, UUID contributorId, UUID verifierId, String type, int level,
                          List<UUID> confirmedSkillIds, boolean countsForSkills, OffsetDateTime attestedAt) {
-        recompute(people.replaceEvidence(contributionId, contributorId, new HashSet<>(confirmedSkillIds), verifierId,
-                level, type, countsForSkills, attestedAt));
+        Set<UUID> named = new HashSet<>(confirmedSkillIds);
+        Set<UUID> known = new HashSet<>(taxonomy.findSkills(named).keySet());
+        if (known.size() < named.size()) {
+            Set<UUID> unknown = new HashSet<>(named);
+            unknown.removeAll(known);
+            LOG.warnf("Contribution %s names skills the taxonomy does not know; skipped: %s", contributionId, unknown);
+        }
+        recompute(people.replaceEvidence(contributionId, contributorId, known, verifierId, level, type,
+                countsForSkills, attestedAt));
     }
 
     /** Rejected, withdrawn, or a dispute that took the verification away. */

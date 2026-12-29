@@ -271,6 +271,19 @@ class LevelsReplayTest {
                 .header("ETag", containsString("0"));
     }
 
+    @Test
+    @Order(11)
+    @TestSecurity(user = "svc", roles = "service")
+    void skillsTheTaxonomyDoesNotKnowAreSkippedNotFatal() {
+        UUID person = UUID.randomUUID();
+        String event = attested(UUID.randomUUID(), person, V1, "CODE", 2, List.of(UUID.randomUUID().toString(), go),
+                true, OffsetDateTime.now());
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                assertEquals(1, TestSupport.inboxCount(em, idOf(event))));
+        awaitLevel(person, go, "DEMONSTRATED");
+        internal(person).body("skills.size()", is(1));
+    }
+
     // ---- helpers
 
     private String skill(String code) {
