@@ -43,7 +43,11 @@ public final class ProfileEvents {
                                      UUID grantedBy) {
     }
 
-    public record PersonErased(UUID personId, OffsetDateTime erasedAt) {
+    /**
+     * {@code linkedAccountIds}: the GitHub accounts the person had linked, read before the account is disabled, so
+     * repo-integration-service can erase what it holds about them (contract #24).
+     */
+    public record PersonErased(UUID personId, OffsetDateTime erasedAt, java.util.List<Long> linkedAccountIds) {
     }
 
     public record ContactRequested(UUID contactRequestId, UUID organisationId, UUID recruiterId, UUID personId,
