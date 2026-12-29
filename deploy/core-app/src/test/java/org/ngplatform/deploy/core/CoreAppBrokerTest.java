@@ -46,10 +46,11 @@ class CoreAppBrokerTest {
             for (String in : List.of("profile-trust-safety", "project-reward", "project-profile",
                     "project-trust-safety", "project-contribution", "contribution-project", "contribution-repo",
                     "contribution-profile", "contribution-skill", "contribution-trust-safety",
-                    "contribution-reward", "repo-project", "repo-profile", "repo-contribution")) {
+                    "contribution-reward", "repo-project", "repo-profile", "repo-contribution", "skill-contribution",
+                    "skill-profile", "skill-lab")) {
                 config.put("mp.messaging.incoming." + in + "-events.connector", "smallrye-rabbitmq");
             }
-            for (String out : List.of("profile", "project", "contribution", "repo")) {
+            for (String out : List.of("profile", "project", "contribution", "repo", "skill")) {
                 config.put("mp.messaging.outgoing." + out + "-events-out.connector", "smallrye-rabbitmq");
             }
             return config;
@@ -121,8 +122,9 @@ class CoreAppBrokerTest {
                 await().atMost(Duration.ofSeconds(15)).until(() -> handled(em, eventId) == 1);
             }
 
-            // repo-integration's own queues are bound on the real broker
-            for (String queue : List.of("repo.project", "repo.profile", "repo.contribution")) {
+            // repo-integration's and skill's own queues are bound on the real broker
+            for (String queue : List.of("repo.project", "repo.profile", "repo.contribution", "skill.contribution",
+                    "skill.profile", "skill.lab")) {
                 channel.queueDeclarePassive(queue);
             }
 

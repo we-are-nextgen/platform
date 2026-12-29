@@ -34,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * profile-service and project-service run in one process and stay apart: each writes to its own schema, publishes
+ * The modules of core-app run in one process and stay apart: each writes to its own schema, publishes
  * under its own name on its own channel, handles its own copy of a shared event, and keeps its routes and titles.
  */
 @QuarkusTest
@@ -56,6 +56,9 @@ class CoreAppTest {
     @PersistenceUnit("repo")
     EntityManager repo;
 
+    @PersistenceUnit("skill")
+    EntityManager skill;
+
     @Inject
     @Any
     InMemoryConnector connector;
@@ -71,7 +74,7 @@ class CoreAppTest {
     @Order(1)
     void startsWithAllModules() {
         given().when().get("/q/health/ready").then().statusCode(200).body("status", is("UP"));
-        assertEquals(List.of("contribution", "profile", "project", "repo"),
+        assertEquals(List.of("contribution", "profile", "project", "repo", "skill"),
                 outboxes.stream().map(Outbox::context).sorted().toList());
     }
 
@@ -124,6 +127,9 @@ class CoreAppTest {
         given().when().get("/api/v1/installations/" + UUID.randomUUID() + "/repositories").then().statusCode(404)
                 .body("code", is("INSTALLATION_NOT_FOUND"))
                 .body("title", is("No GitHub App installation with this ID"));
+        given().when().get("/api/v1/skills/" + UUID.randomUUID()).then().statusCode(404)
+                .body("code", is("SKILL_NOT_FOUND"))
+                .body("title", is("No skill with this ID"));
     }
 
     /**
@@ -152,16 +158,18 @@ class CoreAppTest {
         outboxes.forEach(o -> QuarkusTransaction.requiringNew().run(() ->
                 o.publish("ModuleChecked", projectId, Map.of("module", o.context()))));
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
-            assertEquals(0, unsent(profile) + unsent(project) + unsent(contribution) + unsent(repo));
+            assertEquals(0, unsent(profile) + unsent(project) + unsent(contribution) + unsent(repo) + unsent(skill));
             assertOnly("profile");
             assertOnly("project");
             assertOnly("contribution");
             assertOnly("repo");
+            assertOnly("skill");
         });
         assertEquals(0, foreign(profile, "profile"));
         assertEquals(0, foreign(project, "project"));
         assertEquals(0, foreign(contribution, "contribution"));
         assertEquals(0, foreign(repo, "repo"));
+        assertEquals(0, foreign(skill, "skill"));
     }
 
     /**
@@ -211,6 +219,45 @@ class CoreAppTest {
                 .header("X-GitHub-Delivery", UUID.randomUUID().toString())
                 .header("X-Hub-Signature-256", "sha256=" + "0".repeat(64)).body("{\"zen\":\"x\"}")
                 .when().post("/webhooks/github").then().statusCode(401).body("code", is("WEBHOOK_SIGNATURE_INVALID"));
+    }
+
+    /**
+     * contribution and skill meet only through events, both ways: an attestation reaches skill's queue and gives a
+     * level; the SkillLevelChanged it publishes reaches contribution's queue, which keeps it for verifier eligibility.
+     */
+    @Test
+    @Order(11)
+    @TestSecurity(user = "core-curator", roles = "taxonomy-curator")
+    void contributionAndSkillExchangeEvents() {
+        String area = given().contentType(ContentType.JSON)
+                .body(Map.of("code", "core-" + UUID.randomUUID(), "names", Map.of("en", "Core")))
+                .when().post("/api/v1/skill-areas").then().statusCode(201).extract().path("id");
+        String skillId = given().contentType(ContentType.JSON)
+                .body(Map.of("code", "grouping-" + UUID.randomUUID(), "areaId", area, "type", "PRACTICE",
+                        "names", Map.of("en", "Grouping")))
+                .when().post("/api/v1/skills").then().statusCode(201).extract().path("id");
+
+        UUID person = UUID.randomUUID();
+        connector.source("skill-contribution-events").send("""
+                {"specversion":"1.0","id":"%s","source":"/platform/contribution-service",
+                 "type":"platform.contribution.attested.v1","time":"%s","datacontenttype":"application/json",
+                 "data":{"contributionId":"%s","contributorId":"%s","projectId":"%s","verifierId":"%s","type":"CODE",
+                         "level":2,"confirmedSkillIds":["%s"],"hasOutcome":false,"countsForSkills":true,
+                         "attestedAt":"%s"}}
+                """.formatted(UUID.randomUUID(), OffsetDateTime.now(), UUID.randomUUID(), person, projectId,
+                UUID.randomUUID(), skillId, OffsetDateTime.now()));
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertEquals("DEMONSTRATED", tx(() -> skill
+                .createNativeQuery("select level from skill.person_skill where person_id = ?1")
+                .setParameter(1, person).getSingleResult())));
+
+        await().atMost(Duration.ofSeconds(10)).until(() -> connector.sink("skill-events-out").received().stream()
+                .anyMatch(m -> m.getPayload().toString().contains(person.toString())));
+        connector.sink("skill-events-out").received().stream()
+                .filter(m -> m.getPayload().toString().contains("platform.skill.level-changed.v1"))
+                .forEach(m -> connector.source("contribution-skill-events").send(m.getPayload()));
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertEquals("DEMONSTRATED", tx(() -> contribution
+                .createNativeQuery("select level from contribution.skill_level_ref where person_id = ?1 and skill_id = ?2")
+                .setParameter(1, person).setParameter(2, UUID.fromString(skillId)).getSingleResult())));
     }
 
     private void assertOnly(String context) {
