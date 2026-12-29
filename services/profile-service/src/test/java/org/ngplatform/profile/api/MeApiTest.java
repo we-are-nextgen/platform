@@ -1,6 +1,7 @@
 package org.ngplatform.profile.api;
 
 import io.quarkus.hibernate.orm.PersistenceUnit;
+import io.quarkus.test.common.WithTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.quarkus.test.security.oidc.Claim;
@@ -22,9 +23,11 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** /api/v1/me and /api/v1/people: first sign-in, If-Match, consents, public profile, erasure with step-up. */
 @QuarkusTest
+@WithTestResource(KeycloakAdminStub.class)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class MeApiTest {
 
@@ -102,8 +105,25 @@ class MeApiTest {
     @TestSecurity(user = "me-amira", roles = "contributor")
     @OidcSecurity(claims = @Claim(key = "acr", value = "step-up"))
     void erasureWithStepUp() {
+        KeycloakAdminStub.IDENTITIES.put("me-amira", """
+                [{"identityProvider":"github","userId":"9007199254740993","userName":"amira"},
+                 {"identityProvider":"google","userId":"not-a-number","userName":"amira@example.org"}]""");
+        // without Keycloak the accounts cannot be named: nothing is erased, and the caller may try again
+        KeycloakAdminStub.failWith = 500;
+        try {
+            given().when().delete("/api/v1/me").then().statusCode(503).body("code", is("DEPENDENCY_UNAVAILABLE"));
+        } finally {
+            KeycloakAdminStub.failWith = 0;
+        }
+        assertEquals(0, TestSupport.outboxCount(em, "platform.profile.person-erased.v1", personId));
+        given().when().get("/api/v1/me").then().statusCode(200);
+
         given().when().delete("/api/v1/me").then().statusCode(202);
         assertEquals(1, TestSupport.outboxCount(em, "platform.profile.person-erased.v1", personId));
+        String envelope = (String) io.quarkus.narayana.jta.QuarkusTransaction.requiringNew().call(() -> em.createNativeQuery("select envelope from profile.outbox where type = "
+                + "'platform.profile.person-erased.v1' and subject = ?1").setParameter(1, personId.toString())
+                .getSingleResult());
+        assertTrue(envelope.contains("\"linkedAccountIds\":[9007199254740993]"), envelope);
         given().when().get("/api/v1/me").then().statusCode(404).body("code", is("PROFILE_NOT_FOUND"));
     }
 

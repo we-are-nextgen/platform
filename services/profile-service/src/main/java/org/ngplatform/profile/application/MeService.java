@@ -13,11 +13,13 @@ import org.ngplatform.profile.application.Views.MembershipSummaryView;
 import org.ngplatform.profile.application.events.ProfileEvents;
 import org.ngplatform.profile.application.port.Caller;
 import org.ngplatform.profile.application.port.IdentityAdmin;
+import org.ngplatform.profile.application.port.LinkedAccountDirectory;
 import org.ngplatform.profile.application.port.MembershipRepository;
 import org.ngplatform.profile.application.port.OrganisationRepository;
 import org.ngplatform.profile.application.port.PersonRepository;
 import org.ngplatform.profile.domain.Consent;
 import org.ngplatform.profile.domain.ConsentType;
+import org.ngplatform.profile.domain.LinkedAccount;
 import org.ngplatform.profile.domain.Organisation;
 import org.ngplatform.profile.domain.Person;
 import org.ngplatform.profile.domain.PersonStatus;
@@ -42,13 +44,15 @@ public class MeService {
     private final ProfileAccess access;
     private final Outbox outbox;
     private final IdentityAdmin identity;
+    private final LinkedAccountDirectory linkedAccounts;
     private final Clock clock;
     private final String defaultTimeZone;
 
     @Inject
     public MeService(PersonRepository people, MembershipRepository memberships, OrganisationRepository organisations,
                      ProfileAccess access,
-                     @PlatformModule("profile") Outbox outbox, IdentityAdmin identity, Clock clock,
+                     @PlatformModule("profile") Outbox outbox, IdentityAdmin identity,
+                     LinkedAccountDirectory linkedAccounts, Clock clock,
                      @ConfigProperty(name = "profile.default-time-zone", defaultValue = "Europe/Amsterdam")
                      String defaultTimeZone) {
         this.people = people;
@@ -57,6 +61,7 @@ public class MeService {
         this.access = access;
         this.outbox = outbox;
         this.identity = identity;
+        this.linkedAccounts = linkedAccounts;
         this.clock = clock;
         this.defaultTimeZone = defaultTimeZone;
     }
@@ -99,7 +104,12 @@ public class MeService {
         return person.consents();
     }
 
-    /** DELETE /me (step-up checked by the API layer). */
+    /**
+     * DELETE /me (step-up checked by the API layer). The person's GitHub accounts are read from Keycloak first and
+     * named in PersonErased, so other services can erase what they hold about those accounts. When Keycloak cannot
+     * be read, nothing is erased and the caller gets DEPENDENCY_UNAVAILABLE: erasing without them would leave that
+     * data behind for good.
+     */
     @Transactional
     public void erase(Caller caller) {
         Person person = people.findBySubject(caller.subject())
@@ -107,6 +117,9 @@ public class MeService {
         if (person.status() == PersonStatus.ERASED) {
             return;
         }
+        List<Long> gitHubAccounts = linkedAccounts.forSubject(person.keycloakSubject()).stream()
+                .filter(a -> a.provider() == LinkedAccount.Provider.GITHUB)
+                .map(LinkedAccount::externalAccountId).distinct().toList();
         OffsetDateTime now = now();
         person.erase(now);
         people.save(person);
@@ -114,7 +127,7 @@ public class MeService {
             m.remove();
             memberships.save(m);
         });
-        outbox.publish("PersonErased", person.id(), new ProfileEvents.PersonErased(person.id(), now));
+        outbox.publish("PersonErased", person.id(), new ProfileEvents.PersonErased(person.id(), now, gitHubAccounts));
         identity.disableUser(person.keycloakSubject());
     }
 
