@@ -479,6 +479,48 @@ channels:
     - contribution.profile.retry.1m
     - contribution.profile.retry.10m
     x-dead-letter-queue: contribution.profile.dlq
+  consumeSkillPublished:
+    address: platform.skill.published.v1
+    messages:
+      SkillPublished:
+        $ref: '#/components/messages/SkillPublished'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: contribution.skill
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.skill
+    x-retry-queues:
+    - contribution.skill.retry.10s
+    - contribution.skill.retry.1m
+    - contribution.skill.retry.10m
+    x-dead-letter-queue: contribution.skill.dlq
+  consumeSkillRetired:
+    address: platform.skill.retired.v1
+    messages:
+      SkillRetired:
+        $ref: '#/components/messages/SkillRetired'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: contribution.skill
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.skill
+    x-retry-queues:
+    - contribution.skill.retry.10s
+    - contribution.skill.retry.1m
+    - contribution.skill.retry.10m
+    x-dead-letter-queue: contribution.skill.dlq
 operations:
   publishContributionSubmitted:
     action: send
@@ -660,6 +702,20 @@ operations:
     summary: Consumed from profile-service (quorum queue contribution.profile, idempotent through the inbox)
     messages:
     - $ref: '#/channels/consumeConsentChanged/messages/ConsentChanged'
+  onSkillPublished:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeSkillPublished'
+    summary: Consumed from skill-service (quorum queue contribution.skill, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeSkillPublished/messages/SkillPublished'
+  onSkillRetired:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeSkillRetired'
+    summary: Consumed from skill-service (quorum queue contribution.skill, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeSkillRetired/messages/SkillRetired'
 components:
   messages:
     ContributionSubmitted:
@@ -862,6 +918,22 @@ components:
         $ref: '#/components/schemas/ConsentChangedEvent'
       x-event-type: platform.profile.consent-changed.v1
       x-owner: profile-service
+    SkillPublished:
+      name: SkillPublished
+      title: SkillPublished
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/SkillPublishedEvent'
+      x-event-type: platform.skill.published.v1
+      x-owner: skill-service
+    SkillRetired:
+      name: SkillRetired
+      title: SkillRetired
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/SkillRetiredEvent'
+      x-event-type: platform.skill.retired.v1
+      x-owner: skill-service
   schemas:
     CloudEventEnvelope:
       type: object
@@ -1957,3 +2029,70 @@ components:
             const: /platform/profile-service
           data:
             $ref: '#/components/schemas/ConsentChangedData'
+    SkillPublishedData:
+      type: object
+      properties:
+        skillId:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 200
+        areaId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - TECHNOLOGY
+          - PRACTICE
+          - COLLABORATION
+        taxonomyVersion:
+          type: integer
+          format: int32
+      required:
+      - skillId
+      - code
+      - areaId
+      - type
+      - taxonomyVersion
+      additionalProperties: false
+    SkillPublishedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.skill.published.v1
+          source:
+            const: /platform/skill-service
+          data:
+            $ref: '#/components/schemas/SkillPublishedData'
+    SkillRetiredData:
+      type: object
+      properties:
+        skillId:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 200
+        taxonomyVersion:
+          type: integer
+          format: int32
+      required:
+      - skillId
+      - code
+      - taxonomyVersion
+      additionalProperties: false
+    SkillRetiredEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.skill.retired.v1
+          source:
+            const: /platform/skill-service
+          data:
+            $ref: '#/components/schemas/SkillRetiredData'
