@@ -28,13 +28,13 @@ public class InternalResourceImpl implements InternalResource {
 
     @Override
     public PersonContext getPersonContext(UUID personId) {
-        return contexts.byId(personId).map(mapper::personContext)
+        return contexts.internalById(personId).map(mapper::personContext)
                 .orElseThrow(() -> Errors.notFound(ProfileErrors.PROFILE_NOT_FOUND, "No person " + personId));
     }
 
     @Override
     public PersonContext getPersonContextBySubject(String subject) {
-        return contexts.bySubject(subject).map(mapper::personContext)
+        return contexts.internalBySubject(subject).map(mapper::personContext)
                 .orElseThrow(() -> Errors.notFound(ProfileErrors.PROFILE_NOT_FOUND, "No person for this subject"));
     }
 

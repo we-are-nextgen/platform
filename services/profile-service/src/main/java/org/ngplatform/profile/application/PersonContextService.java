@@ -53,6 +53,27 @@ public class PersonContextService {
         return people.findById(personId).map(this::context);
     }
 
+    /**
+     * The context served to other services on the internal API, with the adult declaration and terms acceptance
+     * that trust-safety-service's identity check needs (#52, #54). The shared {@link PersonContext} stays as it is.
+     */
+    public record Internal(PersonContext context, OffsetDateTime adultDeclaredAt, OffsetDateTime termsAcceptedAt) {
+    }
+
+    @Transactional
+    public Optional<Internal> internalById(UUID personId) {
+        return people.findById(personId).map(this::internal);
+    }
+
+    @Transactional
+    public Optional<Internal> internalBySubject(String keycloakSubject) {
+        return people.findBySubject(keycloakSubject).map(this::internal);
+    }
+
+    private Internal internal(Person person) {
+        return new Internal(context(person), person.adultDeclaredAt(), person.termsAcceptedAt());
+    }
+
     private PersonContext context(Person person) {
         OffsetDateTime now = OffsetDateTime.now(clock);
         var orgs = memberships.listActiveByPerson(person.id()).stream()
