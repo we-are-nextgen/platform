@@ -159,6 +159,7 @@ public class JpaContributionRepository implements ContributionRepository {
         e.matchedAccount = item.matchedAccount();
         e.machineVerified = item.machineVerified();
         e.fetchedAt = item.fetchedAt();
+        e.unavailableReason = item.unavailableReason();
         evidence.flush();
     }
 
@@ -293,6 +294,6 @@ public class JpaContributionRepository implements ContributionRepository {
 
     static Evidence toDomain(EvidenceEntity e) {
         return new Evidence(e.id, e.contributionId, e.versionNumber, e.kind, e.externalRef, e.url, e.repositoryId,
-                e.matchedAccount, e.machineVerified, e.fetchedAt);
+                e.matchedAccount, e.machineVerified, e.fetchedAt, e.unavailableReason);
     }
 }

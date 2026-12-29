@@ -179,7 +179,7 @@ class ContributionTest {
         assertEquals(2, dismissed.level());
 
         Evidence verified = new Evidence(UUID.randomUUID(), dismissed.id(), 1, EvidenceKind.PULL_REQUEST, "1", null,
-                UUID.randomUUID(), "dev", true, NOW);
+                UUID.randomUUID(), "dev", true, NOW, null);
         Contribution upheld = disputedAtLevel(2);
         upheld.disputeResolved(true, List.of(verified));
         assertEquals(ContributionStatus.REJECTED, upheld.status());
