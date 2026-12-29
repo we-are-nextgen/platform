@@ -131,8 +131,14 @@ public class LinkingService {
                                    boolean publicEvidence) {
         var linkedNow = repositories.findLinkedForUpdate(info.externalRepoId());
         if (linkedNow.isPresent()) {
-            if (linkedNow.get().projectId().equals(projectId)) {
-                return linkedNow.get();
+            LinkedRepository linked = linkedNow.get();
+            if (linked.projectId().equals(projectId)) {
+                // linking again changes only whether its evidence is public (decided 2026-12-29); no event, since
+                // RepositoryLinked does not carry it
+                if (linked.changePublicEvidence(publicEvidence)) {
+                    repositories.update(linked);
+                }
+                return linked;
             }
             throw Errors.conflict(RepoErrors.REPOSITORY_ALREADY_LINKED,
                     "The repository is linked to another project");

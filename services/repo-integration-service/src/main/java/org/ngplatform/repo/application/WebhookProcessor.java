@@ -104,8 +104,9 @@ public class WebhookProcessor {
         long id = required(installation, "id").asLong();
         WebhookOutcome outcome = installations.fromWebhook(action, id, required(account, "login").asText(),
                 required(account, "type").asText(), sender.hasNonNull("id") ? sender.get("id").asLong() : null);
-        if ("deleted".equals(action)) {
-            // the App is gone from the account: every repository it gave access to is lost
+        if ("deleted".equals(action) || "suspend".equals(action)) {
+            // the App is gone from the account, or suspended (decided 2026-12-29): every repository it gave access
+            // to is lost; after an unsuspend the owners link them again
             linking.accessLost(id, null);
         }
         return outcome;

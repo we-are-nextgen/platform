@@ -52,6 +52,13 @@ public final class LinkedRepository {
         status = LinkStatus.LINKED;
     }
 
+    /** Whether the repository's evidence may be shown in full though it is private. True when it changed. */
+    public boolean changePublicEvidence(boolean evidenceIsPublic) {
+        boolean changed = publicEvidence != evidenceIsPublic;
+        publicEvidence = evidenceIsPublic;
+        return changed;
+    }
+
     /**
      * Unlinks the repository. True when RepositoryUnlinked must be published: a repository whose access was lost
      * has been announced as unlinked already.

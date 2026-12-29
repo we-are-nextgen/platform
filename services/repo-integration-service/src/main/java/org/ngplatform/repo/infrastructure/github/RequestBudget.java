@@ -1,70 +1,85 @@
 package org.ngplatform.repo.infrastructure.github;
 
+import io.quarkus.redis.datasource.RedisDataSource;
+import io.quarkus.redis.datasource.value.SetArgs;
+import io.quarkus.redis.datasource.value.ValueCommands;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import org.jboss.logging.Logger;
+import org.ngplatform.repo.application.RepoConfig;
+
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * A token bucket per installation (LLD 23.5): {@code requestsPerHour} requests an hour, refilled continuously.
- * GitHub's own answers can also block an installation until its limit resets. Per process: with several replicas
- * the sum may exceed the limit, and GitHub's 403/429 answers then block the installation here.
+ * Each installation's GitHub requests per hour, counted in Redis so every replica shares one budget (LLD 23.5,
+ * decided 2026-12-29). A block GitHub asks for (403/429 with a reset time) is shared the same way.
+ * <p>
+ * If Redis cannot be reached, requests go ahead: GitHub's own limits still stop an installation, and evidence and
+ * linking keep working.
  */
-public final class RequestBudget {
+@ApplicationScoped
+public class RequestBudget {
 
-    private final double capacity;
-    private final double perNano;
-    private final Clock clock;
-    private final Map<Long, Bucket> buckets = new ConcurrentHashMap<>();
+    private static final Logger LOG = Logger.getLogger(RequestBudget.class);
+    private static final String COUNT = "repo:github-budget:";
+    private static final String BLOCKED = "repo:github-blocked:";
 
-    public RequestBudget(int requestsPerHour, Clock clock) {
-        if (requestsPerHour < 1) {
+    private final ValueCommands<String, Long> counts;
+    private final ValueCommands<String, Long> blocks;
+    private final RedisDataSource redis;
+    private final int limit;
+    private Clock clock = Clock.systemUTC();
+
+    @Inject
+    public RequestBudget(RedisDataSource redis, RepoConfig config) {
+        if (config.github().requestsPerHour() < 1) {
             throw new IllegalStateException("repo.github.requests-per-hour must be at least 1");
         }
-        this.capacity = requestsPerHour;
-        this.perNano = requestsPerHour / (double) Duration.ofHours(1).toNanos();
-        this.clock = clock;
+        this.redis = redis;
+        this.counts = redis.value(Long.class);
+        this.blocks = redis.value(Long.class);
+        this.limit = config.github().requestsPerHour();
     }
 
     /** Takes one request. Returns zero, or the wait before the installation may call GitHub again. */
     public Duration take(long installationId) {
-        return buckets.computeIfAbsent(installationId, id -> new Bucket()).take(now());
+        Instant now = Instant.now(clock);
+        try {
+            Long blockedUntil = blocks.get(BLOCKED + installationId);
+            if (blockedUntil != null && blockedUntil > now.toEpochMilli()) {
+                return Duration.ofMillis(blockedUntil - now.toEpochMilli());
+            }
+            HourlyWindow window = HourlyWindow.at(now);
+            String key = COUNT + installationId + ":" + window.hour();
+            long count = counts.incr(key);
+            if (count == 1) {
+                // kept a little longer than the hour, then gone
+                redis.key().expire(key, Duration.ofHours(2));
+            }
+            return window.wait(count, limit, now);
+        } catch (RuntimeException e) {
+            LOG.warnf("The shared GitHub request budget could not be read; going ahead: %s", e.getMessage());
+            return Duration.ZERO;
+        }
     }
 
-    /** GitHub said to wait: no requests for this installation before the time. */
+    /** GitHub said to wait: no requests for this installation, on any replica, before the time. */
     public void blockUntil(long installationId, Instant until) {
-        buckets.computeIfAbsent(installationId, id -> new Bucket()).blockUntil(until);
+        long millis = until.toEpochMilli();
+        try {
+            Long current = blocks.get(BLOCKED + installationId);
+            if (current == null || current < millis) {
+                blocks.set(BLOCKED + installationId, millis, new SetArgs().pxAt(until));
+            }
+        } catch (RuntimeException e) {
+            LOG.warnf("The GitHub block could not be shared: %s", e.getMessage());
+        }
     }
 
-    private long now() {
-        Instant i = Instant.now(clock);
-        return i.getEpochSecond() * 1_000_000_000L + i.getNano();
-    }
-
-    private final class Bucket {
-        private double tokens = capacity;
-        private long updatedAt = Long.MIN_VALUE;
-        private long blockedUntil = Long.MIN_VALUE;
-
-        synchronized Duration take(long now) {
-            if (now < blockedUntil) {
-                return Duration.ofNanos(blockedUntil - now);
-            }
-            if (updatedAt != Long.MIN_VALUE) {
-                tokens = Math.min(capacity, tokens + (now - updatedAt) * perNano);
-            }
-            updatedAt = now;
-            if (tokens >= 1) {
-                tokens -= 1;
-                return Duration.ZERO;
-            }
-            return Duration.ofNanos((long) Math.ceil((1 - tokens) / perNano));
-        }
-
-        synchronized void blockUntil(Instant until) {
-            long at = until.getEpochSecond() * 1_000_000_000L + until.getNano();
-            blockedUntil = Math.max(blockedUntil, at);
-        }
+    /** For tests: the time the budget is counted at. */
+    void clock(Clock c) {
+        this.clock = c;
     }
 }

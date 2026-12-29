@@ -130,6 +130,25 @@ class WebhookApiTest {
                 .then().statusCode(400).body("code", is("VALIDATION_FAILED"));
     }
 
+    @Test
+    void aSuspendedInstallationLosesItsRepositories() {
+        long id = TestSupport.githubId();
+        UUID installation = TestSupport.installation(em, id, UUID.randomUUID(), null);
+        UUID repository = UUID.randomUUID();
+        TestSupport.sql(em, "insert into repo.linked_repository (id, installation_id, project_id, external_repo_id, "
+                + "full_name, private, public_evidence, status, created_at, updated_at) values (?1, ?2, ?3, ?4, "
+                + "'acme/s', false, false, 'LINKED', now(), now())", repository, installation, UUID.randomUUID(),
+                TestSupport.githubId());
+        apply("suspend", id, "acme");
+        // decided 2026-12-29: suspension loses access as removal does; owners link again after an unsuspend
+        assertEquals("ACCESS_LOST", TestSupport.scalar(em, "select status from repo.linked_repository where id = ?1",
+                repository));
+        assertEquals(1, TestSupport.unlinked(em, repository, "ACCESS_LOST"));
+        apply("unsuspend", id, "acme");
+        assertEquals("ACCESS_LOST", TestSupport.scalar(em, "select status from repo.linked_repository where id = ?1",
+                repository));
+    }
+
     private String apply(String action, long id, String login) {
         String delivery = UUID.randomUUID().toString();
         TestSupport.webhook("installation", delivery, TestSupport.installation(action, id, login, 777))

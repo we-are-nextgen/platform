@@ -1,65 +1,63 @@
 package org.ngplatform.repo.infrastructure.github;
 
+import io.quarkus.redis.datasource.RedisDataSource;
+import io.quarkus.test.junit.QuarkusTest;
+import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
+import org.ngplatform.repo.application.RepoConfig;
 
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
+import java.util.concurrent.ThreadLocalRandom;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** The budget is shared in Redis (decided 2026-12-29): a second budget stands in for another replica. */
+@QuarkusTest
 class RequestBudgetTest {
 
-    /** A clock the test moves. */
-    static final class MovingClock extends Clock {
-        Instant now = Instant.parse("2026-12-26T12:00:00Z");
+    @Inject
+    RedisDataSource redis;
 
-        @Override
-        public ZoneId getZone() {
-            return ZoneOffset.UTC;
-        }
+    @Inject
+    RepoConfig config;
 
-        @Override
-        public Clock withZone(ZoneId zone) {
-            return this;
-        }
+    @Inject
+    RequestBudget budget;
 
-        @Override
-        public Instant instant() {
-            return now;
-        }
+    static long installation() {
+        return ThreadLocalRandom.current().nextLong(1_000_000L, Long.MAX_VALUE / 2);
     }
 
     @Test
-    void anInstallationSpendsItsHourlyBudgetThenWaits() {
-        MovingClock clock = new MovingClock();
-        RequestBudget budget = new RequestBudget(3600, clock);
-        for (int i = 0; i < 3600; i++) {
-            assertEquals(Duration.ZERO, budget.take(1L));
-        }
-        Duration wait = budget.take(1L);
-        assertTrue(wait.compareTo(Duration.ZERO) > 0 && wait.compareTo(Duration.ofSeconds(1)) <= 0, wait.toString());
-        clock.now = clock.now.plusSeconds(1);
-        assertEquals(Duration.ZERO, budget.take(1L), "one request a second comes back");
-        assertEquals(Duration.ZERO, budget.take(2L), "each installation has its own budget");
+    void requestsAreCountedForEveryReplica() {
+        long id = installation();
+        RequestBudget otherReplica = new RequestBudget(redis, config);
+        assertEquals(Duration.ZERO, budget.take(id));
+        assertEquals(Duration.ZERO, otherReplica.take(id));
+        String key = "repo:github-budget:" + id + ":" + HourlyWindow.at(Instant.now()).hour();
+        assertEquals(2L, redis.value(Long.class).get(key));
+        assertTrue(redis.key().ttl(key) > 3600, "the count expires after the hour");
     }
 
     @Test
-    void gitHubCanBlockAnInstallationUntilItsReset() {
-        MovingClock clock = new MovingClock();
-        RequestBudget budget = new RequestBudget(5000, clock);
-        budget.blockUntil(1L, clock.now.plusSeconds(120));
-        assertEquals(Duration.ofSeconds(120), budget.take(1L));
-        clock.now = clock.now.plusSeconds(120);
-        assertEquals(Duration.ZERO, budget.take(1L));
+    void aSpentBudgetMakesEveryReplicaWaitForTheNextHour() {
+        long id = installation();
+        String key = "repo:github-budget:" + id + ":" + HourlyWindow.at(Instant.now()).hour();
+        redis.value(Long.class).set(key, (long) config.github().requestsPerHour());
+        Duration wait = new RequestBudget(redis, config).take(id);
+        assertTrue(wait.compareTo(Duration.ZERO) > 0 && wait.compareTo(Duration.ofHours(1)) <= 0, wait.toString());
     }
 
     @Test
-    void aBudgetBelowOneIsRefused() {
-        assertThrows(IllegalStateException.class, () -> new RequestBudget(0, Clock.systemUTC()));
+    void aBlockFromGitHubHoldsOnEveryReplica() {
+        long id = installation();
+        budget.blockUntil(id, Instant.now().plusSeconds(120));
+        Duration wait = new RequestBudget(redis, config).take(id);
+        assertTrue(wait.compareTo(Duration.ofSeconds(100)) > 0, wait.toString());
+        // an earlier time does not shorten the block
+        budget.blockUntil(id, Instant.now().plusSeconds(5));
+        assertTrue(budget.take(id).compareTo(Duration.ofSeconds(100)) > 0);
     }
 }
