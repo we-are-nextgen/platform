@@ -1595,6 +1595,20 @@ components:
         fetchedAt:
           type: string
           format: date-time
+        unavailableReason:
+          description: "Set when repo-integration-service could not read the item at its last fetch, so the
+            contributor can see why it is not verified: NOT_FOUND (no such item), ACCESS_LOST (the platform no longer
+            reaches the repository), NOT_LINKED (the repository is not linked to this contribution's project),
+            INVALID_REFERENCE (the reference does not have the form of its kind), PROVIDER_UNAVAILABLE (GitHub could
+            not be reached; a later fetch may succeed). Cleared when the item is read again. An earlier verification
+            of the item stays"
+          type: string
+          enum:
+          - NOT_FOUND
+          - ACCESS_LOST
+          - NOT_LINKED
+          - INVALID_REFERENCE
+          - PROVIDER_UNAVAILABLE
       required:
       - id
       - versionNumber
