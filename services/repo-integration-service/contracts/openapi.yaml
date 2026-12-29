@@ -584,6 +584,15 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'Not found. Codes: NOT_FOUND. GitHub knows no account with this ID and this service has never
+            seen one: an account that existed before and is gone now answers 200 with suspended true'
+          x-error-codes:
+          - NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '429':
           description: 'Too many requests. Codes: PROVIDER_RATE_LIMITED'
           x-error-codes:
@@ -1007,6 +1016,7 @@ components:
           type: string
           format: date-time
         suspended:
+          description: GitHub no longer shows the account (suspended or deleted) although it was seen before
           type: boolean
         publicRepos:
           type: integer
