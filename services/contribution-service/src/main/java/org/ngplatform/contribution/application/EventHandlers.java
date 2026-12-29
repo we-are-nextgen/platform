@@ -6,6 +6,7 @@ import org.ngplatform.contribution.application.port.ContributionRepository;
 import org.ngplatform.contribution.application.port.OrganisationDirectory;
 import org.ngplatform.contribution.application.port.PeopleDirectory;
 import org.ngplatform.contribution.application.port.ProjectDirectory;
+import org.ngplatform.contribution.application.port.SkillCatalogue;
 import org.ngplatform.contribution.application.port.SummaryCache;
 import org.ngplatform.contribution.domain.ProjectMembership;
 import org.ngplatform.contribution.domain.ProjectRole;
@@ -29,10 +30,12 @@ public class EventHandlers {
     private final OrganisationDirectory organisations;
     private final ContributionRepository contributions;
     private final SummaryCache summaries;
+    private final SkillCatalogue skills;
 
     @Inject
     public EventHandlers(ProjectDirectory projects, PeopleDirectory people, OrganisationDirectory organisations,
-                         ContributionRepository contributions, SummaryCache summaries) {
+                         ContributionRepository contributions, SummaryCache summaries, SkillCatalogue skills) {
+        this.skills = skills;
         this.projects = projects;
         this.people = people;
         this.organisations = organisations;
@@ -84,6 +87,16 @@ public class EventHandlers {
 
     public void skillLevelChanged(UUID personId, UUID skillId, String level) {
         people.saveSkillLevel(personId, skillId, level);
+    }
+
+    /** SkillPublished: the skill can be named on contributions (#46). */
+    public void skillPublished(UUID skillId, int taxonomyVersion) {
+        skills.published(skillId, taxonomyVersion);
+    }
+
+    /** SkillRetired: new contributions and new versions can no longer add the skill (#46). */
+    public void skillRetired(UUID skillId, int taxonomyVersion) {
+        skills.retired(skillId, taxonomyVersion);
     }
 
     // ---------- trust-safety-service
