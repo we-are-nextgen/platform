@@ -59,7 +59,7 @@ for d in sorted(glob.glob(f"{root}/services/*/contracts")):
         schemas[(name, svc)] = (m["x-owner"], resolve(all_schemas[name + "Data"], all_schemas))
     print(f"ok   {svc}: {nops} operations, {len(own)} service error codes, publishes {len(pubs)}, consumes {len(subs)}")
     globals().setdefault("SUBS", []).extend((svc, a) for a in subs)
-foreign = ("platform.trust-safety.", "platform.achievement.", "platform.lab.")
+foreign = ("platform.achievement.", "platform.lab.")
 for svc, a in SUBS:
     if a not in published and not a.startswith(foreign):
         fail = 1; print(f"FAIL {svc} consumes {a}, which no wave 1 contract publishes")

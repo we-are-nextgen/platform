@@ -1,0 +1,1075 @@
+# AsyncAPI 3.0 for trust-safety-service
+# Source: LLD section 23 (wave 1 service specifications). Contract first: change this file,
+# run the generators, then implement. Breaking changes need architect approval (LLD 2, 22).
+asyncapi: 3.0.0
+info:
+  title: Trust and safety service events
+  version: 1.0.0
+  description: Events published and consumed by trust-safety-service (LLD 6 and 23). Every message is a CloudEvents
+    1.0 structured envelope; the routing key equals the event type.
+defaultContentType: application/cloudevents+json
+servers:
+  broker:
+    host: rabbitmq.example.org:5671
+    protocol: amqps
+    description: RabbitMQ (D1); host is a placeholder
+channels:
+  organisationVetted:
+    address: platform.trust-safety.organisation-vetted.v1
+    messages:
+      OrganisationVetted:
+        $ref: '#/components/messages/OrganisationVetted'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.trust-safety
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  caseOpened:
+    address: platform.trust-safety.case-opened.v1
+    messages:
+      CaseOpened:
+        $ref: '#/components/messages/CaseOpened'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.trust-safety
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  caseResolved:
+    address: platform.trust-safety.case-resolved.v1
+    messages:
+      CaseResolved:
+        $ref: '#/components/messages/CaseResolved'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.trust-safety
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  disputeResolved:
+    address: platform.trust-safety.dispute-resolved.v1
+    messages:
+      DisputeResolved:
+        $ref: '#/components/messages/DisputeResolved'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.trust-safety
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  sanctionApplied:
+    address: platform.trust-safety.sanction-applied.v1
+    messages:
+      SanctionApplied:
+        $ref: '#/components/messages/SanctionApplied'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.trust-safety
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  sanctionLifted:
+    address: platform.trust-safety.sanction-lifted.v1
+    messages:
+      SanctionLifted:
+        $ref: '#/components/messages/SanctionLifted'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.trust-safety
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  identityCheckPassed:
+    address: platform.trust-safety.identity-check-passed.v1
+    messages:
+      IdentityCheckPassed:
+        $ref: '#/components/messages/IdentityCheckPassed'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.trust-safety
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  identityCheckFailed:
+    address: platform.trust-safety.identity-check-failed.v1
+    messages:
+      IdentityCheckFailed:
+        $ref: '#/components/messages/IdentityCheckFailed'
+    bindings:
+      amqp:
+        is: routingKey
+        bindingVersion: 0.3.0
+        exchange:
+          name: platform.trust-safety
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+  consumeOrganisationRegistered:
+    address: platform.profile.organisation-registered.v1
+    messages:
+      OrganisationRegistered:
+        $ref: '#/components/messages/OrganisationRegistered'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: trust-safety.profile
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.profile
+    x-retry-queues:
+    - trust-safety.profile.retry.10s
+    - trust-safety.profile.retry.1m
+    - trust-safety.profile.retry.10m
+    x-dead-letter-queue: trust-safety.profile.dlq
+  consumeContributionDisputed:
+    address: platform.contribution.disputed.v1
+    messages:
+      ContributionDisputed:
+        $ref: '#/components/messages/ContributionDisputed'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: trust-safety.contribution
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.contribution
+    x-retry-queues:
+    - trust-safety.contribution.retry.10s
+    - trust-safety.contribution.retry.1m
+    - trust-safety.contribution.retry.10m
+    x-dead-letter-queue: trust-safety.contribution.dlq
+  consumeIntegrityFlagRaised:
+    address: platform.contribution.integrity-flag-raised.v1
+    messages:
+      IntegrityFlagRaised:
+        $ref: '#/components/messages/IntegrityFlagRaised'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: trust-safety.contribution
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.contribution
+    x-retry-queues:
+    - trust-safety.contribution.retry.10s
+    - trust-safety.contribution.retry.1m
+    - trust-safety.contribution.retry.10m
+    x-dead-letter-queue: trust-safety.contribution.dlq
+  consumeRewardHeld:
+    address: platform.reward.held.v1
+    messages:
+      RewardHeld:
+        $ref: '#/components/messages/RewardHeld'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: trust-safety.reward
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.reward
+    x-retry-queues:
+    - trust-safety.reward.retry.10s
+    - trust-safety.reward.retry.1m
+    - trust-safety.reward.retry.10m
+    x-dead-letter-queue: trust-safety.reward.dlq
+  consumeRewardProblemReported:
+    address: platform.reward.problem-reported.v1
+    messages:
+      RewardProblemReported:
+        $ref: '#/components/messages/RewardProblemReported'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: trust-safety.reward
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.reward
+    x-retry-queues:
+    - trust-safety.reward.retry.10s
+    - trust-safety.reward.retry.1m
+    - trust-safety.reward.retry.10m
+    x-dead-letter-queue: trust-safety.reward.dlq
+  consumePersonErased:
+    address: platform.profile.person-erased.v1
+    messages:
+      PersonErased:
+        $ref: '#/components/messages/PersonErased'
+    bindings:
+      amqp:
+        is: queue
+        bindingVersion: 0.3.0
+        queue:
+          name: trust-safety.profile
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    x-source-exchange: platform.profile
+    x-retry-queues:
+    - trust-safety.profile.retry.10s
+    - trust-safety.profile.retry.1m
+    - trust-safety.profile.retry.10m
+    x-dead-letter-queue: trust-safety.profile.dlq
+operations:
+  publishOrganisationVetted:
+    action: send
+    channel:
+      $ref: '#/channels/organisationVetted'
+    summary: Published through the outbox on exchange platform.trust-safety
+    messages:
+    - $ref: '#/channels/organisationVetted/messages/OrganisationVetted'
+  publishCaseOpened:
+    action: send
+    channel:
+      $ref: '#/channels/caseOpened'
+    summary: Published through the outbox on exchange platform.trust-safety
+    messages:
+    - $ref: '#/channels/caseOpened/messages/CaseOpened'
+  publishCaseResolved:
+    action: send
+    channel:
+      $ref: '#/channels/caseResolved'
+    summary: Published through the outbox on exchange platform.trust-safety
+    messages:
+    - $ref: '#/channels/caseResolved/messages/CaseResolved'
+  publishDisputeResolved:
+    action: send
+    channel:
+      $ref: '#/channels/disputeResolved'
+    summary: Published through the outbox on exchange platform.trust-safety
+    messages:
+    - $ref: '#/channels/disputeResolved/messages/DisputeResolved'
+  publishSanctionApplied:
+    action: send
+    channel:
+      $ref: '#/channels/sanctionApplied'
+    summary: Published through the outbox on exchange platform.trust-safety
+    messages:
+    - $ref: '#/channels/sanctionApplied/messages/SanctionApplied'
+  publishSanctionLifted:
+    action: send
+    channel:
+      $ref: '#/channels/sanctionLifted'
+    summary: Published through the outbox on exchange platform.trust-safety
+    messages:
+    - $ref: '#/channels/sanctionLifted/messages/SanctionLifted'
+  publishIdentityCheckPassed:
+    action: send
+    channel:
+      $ref: '#/channels/identityCheckPassed'
+    summary: Published through the outbox on exchange platform.trust-safety
+    messages:
+    - $ref: '#/channels/identityCheckPassed/messages/IdentityCheckPassed'
+  publishIdentityCheckFailed:
+    action: send
+    channel:
+      $ref: '#/channels/identityCheckFailed'
+    summary: Published through the outbox on exchange platform.trust-safety
+    messages:
+    - $ref: '#/channels/identityCheckFailed/messages/IdentityCheckFailed'
+  onOrganisationRegistered:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeOrganisationRegistered'
+    summary: Consumed from profile-service (quorum queue trust-safety.profile, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeOrganisationRegistered/messages/OrganisationRegistered'
+  onContributionDisputed:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeContributionDisputed'
+    summary: Consumed from contribution-service (quorum queue trust-safety.contribution, idempotent through the
+      inbox)
+    messages:
+    - $ref: '#/channels/consumeContributionDisputed/messages/ContributionDisputed'
+  onIntegrityFlagRaised:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeIntegrityFlagRaised'
+    summary: Consumed from contribution-service (quorum queue trust-safety.contribution, idempotent through the
+      inbox)
+    messages:
+    - $ref: '#/channels/consumeIntegrityFlagRaised/messages/IntegrityFlagRaised'
+  onRewardHeld:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeRewardHeld'
+    summary: Consumed from reward-service (quorum queue trust-safety.reward, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeRewardHeld/messages/RewardHeld'
+  onRewardProblemReported:
+    action: receive
+    channel:
+      $ref: '#/channels/consumeRewardProblemReported'
+    summary: Consumed from reward-service (quorum queue trust-safety.reward, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumeRewardProblemReported/messages/RewardProblemReported'
+  onPersonErased:
+    action: receive
+    channel:
+      $ref: '#/channels/consumePersonErased'
+    summary: Consumed from profile-service (quorum queue trust-safety.profile, idempotent through the inbox)
+    messages:
+    - $ref: '#/channels/consumePersonErased/messages/PersonErased'
+components:
+  messages:
+    OrganisationVetted:
+      name: OrganisationVetted
+      title: OrganisationVetted
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/OrganisationVettedEvent'
+      x-event-type: platform.trust-safety.organisation-vetted.v1
+      x-owner: trust-safety-service
+    CaseOpened:
+      name: CaseOpened
+      title: CaseOpened
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/CaseOpenedEvent'
+      x-event-type: platform.trust-safety.case-opened.v1
+      x-owner: trust-safety-service
+    CaseResolved:
+      name: CaseResolved
+      title: CaseResolved
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/CaseResolvedEvent'
+      x-event-type: platform.trust-safety.case-resolved.v1
+      x-owner: trust-safety-service
+    DisputeResolved:
+      name: DisputeResolved
+      title: DisputeResolved
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/DisputeResolvedEvent'
+      x-event-type: platform.trust-safety.dispute-resolved.v1
+      x-owner: trust-safety-service
+    SanctionApplied:
+      name: SanctionApplied
+      title: SanctionApplied
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/SanctionAppliedEvent'
+      x-event-type: platform.trust-safety.sanction-applied.v1
+      x-owner: trust-safety-service
+    SanctionLifted:
+      name: SanctionLifted
+      title: SanctionLifted
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/SanctionLiftedEvent'
+      x-event-type: platform.trust-safety.sanction-lifted.v1
+      x-owner: trust-safety-service
+    IdentityCheckPassed:
+      name: IdentityCheckPassed
+      title: IdentityCheckPassed
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/IdentityCheckPassedEvent'
+      x-event-type: platform.trust-safety.identity-check-passed.v1
+      x-owner: trust-safety-service
+    IdentityCheckFailed:
+      name: IdentityCheckFailed
+      title: IdentityCheckFailed
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/IdentityCheckFailedEvent'
+      x-event-type: platform.trust-safety.identity-check-failed.v1
+      x-owner: trust-safety-service
+    OrganisationRegistered:
+      name: OrganisationRegistered
+      title: OrganisationRegistered
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/OrganisationRegisteredEvent'
+      x-event-type: platform.profile.organisation-registered.v1
+      x-owner: profile-service
+    ContributionDisputed:
+      name: ContributionDisputed
+      title: ContributionDisputed
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/ContributionDisputedEvent'
+      x-event-type: platform.contribution.disputed.v1
+      x-owner: contribution-service
+    IntegrityFlagRaised:
+      name: IntegrityFlagRaised
+      title: IntegrityFlagRaised
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/IntegrityFlagRaisedEvent'
+      x-event-type: platform.contribution.integrity-flag-raised.v1
+      x-owner: contribution-service
+    RewardHeld:
+      name: RewardHeld
+      title: RewardHeld
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/RewardHeldEvent'
+      x-event-type: platform.reward.held.v1
+      x-owner: reward-service
+    RewardProblemReported:
+      name: RewardProblemReported
+      title: RewardProblemReported
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/RewardProblemReportedEvent'
+      x-event-type: platform.reward.problem-reported.v1
+      x-owner: reward-service
+    PersonErased:
+      name: PersonErased
+      title: PersonErased
+      contentType: application/cloudevents+json
+      payload:
+        $ref: '#/components/schemas/PersonErasedEvent'
+      x-event-type: platform.profile.person-erased.v1
+      x-owner: profile-service
+  schemas:
+    CloudEventEnvelope:
+      type: object
+      description: CloudEvents 1.0 structured envelope (LLD 6). The outbox relay fills these fields.
+      required:
+      - specversion
+      - id
+      - source
+      - type
+      - time
+      - datacontenttype
+      - data
+      properties:
+        specversion:
+          type: string
+          const: '1.0'
+        id:
+          type: string
+          format: uuid
+          description: Unique per event; consumers deduplicate on it (inbox)
+        source:
+          type: string
+          description: /platform/<service>, for example /platform/contribution-service
+        type:
+          type: string
+          description: Same as the routing key
+        subject:
+          type: string
+          description: ID of the aggregate the event is about
+        time:
+          type: string
+          format: date-time
+        datacontenttype:
+          type: string
+          const: application/json
+        traceparent:
+          type: string
+          description: W3C trace context
+        data:
+          type: object
+    OrganisationVettedData:
+      type: object
+      properties:
+        organisationId:
+          type: string
+          format: uuid
+        decision:
+          type: string
+          enum:
+          - VETTED
+          - REJECTED
+        caseId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          maxLength: 200
+      required:
+      - organisationId
+      - decision
+      - caseId
+      additionalProperties: false
+    OrganisationVettedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.trust-safety.organisation-vetted.v1
+          source:
+            const: /platform/trust-safety-service
+          data:
+            $ref: '#/components/schemas/OrganisationVettedData'
+    CaseOpenedData:
+      type: object
+      properties:
+        caseId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - VETTING
+          - DISPUTE
+          - REPORT
+          - REWARD_PROBLEM
+          - INTEGRITY
+          - APPEAL
+          - IDENTITY
+        subjectType:
+          type: string
+          maxLength: 200
+        subjectId:
+          type: string
+          format: uuid
+        priority:
+          type: string
+          enum:
+          - HIGH
+          - NORMAL
+      required:
+      - caseId
+      - kind
+      - subjectType
+      - subjectId
+      - priority
+      additionalProperties: false
+    CaseOpenedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.trust-safety.case-opened.v1
+          source:
+            const: /platform/trust-safety-service
+          data:
+            $ref: '#/components/schemas/CaseOpenedData'
+    CaseResolvedData:
+      type: object
+      properties:
+        caseId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - VETTING
+          - DISPUTE
+          - REPORT
+          - REWARD_PROBLEM
+          - INTEGRITY
+          - APPEAL
+          - IDENTITY
+        subjectType:
+          type: string
+          maxLength: 200
+        subjectId:
+          type: string
+          format: uuid
+        outcome:
+          type: string
+          maxLength: 200
+      required:
+      - caseId
+      - kind
+      - subjectType
+      - subjectId
+      - outcome
+      additionalProperties: false
+    CaseResolvedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.trust-safety.case-resolved.v1
+          source:
+            const: /platform/trust-safety-service
+          data:
+            $ref: '#/components/schemas/CaseResolvedData'
+    DisputeResolvedData:
+      type: object
+      properties:
+        caseId:
+          type: string
+          format: uuid
+        disputeId:
+          type: string
+          format: uuid
+        contributionId:
+          type: string
+          format: uuid
+        outcome:
+          type: string
+          enum:
+          - UPHELD
+          - DISMISSED
+        resolvedBy:
+          type: string
+          format: uuid
+      required:
+      - caseId
+      - disputeId
+      - contributionId
+      - outcome
+      - resolvedBy
+      additionalProperties: false
+    DisputeResolvedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.trust-safety.dispute-resolved.v1
+          source:
+            const: /platform/trust-safety-service
+          data:
+            $ref: '#/components/schemas/DisputeResolvedData'
+    SanctionAppliedData:
+      type: object
+      properties:
+        sanctionId:
+          type: string
+          format: uuid
+        subjectType:
+          type: string
+          enum:
+          - PERSON
+          - ORGANISATION
+          - PROJECT
+        subjectId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - WARNING
+          - LEVEL_CAP
+          - PROJECT_SUSPENSION
+          - REMOVAL
+        reason:
+          type: string
+          maxLength: 200
+        until:
+          type: string
+          format: date-time
+      required:
+      - sanctionId
+      - subjectType
+      - subjectId
+      - type
+      - reason
+      additionalProperties: false
+    SanctionAppliedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.trust-safety.sanction-applied.v1
+          source:
+            const: /platform/trust-safety-service
+          data:
+            $ref: '#/components/schemas/SanctionAppliedData'
+    SanctionLiftedData:
+      type: object
+      properties:
+        sanctionId:
+          type: string
+          format: uuid
+        subjectType:
+          type: string
+          enum:
+          - PERSON
+          - ORGANISATION
+          - PROJECT
+        subjectId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - WARNING
+          - LEVEL_CAP
+          - PROJECT_SUSPENSION
+          - REMOVAL
+        reason:
+          type: string
+          maxLength: 200
+        liftedAt:
+          type: string
+          format: date-time
+      required:
+      - sanctionId
+      - subjectType
+      - subjectId
+      - type
+      - liftedAt
+      additionalProperties: false
+      description: 'The sanction ended: it expired, was withdrawn, or an appeal was upheld. Published once per sanction,
+        and only when no other sanction of the same type is active on the subject'
+    SanctionLiftedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.trust-safety.sanction-lifted.v1
+          source:
+            const: /platform/trust-safety-service
+          data:
+            $ref: '#/components/schemas/SanctionLiftedData'
+    IdentityCheckPassedData:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        provider:
+          type: string
+          enum:
+          - GITHUB
+        checkedAt:
+          type: string
+          format: date-time
+      required:
+      - personId
+      - provider
+      - checkedAt
+      additionalProperties: false
+    IdentityCheckPassedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.trust-safety.identity-check-passed.v1
+          source:
+            const: /platform/trust-safety-service
+          data:
+            $ref: '#/components/schemas/IdentityCheckPassedData'
+    IdentityCheckFailedData:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        provider:
+          type: string
+          enum:
+          - GITHUB
+        reasons:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+        checkedAt:
+          type: string
+          format: date-time
+      required:
+      - personId
+      - provider
+      - reasons
+      - checkedAt
+      additionalProperties: false
+    IdentityCheckFailedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.trust-safety.identity-check-failed.v1
+          source:
+            const: /platform/trust-safety-service
+          data:
+            $ref: '#/components/schemas/IdentityCheckFailedData'
+    OrganisationRegisteredData:
+      type: object
+      properties:
+        organisationId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 200
+        type:
+          type: string
+          enum:
+          - STARTUP
+          - RECRUITER_COMPANY
+          - OPEN_SOURCE_PROJECT
+        country:
+          type: string
+          maxLength: 200
+        website:
+          type: string
+          format: uri
+          maxLength: 2000
+        registeredBy:
+          type: string
+          format: uuid
+      required:
+      - organisationId
+      - name
+      - type
+      - registeredBy
+      additionalProperties: false
+    OrganisationRegisteredEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.profile.organisation-registered.v1
+          source:
+            const: /platform/profile-service
+          data:
+            $ref: '#/components/schemas/OrganisationRegisteredData'
+    EvidenceRef:
+      type: object
+      properties:
+        evidenceId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - PULL_REQUEST
+          - REVIEW
+          - COMMIT_RANGE
+          - ISSUE
+          - LINK
+          - FILE
+        externalRef:
+          type: string
+          maxLength: 200
+        repositoryId:
+          type: string
+          format: uuid
+      required:
+      - evidenceId
+      - kind
+      additionalProperties: false
+    ContributionDisputedData:
+      type: object
+      properties:
+        contributionId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        disputeId:
+          type: string
+          format: uuid
+        raisedBy:
+          type: string
+          format: uuid
+      required:
+      - contributionId
+      - contributorId
+      - projectId
+      - disputeId
+      - raisedBy
+      additionalProperties: false
+    ContributionDisputedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.contribution.disputed.v1
+          source:
+            const: /platform/contribution-service
+          data:
+            $ref: '#/components/schemas/ContributionDisputedData'
+    IntegrityFlagRaisedData:
+      type: object
+      properties:
+        flagId:
+          type: string
+          format: uuid
+        contributionId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        verifierId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - RECIPROCITY
+          - VERIFIER_QUOTA
+          - SINGLE_MEMBER_PROJECT
+          - ACCOUNT_MISMATCH
+      required:
+      - flagId
+      - contributionId
+      - contributorId
+      - kind
+      additionalProperties: false
+    IntegrityFlagRaisedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.contribution.integrity-flag-raised.v1
+          source:
+            const: /platform/contribution-service
+          data:
+            $ref: '#/components/schemas/IntegrityFlagRaisedData'
+    RewardHeldData:
+      type: object
+      properties:
+        rewardId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        reasons:
+          type: array
+          items:
+            type: string
+            enum:
+            - IDENTITY
+            - DISPUTE
+      required:
+      - rewardId
+      - contributorId
+      - reasons
+      additionalProperties: false
+    RewardHeldEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.reward.held.v1
+          source:
+            const: /platform/reward-service
+          data:
+            $ref: '#/components/schemas/RewardHeldData'
+    RewardProblemReportedData:
+      type: object
+      properties:
+        rewardId:
+          type: string
+          format: uuid
+        contributorId:
+          type: string
+          format: uuid
+        funderOrganisationId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          enum:
+          - NOT_WORKING
+          - NOT_RECEIVED
+          - EXPIRED
+          - OTHER
+      required:
+      - rewardId
+      - contributorId
+      - funderOrganisationId
+      - reason
+      additionalProperties: false
+    RewardProblemReportedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.reward.problem-reported.v1
+          source:
+            const: /platform/reward-service
+          data:
+            $ref: '#/components/schemas/RewardProblemReportedData'
+    PersonErasedData:
+      type: object
+      properties:
+        personId:
+          type: string
+          format: uuid
+        erasedAt:
+          type: string
+          format: date-time
+        linkedAccountIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The numeric IDs of the GitHub accounts the person had linked, read before the account was
+            deleted, so repo-integration-service can erase the GitHub data it holds about them. Empty when none
+      required:
+      - personId
+      - erasedAt
+      additionalProperties: false
+    PersonErasedEvent:
+      allOf:
+      - $ref: '#/components/schemas/CloudEventEnvelope'
+      - type: object
+        properties:
+          type:
+            const: platform.profile.person-erased.v1
+          source:
+            const: /platform/profile-service
+          data:
+            $ref: '#/components/schemas/PersonErasedData'

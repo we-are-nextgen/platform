@@ -1566,6 +1566,8 @@ components:
           - REPORT
           - REWARD_PROBLEM
           - INTEGRITY
+          - APPEAL
+          - IDENTITY
         subjectType:
           type: string
           maxLength: 200

@@ -8,3 +8,5 @@ Wrote version 1.0.0 of the wave 1 contracts from LLD section 23 so that names, e
 - `check.py`: cross-checks error codes and event wiring across all contract files; keep it in CI
 
 The YAML files are now the source of truth. Do not regenerate over edited files.
+
+trust-safety-service was added to `services.py` on 29 December 2026 and written with `build.py` to a scratch folder; only its three files were copied in. Its consumed event schemas were then taken from the publishers' current files.
