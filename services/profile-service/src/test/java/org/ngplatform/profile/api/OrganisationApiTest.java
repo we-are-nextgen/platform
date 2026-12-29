@@ -23,6 +23,7 @@ import static io.restassured.RestAssured.given;
 import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -163,7 +164,27 @@ class OrganisationApiTest {
                 .body("organisations[0].organisationId", is(orgId))
                 .body("organisations[0].role", is("OWNER"))
                 .body("organisations[0].level", is("FUNDED"))
-                .body("organisations[0].vetted", is(true));
+                .body("organisations[0].vetted", is(true))
+                .body("adultDeclaredAt", nullValue()).body("termsAcceptedAt", nullValue());
+    }
+
+    @Test
+    @Order(15)
+    @TestSecurity(user = "org-owner", roles = "contributor")
+    void ownerDeclaresAdultAndAcceptsTerms() {
+        String etag = given().when().get("/api/v1/me").then().statusCode(200).extract().header("ETag");
+        given().contentType(ContentType.JSON).header("If-Match", etag)
+                .body(Map.of("adultDeclared", true, "termsVersion", "2026-12"))
+                .when().patch("/api/v1/me").then().statusCode(200).body("adultDeclaredAt", notNullValue());
+    }
+
+    /** trust-safety-service's identity check reads both dates from the internal context (#52, #54). */
+    @Test
+    @Order(16)
+    @TestSecurity(user = "profile-client", roles = "service")
+    void internalContextCarriesAdultDeclarationAndTerms() {
+        given().when().get("/internal/v1/people/" + ownerId + "/context").then().statusCode(200)
+                .body("adultDeclaredAt", notNullValue()).body("termsAcceptedAt", notNullValue());
     }
 
     @Test

@@ -10,6 +10,7 @@ import org.ngplatform.profile.api.generated.model.MembershipPage;
 import org.ngplatform.profile.api.generated.model.MembershipSummaryPage;
 import org.ngplatform.profile.api.generated.model.OrganisationAccess;
 import org.ngplatform.profile.api.generated.model.PublicPerson;
+import org.ngplatform.profile.application.PersonContextService;
 import org.ngplatform.profile.application.Views;
 import org.ngplatform.profile.application.port.Page;
 import org.ngplatform.profile.domain.AccessLevelGrant;
@@ -236,6 +237,13 @@ public class ApiMapper {
     }
 
     // ---------- internal
+
+    public org.ngplatform.profile.api.generated.model.PersonContext personContext(PersonContextService.Internal internal) {
+        var out = personContext(internal.context());
+        out.setAdultDeclaredAt(internal.adultDeclaredAt());
+        out.setTermsAcceptedAt(internal.termsAcceptedAt());
+        return out;
+    }
 
     public org.ngplatform.profile.api.generated.model.PersonContext personContext(PersonContext c) {
         var out = new org.ngplatform.profile.api.generated.model.PersonContext();
