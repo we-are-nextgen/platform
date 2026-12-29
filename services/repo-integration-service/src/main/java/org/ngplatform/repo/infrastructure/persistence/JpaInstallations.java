@@ -43,6 +43,15 @@ public class JpaInstallations implements InstallationRepository {
     }
 
     @Override
+    public Optional<Installation> activeFor(long preferredInstallerAccountId) {
+        return one(Sql.query(em, "select " + COLUMNS + " from repo.installation where provider = ?1 "
+                        + "and status = 'ACTIVE' order by (installed_by_account_id = ?2) desc nulls last, "
+                        + "updated_at desc limit 1")
+                .setParameter(1, Installation.PROVIDER).setParameter(2, preferredInstallerAccountId)
+                .getResultList());
+    }
+
+    @Override
     public void insert(Installation i) {
         OffsetDateTime now = OffsetDateTime.now();
         Sql.query(em, "insert into repo.installation (id, provider, external_installation_id, account_login, "

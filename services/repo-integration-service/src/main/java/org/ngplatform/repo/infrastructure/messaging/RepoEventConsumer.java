@@ -28,7 +28,7 @@ import java.util.UUID;
 
 /**
  * Events from project-, profile- and contribution-service (contracts/asyncapi.yaml), each handled once through the
- * inbox. PersonErased is bound when erasure is built.
+ * inbox.
  */
 @ApplicationScoped
 public class RepoEventConsumer {
@@ -43,6 +43,7 @@ public class RepoEventConsumer {
     static final String SUBMITTED = EventTypes.type("contribution", "ContributionSubmitted");
     static final String EVIDENCE_ADDED = EventTypes.type("contribution", "ContributionEvidenceAdded");
     static final String ORGANISATION_CHANGED = EventTypes.type("profile", "OrganisationChanged");
+    static final String PERSON_ERASED = EventTypes.type("profile", "PersonErased");
 
     private static final Map<String, EvidenceKind> REPOSITORY_KINDS = Map.of(
             "PULL_REQUEST", EvidenceKind.PULL_REQUEST, "REVIEW", EvidenceKind.REVIEW,
@@ -101,6 +102,10 @@ public class RepoEventConsumer {
             handlers.memberRemoved(id(d, "projectId"), id(d, "personId"));
         } else if (SUBMITTED.equals(type) || EVIDENCE_ADDED.equals(type)) {
             evidence.request(id(d, "contributionId"), id(d, "projectId"), repositoryEvidence(d.path("evidence")));
+        } else if (PERSON_ERASED.equals(type)) {
+            List<Long> accounts = new ArrayList<>();
+            d.path("linkedAccountIds").forEach(a -> accounts.add(a.asLong()));
+            handlers.personErased(id(d, "personId"), accounts);
         } else if (ORGANISATION_CHANGED.equals(type)) {
             handlers.organisationChanged(id(d, "organisationId"), d.path("status").asText());
         } else {

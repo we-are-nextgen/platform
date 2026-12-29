@@ -45,6 +45,10 @@ public class FakeGitHub implements QuarkusTestResourceLifecycleManager {
     static final Map<String, String> ITEMS = new ConcurrentHashMap<>();
     /** Item requests, by repository and path. */
     static final Map<String, AtomicInteger> ITEM_READS = new ConcurrentHashMap<>();
+    /** Accounts by ID, as GitHub's JSON for GET /user/{id}. */
+    static final Map<Long, String> ACCOUNTS = new ConcurrentHashMap<>();
+    /** Account requests, by account. */
+    static final Map<Long, AtomicInteger> ACCOUNT_READS = new ConcurrentHashMap<>();
     /** App JWTs GitHub refused. */
     static final AtomicInteger REFUSED_JWTS = new AtomicInteger();
 
@@ -55,6 +59,11 @@ public class FakeGitHub implements QuarkusTestResourceLifecycleManager {
         return """
                 {"id":%d,"full_name":"%s","default_branch":"main","private":%s,"owner":{"login":"x"}}"""
                 .formatted(id, fullName, isPrivate);
+    }
+
+    static String account(long id, String login, int publicRepos) {
+        return "{\"id\":%d,\"login\":\"%s\",\"created_at\":\"2015-03-01T10:00:00Z\",\"public_repos\":%d,\"bio\":\"x\"}"
+                .formatted(id, login, publicRepos);
     }
 
     static String user(long id, String login) {
@@ -114,6 +123,12 @@ public class FakeGitHub implements QuarkusTestResourceLifecycleManager {
                 respond(x, 200, "{\"total_count\":%d,\"repositories\":[%s]}".formatted(
                         REPOSITORIES.getOrDefault(installation, List.of()).size(),
                         String.join(",", page(installation, x))))));
+        server.createContext("/user/", x -> withToken(x, installation -> {
+            long id = Long.parseLong(x.getRequestURI().getPath().substring("/user/".length()));
+            ACCOUNT_READS.computeIfAbsent(id, i -> new AtomicInteger()).incrementAndGet();
+            String found = ACCOUNTS.get(id);
+            respond(x, found == null ? 404 : 200, found == null ? "{\"message\":\"Not Found\"}" : found);
+        }));
         server.createContext("/repositories/", x -> withToken(x, installation -> {
             String path = x.getRequestURI().getPath().substring("/repositories/".length());
             String id = path.contains("/") ? path.substring(0, path.indexOf('/')) : path;

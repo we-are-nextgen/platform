@@ -14,6 +14,12 @@ public interface InstallationRepository {
     /** Locks the row for the rest of the transaction, so concurrent webhooks for one installation apply in turn. */
     Optional<Installation> findByExternalIdForUpdate(long externalInstallationId);
 
+    /**
+     * An ACTIVE installation to read public GitHub data through: one the account installed itself if there is one,
+     * else the most recently changed.
+     */
+    Optional<Installation> activeFor(long preferredInstallerAccountId);
+
     void insert(Installation installation);
 
     void update(Installation installation);
