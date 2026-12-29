@@ -78,6 +78,16 @@ final class TestSupport {
                         .formatted(repository, project, externalId, author, author, externalId, OffsetDateTime.now()));
     }
 
+    /** A fact repo-integration-service could not read, with the reason. */
+    static String evidenceUnavailable(UUID evidenceId, UUID repository, UUID project, String externalId,
+                                      String reason) {
+        return event(UUID.randomUUID().toString(), "repo-integration-service", "platform.repo.evidence-fetched.v1",
+                ("{\"evidenceId\":\"%s\",\"linkedRepositoryId\":\"%s\",\"projectId\":\"%s\","
+                        + "\"kind\":\"PULL_REQUEST\",\"externalId\":\"%s\",\"state\":\"UNAVAILABLE\","
+                        + "\"unavailableReason\":\"%s\",\"fetchedAt\":\"%s\"}")
+                        .formatted(evidenceId, repository, project, externalId, reason, OffsetDateTime.now()));
+    }
+
     static String profileEvent(String type, String dataJson) {
         return event(UUID.randomUUID().toString(), "profile-service", "platform.profile." + type + ".v1", dataJson);
     }

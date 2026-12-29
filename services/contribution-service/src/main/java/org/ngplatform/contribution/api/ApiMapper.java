@@ -119,6 +119,9 @@ public class ApiMapper {
         out.setMatchedAccount(e.matchedAccount());
         out.setMachineVerified(e.machineVerified());
         out.setFetchedAt(e.fetchedAt());
+        out.setUnavailableReason(e.unavailableReason() == null ? null
+                : org.ngplatform.contribution.api.generated.model.Evidence.UnavailableReasonEnum
+                .fromString(e.unavailableReason()));
         return out;
     }
 

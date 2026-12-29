@@ -53,20 +53,33 @@ public class EvidenceVerification {
 
     /**
      * RepositoryEvidenceFetched. With an evidence ID (a fetch this service asked for) that item; without one (a
-     * webhook) every item naming the same repository item.
+     * webhook) every item naming the same repository item. A fact counts only for contributions of the project the
+     * repository is linked to. {@code unavailableReason} set: the item could not be read, and only the reason is
+     * recorded.
      */
-    public void fetched(UUID evidenceId, UUID linkedRepositoryId, String externalId, RepositoryFact fact) {
+    public void fetched(UUID evidenceId, UUID linkedRepositoryId, String externalId, UUID projectId,
+                        String unavailableReason, RepositoryFact fact) {
         List<Evidence> items = evidenceId != null
                 ? contributions.findEvidence(evidenceId).stream().toList()
                 : contributions.evidenceFor(linkedRepositoryId, externalId);
         if (items.isEmpty()) {
             LOG.debugf("No evidence for %s in repository %s", externalId, linkedRepositoryId);
         }
-        items.forEach(e -> verify(e, fact));
+        for (Evidence item : items) {
+            Contribution c = contributions.findById(item.contributionId()).orElseThrow();
+            if (!c.projectId().equals(projectId)) {
+                // the repository is linked to another project than the contribution's: the fact says nothing here
+                LOG.warnf("Fact for evidence %s names project %s, not the contribution's %s; ignored", item.id(),
+                        projectId, c.projectId());
+            } else if (unavailableReason != null) {
+                contributions.updateEvidence(item.unavailable(unavailableReason));
+            } else {
+                verify(c, item, fact);
+            }
+        }
     }
 
-    private void verify(Evidence item, RepositoryFact fact) {
-        Contribution c = contributions.findById(item.contributionId()).orElseThrow();
+    private void verify(Contribution c, Evidence item, RepositoryFact fact) {
         Set<Long> accounts = fact.authorKnown() ? linkedAccounts.accountIds(c.contributorId()) : Set.of();
         boolean matched = fact.matches(accounts);
         contributions.updateEvidence(item.fetched(fact, matched));

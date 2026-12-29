@@ -70,7 +70,7 @@ class AttestationRulesTest {
     }
 
     static Evidence evidence(EvidenceKind kind) {
-        return new Evidence(UUID.randomUUID(), UUID.randomUUID(), 1, kind, "1", null, null, null, false, null);
+        return new Evidence(UUID.randomUUID(), UUID.randomUUID(), 1, kind, "1", null, null, null, false, null, null);
     }
 
     @Test

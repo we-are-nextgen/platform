@@ -34,6 +34,8 @@ public class EvidenceEntity {
     public boolean machineVerified;
     @Column(name = "fetched_at")
     public OffsetDateTime fetchedAt;
+    @Column(name = "unavailable_reason")
+    public String unavailableReason;
     @Column(name = "created_at", nullable = false)
     public OffsetDateTime createdAt;
 }

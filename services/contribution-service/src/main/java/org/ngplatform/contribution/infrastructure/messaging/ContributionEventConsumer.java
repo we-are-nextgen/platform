@@ -127,7 +127,7 @@ public class ContributionEventConsumer {
             handlers.memberRemoved(id(d, "projectId"), id(d, "personId"));
         } else if (EVIDENCE_FETCHED.equals(type)) {
             evidence.fetched(optionalId(d, "evidenceId"), id(d, "linkedRepositoryId"), d.path("externalId").asText(),
-                    new RepositoryFact(d.hasNonNull("authorAccountId") ? d.get("authorAccountId").asLong() : null,
+                    id(d, "projectId"), text(d, "unavailableReason"), new RepositoryFact(d.hasNonNull("authorAccountId") ? d.get("authorAccountId").asLong() : null,
                             text(d, "authorLogin"), text(d, "state"), text(d, "url"), time(d, "fetchedAt")));
         } else if (ORGANISATION_CHANGED.equals(type)) {
             handlers.organisationChanged(id(d, "organisationId"), text(d, "type"), d.path("status").asText());
