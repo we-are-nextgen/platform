@@ -30,5 +30,6 @@
     <module>services/reward-service</module>
     <!-- deployments: group service modules, configuration only (LLD 22, D37) -->
     <module>deploy/core-app</module>
+    <module>deploy/reward-app</module>
   </modules>
 </project>
